@@ -7,6 +7,7 @@ import {
   rememberEditablePaintSource
 } from './canvas-layer-binding.js';
 import { beginPaintGesture, pendingPaintCommit, trackPaintCommit } from './commit-order.js';
+import { rememberTextureBrushEnd, textureBrushConnection } from './stroke-connection.js';
 
 export function createTexturePaintPointerController({
   state, $, textureCanvas, textureCtx, toast, pushTexturePaintHistory,
@@ -16,7 +17,7 @@ export function createTexturePaintPointerController({
   activeTextureAsset, paintPointFromEvent, paintPointInside,
   textureUvHit, allTextureUvEntriesForAsset, applyTextureBucket, finishTextureBucketStroke,
   setPaintColor, updateToolOptions, clamp, replayTexturePaintPoints,
-  drawPaintShape, drawPaintSegment, finishTexturePaintDrag, paintCanvasForAsset, capturePaintStyle = () => null
+  drawPaintShape, drawPaintSegment, drawBrushConnection, finishTexturePaintDrag, paintCanvasForAsset, capturePaintStyle = () => null
 }) {
   let texturePaintDrag = null;
   function updateTextureGradientPreview(event) {
@@ -218,6 +219,12 @@ export function createTexturePaintPointerController({
       drag.baseImage = PAINT_SHAPE_TOOLS.includes(drag.tool)
         ? textureCtx.getImageData(0, 0, textureCanvas.width, textureCanvas.height) : null;
       drag.ready = true;
+      const previous = drag.tool === 'brush' && event.shiftKey && textureBrushConnection(project, asset, textureCanvas);
+      if (previous) {
+        const first = drag.pendingPoints.shift();
+        drawBrushConnection(drag, previous, first);
+        drag.last = first;
+      }
       replayTexturePaintPoints(drag);
     };
     if (!needsCanvas) {
@@ -298,9 +305,14 @@ export function createTexturePaintPointerController({
     }
     // A lost capture ends at the last received sample. Keeping that partial
     // stroke is safer than leaving the canvas and texture asset out of sync.
-    if (drag.ready) finishTexturePaintDrag(drag);
+    const finish = () => {
+      finishTexturePaintDrag(drag);
+      if (drag.tool === 'brush' && drag.ready && drag.project === state.project && paintPointInside(drag.last))
+        rememberTextureBrushEnd(drag.project, drag.asset, drag.last, drag.canvas);
+    };
+    if (drag.ready) finish();
     else if (drag.readyPromise) trackPaintCommit(drag.project, drag.readyPromise.then(() => {
-      if (drag.ready) finishTexturePaintDrag(drag);
+      if (drag.ready) finish();
     }));
     return true;
   }

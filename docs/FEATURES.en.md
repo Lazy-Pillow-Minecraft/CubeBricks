@@ -24,6 +24,7 @@ CubeBricks is still a prototype. This page describes the current workflows and b
 
 ## UVs, textures, and layers
 
+- Batch UV rearrangements create `.cbuv` records with history diamonds and file-reveal actions. A separate home toolbox remaps multiple PNG groups, merges source textures, and repeats the last image of shorter input lists. See [UV remap tools](UV_REMAP.en.md).
 - Export opens a format window for editable `.cbmodel`, interchange `.bbmodel`, and supported native JSON/Java. Java block models and Bedrock geometry support JSON round-trips. Modded entities export Java model layers; unchanged CubeBricks-generated files can be verified and reimported. Native export saves textures before the model and records relative paths/resource names in a companion index.
 - Textures support independent Save and Save As. A right-side save icon marks new, copied, or edited unsaved content; untouched imports remain clean. Pixel checks run in the background and ignore PNG re-encoding differences.
 - `.bbmodel` export bakes tiled and flipbook textures. Tiled faces share a periodic plane per source, reusing UV areas wherever their phases overlap. Single-texture formats merge every texture, use the least common multiple of animation frame counts and the mean FPS, and disable interpolation. Multi-texture formats retain separate images and animation settings. Box-only formats keep fixed box nets. Export baking leaves the source project intact.
@@ -50,7 +51,7 @@ CubeBricks is still a prototype. This page describes the current workflows and b
 - Multiple clips, multiple-key selection, row-locked retiming, draggable end frames, Ctrl-wheel timeline zoom, and unsnapped Ctrl playhead dragging are supported. Key selection is independent of playback position.
 - Playback can return to the start, hold the last frame, or loop. Fractional times and full rotation turns are retained, and editing FPS changes preserve seconds.
 - Import/export Bedrock `.animation.json` using actual exported bone names. `.bbmodel` carries bone animation; `.cbmodel` and working history retain clips and native metadata.
-- Numeric channels support linear/Catmull-Rom interpolation and `pre/post`. Expressions, sound/particle events, and unmatched bones are preserved, but dynamic content is not fully previewed. Controllers and in-game wiring are not implemented.
+- Numeric and Molang channels support linear/Catmull-Rom interpolation and `pre/post`, including preview evaluation of `blend_weight` and `anim_time_update`. Missing game queries are reported; expressions and unknown fields remain intact. Game events, controllers, and in-game wiring are not implemented. See [Molang support](MOLANG.en.md).
 - Per-group mesh caches update matrices during playback and retain separate Edit-mode caches.
 
 ## Projects and extension points

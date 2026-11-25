@@ -5,6 +5,7 @@ import {
 import { indexFaces, buildFaceBvh, refitFaceBvh, queryFaceBvh } from './face-bvh.js';
 import { facesRemainDepthSorted, sortFacesByDepth } from './face-order.js';
 import { OrderedFaceMesh } from './ordered-face-mesh.js';
+import { screenLineVertices } from './screen-line-geometry.js';
 export { buildFaceBvh, refitFaceBvh, queryFaceBvh } from './face-bvh.js';
 import { buildModifierRenderInstances } from '../model.js';
 import { findGeneratedInstance } from '../common/core/modifier-selection.js';
@@ -81,8 +82,17 @@ export class WebGLSceneRenderer {
     this.selectionDerivativesEnabled = Boolean(this.gl.getExtension('OES_standard_derivatives'));
     const selectionShaderPrelude = this.selectionDerivativesEnabled
       ? '#extension GL_OES_standard_derivatives : enable\n#define SCREEN_SELECTION_DERIVATIVES\n' : '';
-    this.program = createProgram(this.gl, VERTEX_SHADER, selectionShaderPrelude
-      + (this.logDepthEnabled ? LOG_DEPTH_FRAGMENT_SHADER : FRAGMENT_SHADER));
+    this.animationPaletteSize = Math.max(0, Math.min(64, Math.floor((this.gl.getParameter(this.gl.MAX_VERTEX_UNIFORM_VECTORS) - 20) / 4)));
+    const vertexPrelude = this.animationPaletteSize ? `#define ANIMATION_PALETTE_SIZE ${this.animationPaletteSize}\n` : '';
+    const fragmentSource = selectionShaderPrelude + (this.logDepthEnabled ? LOG_DEPTH_FRAGMENT_SHADER : FRAGMENT_SHADER);
+    try { this.program = createProgram(this.gl, vertexPrelude + VERTEX_SHADER, fragmentSource); }
+    catch (error) {
+      if (!this.animationPaletteSize) throw error;
+      // Some drivers reject dynamically indexed vertex uniforms despite their
+      // advertised capacity. Keep the ordinary matrix path available.
+      this.animationPaletteSize = 0;
+      this.program = createProgram(this.gl, VERTEX_SHADER, fragmentSource);
+    }
     this.postProgram = createProgram(this.gl, POST_VERTEX_SHADER, SSAA_RESOLVE_FRAGMENT_SHADER);
     this.copyProgram = createProgram(this.gl, POST_VERTEX_SHADER, COPY_FRAGMENT_SHADER);
     this.layerProgram = createProgram(this.gl, POST_VERTEX_SHADER, LOCKED_COMPOSITE_FRAGMENT_SHADER);
@@ -92,6 +102,10 @@ export class WebGLSceneRenderer {
     this.uvLocation = this.gl.getAttribLocation(this.program, 'aUv');
     this.matrixLocation = this.gl.getUniformLocation(this.program, 'uViewProjection');
     this.modelTransformLocation = this.gl.getUniformLocation(this.program, 'uModelTransform');
+    this.clipSpaceVerticesLocation = this.gl.getUniformLocation(this.program, 'uClipSpaceVertices');
+    this.animationGroupLocation = this.gl.getAttribLocation(this.program, 'aAnimationGroup');
+    this.animationEnabledLocation = this.gl.getUniformLocation(this.program, 'uAnimationEnabled');
+    this.animationMatricesLocation = this.gl.getUniformLocation(this.program, 'uAnimationMatrices[0]');
     this.light0Location = this.gl.getUniformLocation(this.program, 'uLight0Direction');
     this.light1Location = this.gl.getUniformLocation(this.program, 'uLight1Direction');
     this.previewShadeLocation = this.gl.getUniformLocation(this.program, 'uPreviewShade');
@@ -1549,12 +1563,16 @@ export class WebGLSceneRenderer {
     }
     if (camera.editorOverlayLines?.length) {
       const overlay = [];
+      const thickLines = [];
       for (const line of camera.editorOverlayLines) {
+        if (line.width > 1) { thickLines.push(line); continue; }
         const color = line.color || [1, 1, 1, 1];
         pushVertex(overlay, line.start, color);
         pushVertex(overlay, line.end, color);
       }
       this.drawVertices(overlay, gl.LINES, viewProjection, { depthWrite: false, cull: false, renderMode: 0 });
+      if (thickLines.length) this.drawVertices(screenLineVertices(thickLines, this.lastCameraState, this.lastViewport, viewProjection),
+        gl.TRIANGLES, viewProjection, { depthWrite: false, cull: false, renderMode: 0, clipSpaceVertices: true });
     }
     this.drawGeneratedSelection(camera.selectedGenerated, viewProjection);
     this.drawFormatLimitGuide(project, camera, viewProjection);
@@ -2595,7 +2613,7 @@ export class WebGLSceneRenderer {
   uploadBuffer(buffer, vertices, usage) {
     const { gl } = this;
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(vertices), usage);
+    gl.bufferData(gl.ARRAY_BUFFER, vertices instanceof Float32Array ? vertices : new Float32Array(vertices), usage);
   }
 
   drawVertices(vertices, primitive, matrix, options = {}) {
@@ -2650,7 +2668,7 @@ export class WebGLSceneRenderer {
   drawBuffer(buffer, vertexCount, primitive, matrix, {
     depthWrite = true, cull = true, renderMode = 1, alphaMode = 0, blend = false, first = 0, opacity = 1,
     modelTransform = null, depthTest = true, texture = null, flipWinding = false, colorOverride = null,
-    ranges = null, indices = null
+    ranges = null, indices = null, animationBatch = null, clipSpaceVertices = false
   } = {}) {
     if (!vertexCount) return;
     const { gl } = this;
@@ -2659,6 +2677,23 @@ export class WebGLSceneRenderer {
       this.currentProgram = this.program;
     }
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    if (this.lastUniformClipSpaceVertices !== clipSpaceVertices) {
+      gl.uniform1i(this.clipSpaceVerticesLocation, clipSpaceVertices ? 1 : 0);
+      this.lastUniformClipSpaceVertices = clipSpaceVertices;
+    }
+    if (this.animationEnabledLocation) {
+      gl.uniform1i(this.animationEnabledLocation, animationBatch ? 1 : 0);
+      if (animationBatch) {
+        if (this.lastAnimationBatch !== animationBatch.batch || this.lastAnimationVersion !== animationBatch.version) {
+          gl.uniformMatrix4fv(this.animationMatricesLocation, false, animationBatch.matrices);
+          this.lastAnimationBatch = animationBatch.batch; this.lastAnimationVersion = animationBatch.version;
+        }
+        gl.bindBuffer(gl.ARRAY_BUFFER, animationBatch.boneBuffer);
+        gl.enableVertexAttribArray(this.animationGroupLocation);
+        gl.vertexAttribPointer(this.animationGroupLocation, 1, gl.FLOAT, false, 4, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+      } else gl.disableVertexAttribArray(this.animationGroupLocation);
+    }
     if (!sameMatrixValues(this.lastUploadedViewProjection, matrix)) {
       gl.uniformMatrix4fv(this.matrixLocation, false, matrix);
       this.lastUploadedViewProjection = [...matrix];

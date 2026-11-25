@@ -84,6 +84,12 @@ export const VERTEX_SHADER = `
   attribute vec2 aUv;
   uniform mat4 uViewProjection;
   uniform mat4 uModelTransform;
+  uniform bool uClipSpaceVertices;
+  #ifdef ANIMATION_PALETTE_SIZE
+  attribute float aAnimationGroup;
+  uniform bool uAnimationEnabled;
+  uniform mat4 uAnimationMatrices[ANIMATION_PALETTE_SIZE];
+  #endif
   uniform vec3 uLight0Direction;
   uniform vec3 uLight1Direction;
   uniform int uPreviewShade;
@@ -93,10 +99,24 @@ export const VERTEX_SHADER = `
   varying float vSelected;
   varying float vFragDepth;
   void main() {
-    gl_Position = uViewProjection * uModelTransform * vec4(aPosition, 1.0);
+    // Pixel-width editor helpers already contain their final clip positions.
+    // Bypass world/model projection so grazing planes cannot expand them.
+    if (uClipSpaceVertices) {
+      gl_Position = vec4(aPosition, aNormal.x);
+      vFragDepth = 1.0 + gl_Position.w;
+      vColor = aColor;
+      vUv = vec2(0.0);
+      vSelected = 0.0;
+      return;
+    }
+    mat4 modelTransform = uModelTransform;
+    #ifdef ANIMATION_PALETTE_SIZE
+    if (uAnimationEnabled) modelTransform = uAnimationMatrices[int(aAnimationGroup)];
+    #endif
+    gl_Position = uViewProjection * modelTransform * vec4(aPosition, 1.0);
     vFragDepth = 1.0 + gl_Position.w;
     float normalLength = length(aNormal);
-    mat3 modelBasis = mat3(uModelTransform);
+    mat3 modelBasis = mat3(modelTransform);
     vec3 normalCofactor = cross(modelBasis[1], modelBasis[2]) * aNormal.x
       + cross(modelBasis[2], modelBasis[0]) * aNormal.y + cross(modelBasis[0], modelBasis[1]) * aNormal.z;
     float handedness = dot(modelBasis[0], cross(modelBasis[1], modelBasis[2])) < 0.0 ? -1.0 : 1.0;

@@ -1,5 +1,7 @@
 # CubeBricks Architecture
 
+Animation playback shares the scene frame queue. `sampling-plan.js` retains active expression programs and channel cursors; `matrices.js` updates bone matrices by local and parent versions. `mesh-batches.js` builds shared matrix-palette batches within device and vertex budgets, preserving the existing submission order for transparency and modifier instances. The timeline instantiates visible rows and keys only. Animation-only history restoration reconciles changed data through `restore-state.js` without replacing model geometry; durable history keeps its existing ordered queue. `npm run test:animation` includes pixel-equivalence and large-timeline checks.
+
 [简体中文](ARCHITECTURE.md) · [README](README.md) · [User guide](docs/USER_GUIDE.en.md) · [Add-on packs](docs/ADDON_PACKS.en.md)
 
 The [pre-animation structure and performance audit (2026-11-05, Chinese)](docs/PRE_ANIMATION_AUDIT_2026-11-05.md) records measured bottlenecks, resource lifetime issues, and the recommended work before adding animation.
@@ -13,6 +15,8 @@ The [first optimization results (2026-11-06)](docs/OPTIMIZATION_2026-11-06.en.md
 | Location | Responsibility |
 | --- | --- |
 | `src/common/` | Cross-feature configuration, registries, format constraints, and shared mechanisms. |
+| `src/common/molang/` | Independent Molang environments, query registration, cached ASTs, and diagnostics. Consumers supply their own context; see [Molang support](docs/MOLANG.en.md). |
+| `src/vendor/` | Pinned offline third-party distributions and licenses, without application logic. |
 | `src/screen/` | Docking, reference images, lists, color picker, palettes, and other visible UI behavior. |
 | `src/project/` | Project tabs, session switching, history, and journal coordination. |
 | `src/utils/` | Math, shared Shape geometry, packing, and performance tools. `dom/` contains UI helpers without project-state dependencies. `index.js` exposes public calculation tools to external Shape packs. |

@@ -82,6 +82,8 @@ app.whenReady().then(async () => {
       t.assert(getComputedStyle($('.mode-tab[data-mode="edit"] .ui-mask-icon')).maskImage.includes('cube.svg')
         &&getComputedStyle($('.mode-tab[data-mode="paint"] .ui-mask-icon')).maskImage.includes('brush.svg'),'workspace mode icons');
       $('[data-home-format="bedrock_entity"]').click();
+      $('#newModelProjectForm').requestSubmit();
+      await t.until(()=>!state.projectHomeActive,'project creation options complete');
       $('#sceneCanvas').focus();
       t.key('c');
       t.assert(state.project.elements.length===1&&state.project.elements[0].type==='cube','C creates a cube in Edit mode');
@@ -442,6 +444,8 @@ app.whenReady().then(async () => {
       const first=$('.project-tab.active').dataset.projectTab;
       $('#newProjectTab').click();
       $('[data-home-format="bedrock_entity"]').click();
+      $('#newModelProjectForm').requestSubmit();
+      await t.until(()=>!state.projectHomeActive,'second project creation options complete');
       t.assert(state.tool==='move','a second project gets its own tool');
       tool('pivot');mode('paint');tool('gradient');mode('edit');
       $('[data-project-tab="'+first+'"]').click();

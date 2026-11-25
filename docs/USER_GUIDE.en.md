@@ -38,7 +38,7 @@ Recent undo/redo restores the view from memory before completing ordered storage
 
 All number fields share left/right step buttons inside the field, with the decrease button placed after any XYZ label. Click the value to type, or drag horizontally anywhere in the field to adjust in snapped steps. The cursor stays at its starting position until release, and a drag creates one undo step. Position, size and UV fields use project snapping; rotation uses angle snapping. You can change `Shift`, `Ctrl` or their combination during a drag. Counts, pixels and percentages use their own steps and limits.
 
-Hover a number field and scroll to adjust it without focusing it or scrolling its parent panel. Hover a dropdown and scroll to switch between available options, skipping disabled entries.
+Hover the same number field or dropdown for 0.2 seconds before scrolling to adjust it, without clicking or focusing it. During the delay, scrolling moves the surrounding panel; once enabled, it adjusts the control instead. Leaving the control, moving to another one, or losing window focus restarts the delay. Dropdowns skip disabled entries. Step-button clicks and number dragging remain immediate.
 
 Number fields keep the normal input cursor until horizontal dragging actually begins. Main-view move, resize, rotate and pivot feedback shows only the signed drag amount along the active handle, such as `+2 px` or `-15°`, for individual objects, multiple selections and groups alike.
 
@@ -115,6 +115,8 @@ Drag the six-dot `⠿` grip at the left of a modifier or operator heading to reo
 
 ## 4. UVs and texture templates
 
+Batch UV rearrangements save `.cbuv` mapping files and display diamonds on their history nodes; right-click a node to reveal its file. **Home → Toolbox → Batch UV Remap** loads a record and accepts a separate PNG list for each original texture. Lists are paired in order, repeating the last image of shorter lists, including merged layouts. See [UV records and batch remapping](UV_REMAP.en.md).
+
 1. Create or import a texture in the left texture list, then drag its list item onto a model face. If multiple elements are selected, their faces in the same direction receive the texture. Reassigning a texture does not discard existing UV or tiling parameters.
 2. Select faces and UV outlines in the texture view. Shift-marquee adds and Ctrl-marquee subtracts. Drag an outline or its edge to adjust UV position or size. `Ctrl` + wheel zooms the texture; the wheel scrolls vertically, `Shift` + wheel scrolls horizontally, and middle-drag pans freely.
 3. With the texture view focused, `R` focuses selected UVs and `Shift+R` resets the texture view. UV data outside the image bounds is preserved for compatibility with unusual models, although ordinary dragging does not deliberately move it farther out.
@@ -169,6 +171,7 @@ Switch to **Paint** in the top bar. Brush, Shape Drawing, Fill, Gradient, Eyedro
 
 - Paint in the 2D texture view or directly on 3D model faces. A brush stroke can begin over empty 3D space and continue across faces. A face without an assigned texture does not silently receive the current texture; assign one first.
 - Brush controls include size, square/round tip, antialiasing, opacity, and brush depth. Shape Drawing can fill its interior. Fill can cover multiple faces or positions during a single drag.
+- Hold `Shift` when starting a brush stroke to connect the previous endpoint's pixel center to the new pixel center. Model strokes must stay on the same Cube face and modifier instance; the texture view only requires the same texture and can continue a model stroke's UV endpoint. A white guide shares the brush outline style before painting. Square/round coverage and AA are computed for the complete line, then current color, opacity, erasing, selection and paint symmetry are applied as one undo step. This also combines with the `Ctrl` screen-space brush; projects keep independent endpoints.
 - Face and volume gradients use two points to define direction and cover the full target. They can use two color slots or the current palette. Palettes support discrete colors, continuous gradients, and 3D color-space curves.
 - Paint Selection offers rectangle, brush, and freehand lasso modes. Shift adds and Ctrl subtracts. Drag inside a selection to lift its pixels and clear the mask. Click empty space to place the pixels or use Undo to cancel an unplaced transform. The dashed frame carries rotation and scale handles. Rotation snaps by 90° by default. Hold Shift for free rotation or Ctrl for 15° snapping. Angled rotations default to nearest-neighbor sampling and also offer smooth sampling. While scaling, hold Shift to keep the proportions at the start of the drag or Ctrl to restore the original proportions. In 3D, the handles are projected on the starting face and the pixels stay clipped to it. Enable selection symmetry to transform matching faces together.
 - Right-click a selection in either paint view to copy, duplicate in place, or paste pixels. Duplicating or pasting places the current floating pixels before lifting the new ones. Floating pixels can also be deleted or moved to a new layer directly above their source.
@@ -196,4 +199,4 @@ Palettes can be created, selected, reordered, deleted, and renamed from their co
 6. Choose Once (return to start), Hold Last Frame, or Loop. Editing FPS changes preserve seconds; imported times retain fractional precision.
 7. Open a model with matching groups before importing `.animation.json` from Animation Manager. Export the current clip or all clips there, or through the main export chooser. `.bbmodel` and `.cbmodel` can retain bone animation.
 
-Expressions, sound/particle events, unmatched bones, and extension fields are retained for export but dynamic content is not fully previewed. Controllers and in-game references still require separate configuration.
+Animation expressions now use the [Molang runtime](MOLANG.en.md) and current preview time. Animation Manager reports missing game queries or evaluation failures. Sound/particle and timeline events, unmatched bones, and extension fields are retained for export; event playback, controllers, and in-game wiring are not implemented.

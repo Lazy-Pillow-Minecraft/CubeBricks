@@ -1,0 +1,44 @@
+.theme-dialog.home-tools-dialog { width: min(1120px, 95vw); max-width: 95vw; height: min(780px, 89vh); max-height: 94vh; padding: 16px; overflow: hidden; }
+.home-tools-dialog[open] { display: flex; flex-direction: column; gap: 12px; }
+.home-tools-dialog > .dialog-heading { flex: 0 0 auto; cursor: move; user-select: none; }
+.home-tools-layout { flex: 1 1 auto; min-height: 0; grid-template-columns: 175px minmax(0, 1fr); }
+.home-tools-content { padding: 18px; overflow: auto; min-width: 0; }
+.home-tools-content h3 { margin: 0 0 10px; }
+.home-tools-content p { line-height: 1.6; font-size: .8rem; }
+.home-tools-content button { min-height: 30px; padding: 4px 10px; border: 1px solid var(--line-strong); border-radius: 5px; background: var(--panel-2); color: var(--text); font-size: .7rem; }
+.home-tools-content button:hover { border-color: var(--accent); color: var(--accent); }
+.home-tools-content button:disabled { opacity: .45; cursor: default; }
+.home-tools-content [data-uv-map-run] { background: var(--accent); border-color: var(--accent); color: var(--accent-contrast); font-weight: 700; }
+.home-tools-content [data-uv-map-run]:hover { color: var(--accent-contrast); filter: brightness(1.06); }
+.uv-remap-file-row, .uv-remap-footer { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.uv-remap-file-row { padding: 12px; border: 1px dashed var(--line-strong); border-radius: 6px; background: var(--panel); }
+.uv-remap-file-row span { overflow-wrap: anywhere; font-size: .8rem; }
+.uv-remap-drop-hint { color: var(--muted); font-size: .7rem; }
+.uv-remap-file-row .uv-remap-drop-hint { flex-basis: 100%; font-size: .7rem; }
+.home-tools-content .is-file-drop-target { border-color: var(--accent); background-color: color-mix(in srgb, var(--panel) 84%, var(--accent)); box-shadow: inset 0 0 0 1px var(--accent); }
+.uv-remap-preview { margin: 15px 0 20px; }
+.uv-remap-preview > h4 { margin: 0 0 5px; font-size: .82rem; }
+.uv-remap-comparison { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.uv-remap-comparison h5 { margin: 0 0 7px; font-size: .75rem; color: var(--text); }
+.uv-remap-preview-card { margin: 0 0 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); overflow: hidden; }
+.uv-remap-preview-card figcaption { padding: 6px 8px; font-size: .67rem; color: var(--muted); overflow-wrap: anywhere; }
+.uv-remap-preview-card canvas { display: block; width: 100%; height: clamp(170px, 25vw, 280px); color: var(--muted);
+  --checker-dark: color-mix(in srgb, var(--viewport) 70%, #000); --checker-light: color-mix(in srgb, var(--viewport) 84%, #000);
+  background: conic-gradient(var(--checker-dark) 25%, var(--checker-light) 0 50%, var(--checker-dark) 0 75%, var(--checker-light) 0) 0 0 / 24px 24px; }
+.uv-remap-source-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr)); gap: 12px; }
+.uv-remap-source-group { min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); }
+.uv-remap-source-group h4 { margin: 0 0 10px; font-size: .82rem; overflow-wrap: anywhere; }
+.uv-remap-source-group ol { list-style: none; padding: 0; margin: 10px 0 0; max-height: 220px; overflow: auto; }
+.uv-remap-source-group li { display: flex; align-items: center; gap: 6px; min-height: 30px; padding: 2px 5px; border-radius: 4px; cursor: grab; }
+.uv-remap-source-group li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .75rem; }
+.uv-remap-source-group li:hover { background: rgba(var(--accent-rgb), .1); }
+.uv-remap-source-group li button { padding: 2px 7px; }
+.uv-remap-source-group li.is-drop-before { box-shadow: inset 0 2px var(--accent); }
+.uv-remap-source-group ol.is-drop-end { box-shadow: inset 0 -2px var(--accent); }
+.uv-remap-footer { position: sticky; bottom: -18px; padding: 12px 0; background: var(--panel); }
+.uv-remap-footer progress { width: 150px; accent-color: var(--accent); }
+.uv-remap-footer [role=status] { flex-basis: 100%; font-size: .75rem; overflow-wrap: anywhere; }
+.history-uv-remap-marker { fill: var(--panel); stroke: var(--accent); stroke-width: 1.8px; pointer-events: visiblePainted; }
+.history-tree-node.is-hover .history-uv-remap-marker { fill: var(--accent); stroke: var(--text); }
+.history-tree-node.is-current .history-uv-remap-marker { fill: var(--accent); stroke: #fff; stroke-width: 3px; }
+@media (max-width: 720px) { .home-tools-layout { grid-template-columns: 120px minmax(0, 1fr); } }

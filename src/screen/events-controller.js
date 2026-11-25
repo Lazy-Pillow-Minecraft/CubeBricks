@@ -89,6 +89,8 @@ export function createEventBinder({
   });
 
   function bindEvents() {
+    for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'keydown', 'blur'])
+      window.addEventListener(type, handlePaintSizeWheel.observeNavigation, { capture: true });
     // Document capture handles file drops before the in-app lists see them.
     document.addEventListener('dragover', event => {
       if (!event.dataTransfer?.types?.includes('Files')) return;
@@ -97,6 +99,9 @@ export function createEventBinder({
     }, true);
     document.addEventListener('drop', event => {
       if (!event.dataTransfer?.files?.length) return;
+      // Tool windows own their file inputs. Let their drop zones receive the
+      // event instead of importing utility files/images into the project.
+      if (event.target.closest?.('[data-file-drop-zone]')) return;
       event.preventDefault();
       event.stopPropagation();
       const files = [...event.dataTransfer.files];
@@ -420,6 +425,7 @@ export function createEventBinder({
       setDockHotspotFocus('texture');
     }, true);
     texturePreview.addEventListener('pointerdown', startTexturePointer);
+    texturePreview.addEventListener('pointerenter', updateTextureBrushCursor);
     texturePreview.addEventListener('pointermove', onTexturePointerMove);
     texturePreview.addEventListener('pointerup', endTexturePointer);
     texturePreview.addEventListener('pointercancel', endTexturePointer);

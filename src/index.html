@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="./screen/theme/blocks.css" />
   <link rel="stylesheet" href="./screen/number-input/number-input.css" />
   <link rel="stylesheet" href="./editor/toolbox/toolbox.css" />
+  <link rel="stylesheet" href="./screen/home-tools/home-tools.css" />
   <link rel="stylesheet" href="./screen/docks/corner-layout.css" />
   <link rel="stylesheet" href="./screen/outliner/animation-tree.css" />
   <link rel="stylesheet" href="./animation/animation.css" />
@@ -100,7 +101,7 @@
     </div>
 
     <main class="project-home" id="projectHome" aria-label="項目首頁">
-      <aside class="project-home-types"><h2>新建模型</h2><p>選擇格式開始製作</p><div id="homeFormatList"></div></aside>
+      <aside class="project-home-types"><h2>新建模型</h2><p>選擇格式開始製作</p><div id="homeFormatList"></div><h3 id="homeOtherHeading">ui.home-other</h3><button type="button" id="homeTools" class="home-tools-entry"><span class="ui-mask-icon" style="--ui-icon:url('assets/ui-icons/home-tools.svg')" aria-hidden="true"></span><span>ui.home-tools</span></button></aside>
       <section class="project-home-projects"><div class="project-home-heading"><div><span class="eyebrow">WORKSPACE</span><h1>工作項目</h1><p>繼續上次的工作，或從左側新建模型。</p></div><button type="button" id="homeRefreshProjects">重新整理</button></div><div id="homeProjectList"></div></section>
     </main>
 
@@ -206,7 +207,11 @@
           <strong>ui.animation-manager</strong>
           <div class="panel-heading-actions"></div>
         </div>
-        <div class="panel-control-strip"><button type="button" id="animationCreate">＋ <span>ui.animation-create</span></button><button type="button" id="animationImport">ui.animation-import</button><button type="button" id="animationExport">ui.animation-export</button></div>
+        <div class="panel-control-strip animation-panel-actions">
+          <button type="button" id="animationCreate" class="panel-object-action" title="ui.animation-create" aria-label="ui.animation-create"><span class="ui-mask-icon" aria-hidden="true"></span></button>
+          <button type="button" id="animationImport" class="panel-object-action" title="ui.animation-import" aria-label="ui.animation-import"><span class="ui-mask-icon" aria-hidden="true"></span></button>
+          <button type="button" id="animationExport" class="panel-object-action" title="ui.animation-export" aria-label="ui.animation-export"><span class="ui-mask-icon" aria-hidden="true"></span></button>
+        </div>
         <input type="file" id="animationImportInput" accept=".json,application/json" multiple hidden />
         <div class="animation-list" id="animationList"></div>
         <div class="animation-settings" id="animationSettings"></div>
@@ -417,6 +422,11 @@
       </aside>
 
       <aside class="dock-zone dock-zone-right" data-dock-zone="right" aria-label="右側停靠區">
+        <section class="dock-panel panel-section" data-panel="variables" id="molangVariablesPanel" hidden>
+          <div class="panel-heading panel-drag-handle"><strong>ui.molang-variables</strong><div class="panel-heading-actions"></div></div>
+          <div class="panel-control-strip animation-panel-actions"><button type="button" id="molangVariableAdd" class="panel-object-action" title="ui.molang-variable-add" aria-label="ui.molang-variable-add"><span class="ui-mask-icon" aria-hidden="true"></span><span class="panel-action-add" aria-hidden="true">+</span></button></div>
+          <div class="molang-variables-list" id="molangVariablesList"></div>
+        </section>
         <section class="dock-panel panel-section inspector-section" data-panel="inspector">
           <div class="panel-heading compact panel-drag-handle">
             <strong id="inspectorHeading">物件屬性</strong>

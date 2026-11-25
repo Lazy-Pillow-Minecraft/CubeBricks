@@ -39,14 +39,16 @@ app.whenReady().then(async () => {
       test.until=async(f,message)=>{for(let i=0;i<250;i++){if(await f())return;await test.wait(20);}throw Error(message+'; '+test.$('#toast')?.textContent);};
       test.check=(value,message)=>{if(!value)throw Error(message);};
       const {state}=await import('./editor/state.js');test.state=state;
-      const {RecentModelHistory}=await import('./project/recent-model-history.js');test.previews=0;test.mismatches=[];
+      const {RecentModelHistory}=await import('./project/recent-model-history.js');test.previews=0;test.receipts=0;test.mismatches=[];
       const navigate=RecentModelHistory.prototype.navigate;
       RecentModelHistory.prototype.navigate=function(...args){
         const decorate=result=>{if(!result)return result;test.previews++;
-          const matches=result.matches;result.matches=async data=>{const okay=await matches(data);if(!okay)test.mismatches.push({expected:result.data,actual:data});return okay;};return result;};
+          const matches=result.matches;result.matches=async data=>{const okay=await matches(data);if(!okay)test.mismatches.push({expected:result.data,actual:data});else test.receipts++;return okay;};return result;};
         const result=navigate.apply(this,args);return result?.then?result.then(decorate):decorate(result);
       };
       await test.until(()=>!test.$('#startupCover'),'startup');test.$('[data-home-format="bedrock_entity"]').click();
+      test.$('#newModelProjectForm').requestSubmit();
+      await test.until(()=>!state.projectHomeActive,'project creation options complete');
       const {Cube}=await import('./model.js');
       for(let i=0;i<999;i++)state.project.addElement(new Cube({position:[i%25*2,0,Math.floor(i/25)*2],size:[1,1,1]}));
       test.$('[data-action="addCube"]').click();test.uid=state.selectedUid;test.x=state.project.getNode(test.uid).position[0];
@@ -67,7 +69,10 @@ app.whenReady().then(async () => {
     })()`);
     resumeWrites();
     report.model.persisted = await contents.executeJavaScript(`(async()=>{
-      const t=window.undoTest;await t.wait(400);const head=await window.cubeBricksDesktop.projectJournalState({journalId:t.journalId});
+      const t=window.undoTest;
+      await t.until(()=>t.receipts>=t.previews||t.mismatches.length,'model history receipts settle');
+      t.check(!t.mismatches.length,'model cache validation mismatch '+JSON.stringify(t.mismatches).slice(0,4000));
+      const head=await window.cubeBricksDesktop.projectJournalState({journalId:t.journalId});
       const data=JSON.parse((await window.cubeBricksDesktop.checkoutProjectJournal({journalId:t.journalId,sequence:head.activeHead})).content);
       t.check(data.elements.find(cube=>cube.uid===t.uid).position[0]===t.x+3,'durable model head disagrees');
       t.$('[data-action="createTexture"]').click();t.$('#textureCreateType').value='solid';t.$('#textureCreateWidth').value='16';t.$('#textureCreateHeight').value='16';
@@ -95,7 +100,9 @@ app.whenReady().then(async () => {
     })()`);
     resumeWrites();
     report.texture.persisted = await contents.executeJavaScript(`(async()=>{
-      const t=window.undoTest;await t.wait(400);const head=await window.cubeBricksDesktop.projectJournalState({journalId:t.journalId});
+      const t=window.undoTest;
+      await t.until(()=>t.receipts>=t.previews||t.mismatches.length,'texture history receipts settle');
+      const head=await window.cubeBricksDesktop.projectJournalState({journalId:t.journalId});
       t.check(!t.mismatches.length,'cache validation mismatch '+JSON.stringify(t.mismatches).slice(0,4000));
       const data=JSON.parse((await window.cubeBricksDesktop.checkoutProjectJournal({journalId:t.journalId,sequence:head.activeHead})).content);
       t.check(data.textures[0].layers.length===t.state.textureAssets[0].layers.length,'durable layers disagree');return true;

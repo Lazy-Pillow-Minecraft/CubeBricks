@@ -39,7 +39,8 @@ function historyGraph(journal, records) {
     current: journal.state.activeHead, nodes: records.map(record => ({
       sequence: record.sequence, parent: record.parent, detached: record.historyParent != null, operationId: record.operationId,
       label: record.operationLabel || record.operationId, timestamp: record.timestamp || '',
-      damaged: record.damaged === true, mark: journal.historyMarks[record.sequence] || null
+      damaged: record.damaged === true, mark: journal.historyMarks[record.sequence] || null,
+      ...(record.uvRemap ? { uvRemap: record.uvRemap } : {})
     }))
   };
 }

@@ -4,13 +4,15 @@
 
 ## Model and palette formats
 
+`.cbuv` is an independent JSON mapping file in the working project's `uv_remaps/` directory. It records old/new UVs and separate additions, without texture pixels. Undo and history cleanup preserve these files, and both `.cbmodel` archive modes include them. See [UV records and batch remapping](UV_REMAP.en.md) for the format and tool workflow.
+
 | Format | Purpose |
 | --- | --- |
 | `.cbmodel` | A complete CubeBricks project archive. It stores model data and textures and can optionally include operation history. Export can instead retain only the current complete state. |
 | `.bbmodel` | Blockbench interchange. Export expands shapes and modifiers into compatible cubes and groups; native procedural shape parameters are not preserved as shapes in this format. |
 | `.json` | Native Java Block/Item models and Bedrock geometry only. Coordinates, bones, rotations, and UVs follow their format; external textures are saved first. |
 | `.java` | A Mojang-mapped modded entity model layer with integrity metadata; only unchanged files produced by CubeBricks can be reimported. |
-| `.animation.json` | Bedrock bone animation attached to the current model. Export the current clip or all clips using actual exported bone names. Untouched native fields, events, and unmatched bones are retained; dynamic content is not fully previewed. Controllers and in-game wiring are separate. |
+| `.animation.json` | Bedrock bone animation attached to the current model. Export the current clip or all clips using actual exported bone names. Untouched native fields, events, and unmatched bones are retained; Molang uses the editor preview environment, with diagnostics for missing game queries. Event playback, controllers, and in-game wiring are not implemented. |
 | `.png` / `.png.mcmeta` | Independently saved composite images; animation uses a vertical frame strip and companion metadata. |
 | `.cbtextures.json` | A native model's companion relative texture-path/material index. It is not a model format and must not be opened as a model on its own. |
 | `.cbcmap` | Portable JSON for one palette's colors, gradient spacing, and color-space curve. It does not contain the palette's local name or ID. |
@@ -49,5 +51,9 @@ Only one app window may write a given working project at a time. Undo and redo f
 History limits remove individual records in global sequence order, keeping newer descendants even after their parents are removed. The atomic `history_pruned` index prevents stale files from reappearing after interrupted cleanup. Detached roots reference texture recovery baselines through `history_roots/`; `history_textures/` deduplicates the baseline data by content. Baselines exist only for retained roots, rather than storing a complete texture for every operation. Later records continue using bidirectional deltas, with validation when switching between roots. Expired baselines and unreferenced data are reclaimed, and exports that include history preserve these indexes.
 
 Project journals run in a dedicated worker to reduce interference from saves, history reads, and archiving with window input. Recent history can be restored from memory, and geometry undo refreshes affected regions where possible. Texture restoration keeps the existing view available until replacement resources are ready. Background execution preserves operation order and integrity checks; the working-directory and `.cbmodel` formats are unchanged.
+
+Reads, writes, reloads and disposal are ordered per working directory. Pixel comparisons are optional undo acceleration: delayed proofs and requests exceeding queue or memory budgets fall back to durable history, and late results cannot overwrite the restored model. A timed-out comparison worker releases all waiting requests and is replaced. Paint commits do not depend indefinitely on suspended animation-frame callbacks. Import progress failures cannot prevent completion or error signals from settling.
+
+If a journal task stops responding, its worker is stopped and joined before requests are released, preventing retries from overlapping an old writer. Retries reload and validate disk state; request identifiers deduplicate writes committed before a reply was lost. If the old worker cannot be stopped safely, the operation fails explicitly and retains the visible model rather than starting a second writer.
 
 An opening progress dialog appears only after half a second. Large history archives restore current elements and textures first, then load remaining immutable history in the background with a thin bottom progress bar. Undo can read pending records during this work. Temporary `.history-import.cbmodel` and `.history-import` files support interrupted-import recovery and are removed on completion; neither is a per-step snapshot or included in subsequent exports.

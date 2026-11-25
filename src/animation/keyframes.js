@@ -1,5 +1,20 @@
 import { restChannel } from './channels.js';
 
+export function findAnimationKey(keys, frame) {
+  if (!keys?.length) return null;
+  let low = 0, high = keys.length;
+  while (low < high) {
+    const middle = (low + high) >>> 1;
+    if (keys[middle].frame < frame - 1e-8) low = middle + 1;
+    else high = middle;
+  }
+  while (low < keys.length && keys[low].frame <= frame + 1e-8) {
+    if (Math.abs(keys[low].frame - frame) < 1e-8) return keys[low];
+    low++;
+  }
+  return null;
+}
+
 export function animationVector(value, fallback) {
   const values = Array.isArray(value) ? value.length === 1 ? [value[0], value[0], value[0]] : value
     : typeof value === 'number' || typeof value === 'string' ? [value, value, value] : [];
@@ -9,26 +24,55 @@ export function animationVector(value, fallback) {
     return Number.isFinite(entry) ? entry : number;
   });
 }
-const numericVector = (value, channel) => restChannel(channel).map((fallback, axis) => {
-  const number = Number(value?.[axis]);
-  return Number.isFinite(number) ? number : fallback;
-});
+function channelVector(value, channel, frame, lerp, evaluate, uniform = false, factors = [1, 1, 1]) {
+  let first;
+  return restChannel(channel).map((fallback, axis) => {
+    if (uniform && axis) return first * factors[axis];
+    const entry = value?.[axis];
+    const number = typeof entry === 'string' && evaluate
+      ? evaluate(entry, fallback, { channel, axis, frame, lerp }) : Number(entry);
+    const result = Number.isFinite(number) ? number : fallback;
+    if (!axis) first = result;
+    return result;
+  });
+}
 
-// Molang values remain strings in the document. Until a runtime is available,
-// unsupported expressions preview at the channel's rest value, never as code.
-export function sampleChannel(keys, frame, channel) {
+// Sampling stays independent of the expression engine. The animation preview
+// supplies an evaluator; data-only consumers can still sample numeric tracks.
+export function sampleChannel(keys, frame, channel, evaluate = null, cursor = null) {
   if (!keys?.length) return restChannel(channel);
-  if (frame < keys[0].frame) return numericVector(keys[0].pre || keys[0].value, channel);
-  for (let index = 0; index < keys.length; index++) {
+  const vector = (key, lerp, pre = false) => channelVector(pre && key.pre || key.value,
+    channel, frame, lerp, evaluate, pre && key.pre ? key.uniformPre : key.uniform,
+    pre && key.pre ? key.uniformPreFactors : key.uniformFactors);
+  if (frame < keys[0].frame) return vector(keys[0], 0, true);
+  // Sequential playback usually stays in one segment. Seeking and large jumps
+  // use binary search instead of walking from frame zero on every sample.
+  let index = cursor?.index ?? -1;
+  if (index < 0 || index >= keys.length || frame < keys[index].frame
+    || keys[index + 1] && frame >= keys[index + 1].frame) {
+    if (index >= 0 && keys[index + 1] && frame >= keys[index + 1].frame
+      && (!keys[index + 2] || frame < keys[index + 2].frame)) index++;
+    else {
+      let low = 0, high = keys.length;
+      while (low < high) {
+        const middle = (low + high) >>> 1;
+        if (keys[middle].frame <= frame) low = middle + 1;
+        else high = middle;
+      }
+      index = Math.max(0, low - 1);
+    }
+  }
+  if (cursor) cursor.index = index;
+  {
     const left = keys[index], right = keys[index + 1];
-    if (frame === left.frame || !right) return numericVector(left.value, channel);
-    if (frame >= right.frame) continue;
+    if (frame === left.frame || !right) return vector(left, index > 0 && frame > left.frame ? 1 : 0);
     const mix = (frame - left.frame) / (right.frame - left.frame);
-    const a = numericVector(left.value, channel), b = numericVector(right.pre || right.value, channel);
+    const a = vector(left, mix);
     if (left.lerpMode === 'step') return a;
+    const b = vector(right, mix, true);
     if (left.lerpMode !== 'catmullrom') return a.map((value, axis) => value + (b[axis] - value) * mix);
-    const p0 = numericVector(keys[index - 1]?.value || left.value, channel);
-    const p3 = numericVector(keys[index + 2]?.pre || keys[index + 2]?.value || right.pre || right.value, channel);
+    const p0 = index > 0 ? vector(keys[index - 1], mix) : a;
+    const p3 = keys[index + 2] ? vector(keys[index + 2], mix, true) : b;
     return a.map((value, axis) => .5 * ((2 * value) + (-p0[axis] + b[axis]) * mix
       + (2 * p0[axis] - 5 * value + 4 * b[axis] - p3[axis]) * mix * mix
       + (-p0[axis] + 3 * value - 3 * b[axis] + p3[axis]) * mix * mix * mix));

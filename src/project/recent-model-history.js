@@ -1,6 +1,7 @@
 import { textureSnapshot } from './texture-snapshot.js';
 import { historyImageFingerprint, knownDifferentHistoryImages } from './history-fingerprint.js';
 import { warmTextureSources } from '../utils/image/raster-cache.js';
+import { animationStatePatch } from '../animation/restore-state.js';
 
 function sameValue(a, b) {
   if (a === b) return true;
@@ -16,9 +17,11 @@ function share(value, previous) {
   if (sameValue(value, previous)) return previous;
   if (!value || typeof value !== 'object') return value;
   if (Array.isArray(value)) {
-    const byUid = new Map((Array.isArray(previous) ? previous : []).filter(item => item?.uid || item?.uuid)
-      .map(item => [item.uid || item.uuid, item]));
-    return value.map((item, index) => share(item, byUid.get(item?.uid || item?.uuid) ?? previous?.[index]));
+    const identity = item => item?.uid || item?.uuid ? `uid:${item.uid || item.uuid}`
+      : Number.isFinite(item?.frame) ? `frame:${item.frame}` : null;
+    const byUid = new Map((Array.isArray(previous) ? previous : []).filter(item => identity(item) !== null)
+      .map(item => [identity(item), item]));
+    return value.map((item, index) => share(item, byUid.get(identity(item)) ?? previous?.[index]));
   }
   return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, share(item, previous?.[key])]));
 }
@@ -30,6 +33,15 @@ function comparable(data) {
     delete rest.meta.modifiedAt;
   }
   return rest;
+}
+
+export function historyModelChange(before, after) {
+  const model = data => { const { textures, textureGroups, ...rest } = data; return comparable(rest); };
+  const previous = model(before), target = model(after);
+  const modelChanged = !sameValue(previous, target);
+  const { animations: oldAnimations, ...oldGeometry } = previous;
+  const { animations: newAnimations, ...newGeometry } = target;
+  return { modelChanged, animationOnly: modelChanged && sameValue(oldGeometry, newGeometry) };
 }
 
 function knownPixelChange(before, after) {
@@ -197,13 +209,9 @@ export class RecentModelHistory {
           next += step;
           return find();
         }
-        const model = data => {
-          const { textures, textureGroups, ...rest } = data;
-          return comparable(rest);
-        };
-        const modelChanged = !sameValue(model(previous.data), model(target.data));
+        const { modelChanged, animationOnly } = historyModelChange(previous.data, target.data);
         let changedUids = [];
-        if (modelChanged) {
+        if (modelChanged && !animationOnly) {
           const before = new Map([...(previous.data.groups || []), ...(previous.data.elements || [])].map(node => [node.uid, node]));
           const after = new Map([...(target.data.groups || []), ...(target.data.elements || [])].map(node => [node.uid, node]));
           changedUids = [...new Set([...before.keys(), ...after.keys()])].filter(uid => !sameValue(before.get(uid), after.get(uid)));
@@ -214,10 +222,13 @@ export class RecentModelHistory {
           .map(texture => texture.uuid);
         this.cursor = next;
         const { textures, textureGroups } = target.data;
+        const textureChanged = pixelChange || !sameValue(previous.key.textures, target.key.textures) || !sameValue(previous.key.textureGroups, target.key.textureGroups);
         return {
-          data: structuredClone(!modelChanged && textureOnlyData ? { textures, textureGroups } : target.data), changedUids, changedTextureUids,
-          textureChanged: pixelChange || !sameValue(previous.key.textures, target.key.textures) || !sameValue(previous.key.textureGroups, target.key.textureGroups),
-          modelChanged, geometryChanged: modelChanged || !sameValue(layout(previous.data), layout(target.data)),
+          data: structuredClone(animationOnly && !textureChanged && textureOnlyData
+            ? { animationPatch: animationStatePatch(previous.data.animations || [], target.data.animations || []) }
+            : !modelChanged && textureOnlyData ? { textures, textureGroups } : target.data), changedUids, changedTextureUids,
+          textureChanged,
+          modelChanged, animationOnly, geometryChanged: modelChanged && !animationOnly || !sameValue(layout(previous.data), layout(target.data)),
           matches: data => {
             if (sameValue(comparable(target.data), comparable(data))) return true;
             const actual = this.entry(data);

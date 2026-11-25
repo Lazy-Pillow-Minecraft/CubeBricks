@@ -63,6 +63,22 @@ test('journal worker returns validation failures and recovers without changing c
   assert.equal(JSON.parse(await journal.content()).elements[0].position[0], 5);
 });
 
+test('overlapping initialization, commits, reload and reads are serialized inside the worker', async t => {
+  const store = await workspace(t), journal = store.journal('concurrent-source');
+  const initialized = journal.initialize(content(0));
+  const first = journal.commit(content(11), 'core.element.move');
+  const second = journal.commit(content(22), 'core.element.move');
+  const reloaded = journal.load();
+  const read = journal.content();
+  await initialized;
+  assert.equal((await first).sequence, 2);
+  assert.equal((await second).sequence, 3);
+  await reloaded;
+  assert.equal(JSON.parse(await read).elements[0].position[0], 22);
+  assert.equal(JSON.parse((await journal.navigate('undo')).content).elements[0].position[0], 11);
+  assert.equal(JSON.parse((await journal.navigate('redo')).content).elements[0].position[0], 22);
+});
+
 test('history import reports background progress while current elements and undo remain available', async t => {
   const store = await workspace(t), journal = store.journal('history-source');
   await journal.initialize(content(0), 'core.project.create');

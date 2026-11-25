@@ -1,7 +1,8 @@
 import { rotateVector, inverseRotateVector } from '../utils/math/rotation.js';
 import { ANIMATION_CHANNELS, restChannel } from './channels.js';
-import { animationVector, sampleChannel } from './keyframes.js';
+import { animationVector, sampleChannel, findAnimationKey } from './keyframes.js';
 import { ANIMATION_LOOP_MODES } from './playback.js';
+import { upgradeLegacyMolangSign } from '../common/molang/source.js';
 export { ANIMATION_CHANNELS, restChannel } from './channels.js';
 export { sampleChannel } from './keyframes.js';
 
@@ -16,7 +17,7 @@ export function constrainAnimationEnd(clip, frame) {
   return Math.max(0, lastAnimationFrame(clip), Number(frame) || 0);
 }
 export function keyedChannel(clip, uid, channel, frame) {
-  const key = clip?.tracks?.[uid]?.[channel]?.find(entry => Math.abs(entry.frame - frame) < 1e-8);
+  const key = findAnimationKey(clip?.tracks?.[uid]?.[channel], frame);
   return key ? [...key.value] : null;
 }
 // A row with later keys needs one explicit rest frame. An existing frame zero
@@ -44,8 +45,9 @@ export function normalizeAnimations(value) {
           const keys = new Map();
           for (const key of Array.isArray(track?.[channel]) ? track[channel] : []) {
             if (!Number.isFinite(Number(key.frame)) || key.frame < 0) continue;
-            keys.set(Number(key.frame), { ...structuredClone(key), frame: Number(key.frame), value: animationVector(key.value, restChannel(channel)),
-              ...(key.pre !== undefined ? { pre: animationVector(key.pre, restChannel(channel)) } : {}) });
+            const vector = value => animationVector(value, restChannel(channel)).map(entry => clip.native ? upgradeLegacyMolangSign(entry) : entry);
+            keys.set(Number(key.frame), { ...structuredClone(key), frame: Number(key.frame), value: vector(key.value),
+              ...(key.pre !== undefined ? { pre: vector(key.pre) } : {}) });
           }
           return [channel, [...keys].sort((a, b) => a[0] - b[0]).map(([, key]) => key)];
         }))
@@ -56,8 +58,8 @@ export function normalizeAnimations(value) {
     return animation;
   });
 }
-export function sampleGroup(clip, uid, frame) {
-  return Object.fromEntries(ANIMATION_CHANNELS.map(channel => [channel, sampleChannel(clip?.tracks?.[uid]?.[channel], frame, channel)]));
+export function sampleGroup(clip, uid, frame, evaluate = null) {
+  return Object.fromEntries(ANIMATION_CHANNELS.map(channel => [channel, sampleChannel(clip?.tracks?.[uid]?.[channel], frame, channel, evaluate)]));
 }
 export function setAnimationKey(clip, uid, channel, frame, value) {
   if (!ANIMATION_CHANNELS.includes(channel)) return;
@@ -66,9 +68,16 @@ export function setAnimationKey(clip, uid, channel, frame, value) {
   const track = clip.tracks[uid] ||= Object.fromEntries(ANIMATION_CHANNELS.map(name => [name, []]));
   const keys = track[channel] ||= [];
   const key = keys.find(entry => entry.frame === frame);
-  if (key) key.value = [...value];
-  else keys.push({ frame, value: [...value] });
-  keys.sort((a, b) => a.frame - b.frame);
+  if (key) { key.value = [...value]; delete key.uniform; delete key.uniformFactors; }
+  else {
+    let low = 0, high = keys.length;
+    while (low < high) {
+      const middle = (low + high) >>> 1;
+      if (keys[middle].frame < frame) low = middle + 1;
+      else high = middle;
+    }
+    keys.splice(low, 0, { frame, value: [...value] });
+  }
   ensureAnimationStart(clip, uid);
   clip.length = Math.max(clip.length, frame);
 }
@@ -96,7 +105,9 @@ export function moveAnimationKey(clip, uid, from, to, clampToEnd = false) {
 }
 // Preview state never enters serialization, history snapshots or exports.
 export function setGroupAnimationPose(group, pose) {
+  if (group._animationPose === pose) return;
   if (!pose) { delete group._animationPose; return; }
+  if (Object.hasOwn(group, '_animationPose')) { group._animationPose = pose; return; }
   Object.defineProperty(group, '_animationPose', { value: pose, writable: true, configurable: true, enumerable: false });
 }
 // Bedrock adds the animation's Euler channels to the geometry's rest angles.

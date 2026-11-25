@@ -13,7 +13,8 @@ if (!process.versions.electron) {
   app.commandLine.appendSwitch('enable-unsafe-swiftshader');
   const failures = [], timeout = setTimeout(() => { console.error('Animation editing timed out'); app.exit(1); }, 45000);
   app.whenReady().then(async () => {
-    const window = new BrowserWindow({ show: false, width: 1440, height: 1000, webPreferences: { backgroundThrottling: false, offscreen: Boolean(process.env.CUBEBRICKS_RULER_CAPTURE) } });
+    const window = new BrowserWindow({ show: false, width: 1440, height: 1000, webPreferences: { backgroundThrottling: false,
+      offscreen: Boolean(process.env.CUBEBRICKS_RULER_CAPTURE || process.env.CUBEBRICKS_MOLANG_CAPTURE) } });
     window.webContents.on('console-message', (_event, level, message) => { if (level >= 3 && !message.startsWith('Failed to load resource:')) failures.push(message); });
     await window.loadFile(path.resolve('src/index.html'));
     const result = await window.webContents.executeJavaScript(`(async () => {
@@ -70,6 +71,23 @@ if (!process.versions.electron) {
       const clip = state.project.animations[0];
       const fields = channel => [...document.querySelectorAll('#animationFrameProperties input' + (channel ? '[data-animation-channel="' + channel + '"]' : ''))];
       result.emptyFrameDashes = fields().length === 9 && fields().every(input => input.value === '' && input.placeholder === '-');
+      result.noWarningWithoutIssues = $('#animationList .animation-molang-warning').hidden;
+      result.animationSettingsSeparator = getComputedStyle($('#animationSettings')).borderTopWidth === '1px'
+        && getComputedStyle($('#animationSettings')).borderTopStyle === 'solid';
+      const initialHistory = state.history.length;
+      const propertyToggle = channel => $('#animationFrameProperties [data-animation-expand="' + channel + '"]');
+      result.noAddKeyButtons = !$('#animationFrameProperties [data-animation-add-key]');
+      propertyToggle('position').click();
+      const expandedRow = propertyToggle('position').closest('.animation-vector-row');
+      const expandedFields = [...expandedRow.querySelectorAll('input[data-animation-channel]')];
+      const labelBoxes = [...expandedRow.querySelectorAll('.axis-inputs > label')].map(label => label.getBoundingClientRect());
+      result.expandedFullWidthRows = expandedFields.length === 3 && expandedRow.classList.contains('is-expanded')
+        && labelBoxes[0].top < labelBoxes[1].top && labelBoxes[1].top < labelBoxes[2].top
+        && labelBoxes.every(box => box.width > expandedRow.clientWidth - 5)
+        && expandedRow.querySelector('.animation-channel-name').getBoundingClientRect().bottom <= labelBoxes[0].top;
+      result.expandDoesNotCreateKeys = state.history.length === initialHistory && !Object.keys(clip.tracks).length;
+      propertyToggle('position').click();
+      result.collapseRestoresNumericFields = fields('position').length === 3 && fields('position').every(input => input.type === 'number');
       const noMoveHistory = state.history.length;
       dragAxis('move', 0, 0);
       result.zeroDragNoKey = !Object.keys(clip.tracks).length && state.history.length === noMoveHistory;
@@ -145,8 +163,10 @@ if (!process.versions.electron) {
       clickKey(0, true);
       result.singleKeyPropertiesRestored = state.selectedAnimationKeys.length === 1 && fields('rotation')[2].value === '45' && state.timelineFrame === 12;
       canvas.focus();
+      const undoProject = state.project, undoMesh = sceneRenderer.animationMeshes.source;
       canvas.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true, cancelable: true })); await wait(120);
       result.undoKey = !state.project.animations[0].tracks[child.uid].rotation.length && state.project.animations[0].tracks[child.uid].scale[0].value[1] === 1.5;
+      result.animationUndoRetainsMesh = state.project === undoProject && sceneRenderer.animationMeshes.source === undoMesh;
       canvas.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true })); await wait(120);
       result.redoKey = state.project.animations[0].tracks[child.uid].rotation[0].value[2] === 45;
       dragAxis('resize', 30, 0); await wait(70);
@@ -298,15 +318,26 @@ if (!process.versions.electron) {
       result.pivotEditsModel = initial !== JSON.stringify({ elements: state.project.elements, groups: state.project.groups });
       const importedDocument = { format_version: '1.8.0', animations: { 'animation.test.imported': {
         animation_length: .3, loop: 'hold_on_last_frame', bones: { [state.project.getNode(child.uid).name]: {
-          rotation: { '0.1250': [0, 0, 360] }, position: ['query.anim_time', 2, 0]
+          rotation: { '0.1250': [0, 0, 'q.anim_time * 720'] }, position: ['query.anim_time', 2, 'q.unavailable_preview_query']
         } }, sound_effects: { '0.2': { effect: 'step' } }
       } } };
       const beforeImportHistory = state.history.length, beforeImportCount = state.project.animations.length;
+      const unselectedDocument = { animations: { 'animation.test.unselected': {
+        animation_length: .5, bones: { [state.project.getNode(child.uid).name]: {
+          position: { '0': [0, 0, 0], '0.25': [0, 'q.unselected_issue', 0] }
+        } }
+      } } };
       const transfer = new DataTransfer(); transfer.items.add(new File([JSON.stringify(importedDocument)], 'sample.animation.json', { type: 'application/json' }));
+      transfer.items.add(new File([JSON.stringify(unselectedDocument)], 'unselected.animation.json', { type: 'application/json' }));
       $('#animationImportInput').files = transfer.files;
       $('#animationImportInput').dispatchEvent(new Event('change', { bubbles: true })); await wait(120);
       const importedUid = state.activeAnimationUid, importedClip = () => state.project.animations.find(clip => clip.uid === importedUid);
-      result.nativeImportAppends = state.project.animations.length === beforeImportCount + 1 && importedClip().loop === 'hold';
+      result.nativeImportAppends = state.project.animations.length === beforeImportCount + 2 && importedClip().loop === 'hold';
+      const warningFor = uid => document.querySelector('#animationList [data-animation-row="' + uid + '"] .animation-molang-warning');
+      const unselectedClip = state.project.animations.find(clip => clip.name === 'animation.test.unselected');
+      result.unselectedWarningWithoutOpening = state.activeAnimationUid === importedUid && !warningFor(unselectedClip.uid).hidden
+        && warningFor(unselectedClip.uid).title.includes('query.unselected_issue')
+        && !warningFor(clip.uid).title.includes('query.unselected_issue') && warningFor(clip.uid).hidden;
       result.nativeImportFractional = importedClip().tracks[child.uid].rotation.length === 1 && importedClip().tracks[child.uid].rotation[0].frame === 3;
       result.nativeImportSingleHistory = state.history.length === beforeImportHistory + 1;
       const importedKey = timeline.querySelector('[data-animation-bone-row="animated-child"] [data-animation-key="0"]');
@@ -314,7 +345,7 @@ if (!process.versions.electron) {
       const importedPointer = { bubbles: true, cancelable: true, button: 0, pointerId: 40, clientX: importedBox.left + 4, clientY: importedBox.top + 4 };
       importedKey.dispatchEvent(new PointerEvent('pointerdown', importedPointer));
       window.dispatchEvent(new PointerEvent('pointerup', importedPointer)); await wait(50);
-      result.expressionFieldReadonly = fields('position')[0].readOnly && fields('position')[0].value.includes('query.anim_time');
+      result.expressionFieldEditable = !fields('position')[0].readOnly && fields('position')[0].value.includes('query.anim_time');
       const changeInfo = (name, value) => {
         const input = $('#animationSettings [data-animation-info="' + name + '"]');
         input.value = value; input.dispatchEvent(new Event('change', { bubbles: true }));
@@ -322,6 +353,27 @@ if (!process.versions.electron) {
       state.timelineFrame = 1.5;
       changeInfo('fps', '48'); await wait(50);
       result.fpsPreservesSeconds = importedClip().tracks[child.uid].rotation[0].frame === 6 && Math.abs(state.timelineFrame - 3) < 1e-8 && importedClip().length === .3 * 48;
+      result.molangUpdatesModel = Math.abs(state.project.getNode(child.uid)._animationPose.position[0] + .0625) < 1e-8
+        && Math.abs(state.project.getNode(child.uid)._animationPose.rotation[2] - 45) < 1e-8;
+      result.molangMissingQueryVisible = !warningFor(importedUid).hidden
+        && warningFor(importedUid).title.includes('query.unavailable_preview_query');
+      const warning = warningFor(importedUid);
+      const warningImage = warning.querySelector('img');
+      result.warningBesideListName = warning.closest('[data-animation-select]')?.parentElement.dataset.animationRow === importedUid
+        && warning.previousElementSibling.classList.contains('animation-list-name')
+        && warning.getBoundingClientRect().left >= warning.previousElementSibling.getBoundingClientRect().right
+        && !$('#animationSettings .animation-molang-warning');
+      await warningImage.decode();
+      result.warningUsesOriginalSvg = warningImage.src.endsWith('/assets/ui-icons/warning.svg')
+        && getComputedStyle(warningImage).filter === 'none' && getComputedStyle(warningImage).maskImage === 'none';
+      result.noMolangNoticeParagraphs = !$('#animationSettings p:not(.animation-unbound)');
+      const { ConfigKey, configRegistry } = await import('./common/config/app-config.js');
+      const previousLanguage = configRegistry.get(ConfigKey.LANGUAGE);
+      configRegistry.set(ConfigKey.LANGUAGE, 'en'); await wait(60);
+      result.molangEnglishTooltip = warningFor(importedUid).title.includes('Missing query data: query.unavailable_preview_query');
+      configRegistry.set(ConfigKey.LANGUAGE, 'zh-Hans'); await wait(60);
+      result.molangChineseTooltip = warningFor(importedUid).title.includes('缺少查询数据：query.unavailable_preview_query');
+      configRegistry.set(ConfigKey.LANGUAGE, previousLanguage); await wait(60);
       const oldDesktop = window.cubeBricksDesktop; let captured;
       window.cubeBricksDesktop = { exportProject: async payload => { captured = JSON.parse(payload.modelContent); return { filePath: 'test.animation.json' }; } };
       $('#animationExport').click(); await wait(30);
@@ -333,6 +385,159 @@ if (!process.versions.electron) {
       result.nativeExportCurrent = JSON.stringify(ordered(captured)) === JSON.stringify(ordered(importedDocument));
       if (!result.nativeExportCurrent) throw new Error(JSON.stringify({ captured, expected: importedDocument, toast: $('#toast')?.textContent, dialogs: [...document.querySelectorAll('dialog[open]')].map(dialog => dialog.textContent), desktop: Boolean(window.cubeBricksDesktop?.exportProject) }));
       window.cubeBricksDesktop = oldDesktop;
+      const originalExpression = importedClip().tracks[child.uid].position[0].value[0];
+      const otherAxes = JSON.stringify(importedClip().tracks[child.uid].position[0].value.slice(1));
+      propertyToggle('position').click();
+      const expressionInput = $('#animationFrameProperties .animation-property-fields input[data-animation-channel="position"][data-axis="0"]');
+      expressionInput.focus();
+      const expressionHistory = state.history.length;
+      const typeExpression = text => {
+        expressionInput.value = text; expressionInput.setSelectionRange(text.length, text.length);
+        expressionInput.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText' }));
+      };
+      typeExpression('math.s');
+      const completions = $('#molang-completions');
+      result.molangCompletionShown = !completions.hidden && completions.querySelectorAll('[role="option"]').length >= 2;
+      expressionInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+      result.molangCompletionArrows = completions.children[1].getAttribute('aria-selected') === 'true';
+      expressionInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }));
+      expressionInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
+      result.molangTabCompletes = expressionInput.value === 'math.sin()' && expressionInput.selectionStart === 9
+        && document.activeElement === expressionInput && completions.hidden;
+      const editedSource = 'v.offset = 2; return math.sin(q.anim_time * 180) * 10 + v.offset;';
+      typeExpression(editedSource); await wait(60);
+      const mirror = expressionInput.closest('.molang-editor').querySelector('[data-molang-mirror]');
+      result.molangSyntaxColors = ['function', 'query', 'variable', 'number', 'keyword', 'operator'].every(kind => mirror.querySelector('.molang-' + kind))
+        && new Set([...mirror.querySelectorAll('span')].map(span => getComputedStyle(span).color)).size >= 5;
+      result.molangEditVerbatim = importedClip().tracks[child.uid].position[0].value[0] === editedSource
+        && JSON.stringify(importedClip().tracks[child.uid].position[0].value.slice(1)) === otherAxes
+        && state.project.serialize().includes(editedSource);
+      result.molangEditLive = Math.abs(state.project.getNode(child.uid)._animationPose.position[0] - (Math.sin(3 / 48 * Math.PI) * 10 + 2)) < 1e-8;
+      result.molangFocusedUndoBatch = state.history.length === expressionHistory + 1;
+      expressionInput.blur(); propertyToggle('position').click();
+      result.molangCollapseKeepsSource = fields('position')[0].value === editedSource && !fields('position')[0].readOnly;
+      canvas.focus();
+      canvas.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true, cancelable: true })); await wait(100);
+      result.molangEditUndo = importedClip().tracks[child.uid].position[0].value[0] === originalExpression;
+      canvas.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true })); await wait(100);
+      result.molangEditRedo = importedClip().tracks[child.uid].position[0].value[0] === editedSource;
+      canvas.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true, cancelable: true })); await wait(100);
+      const { formatMolang, inlineMolang } = await import('./common/molang/format.js');
+      const linkedHistory = state.history.length;
+      const inlineField = axis => $('#animationFrameProperties .animation-property-fields [data-animation-channel="position"][data-axis="' + axis + '"]');
+      // Inactive hidden windows update activeElement without emitting focusin.
+      inlineField(0).focus();
+      inlineField(0).dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+      const linked = $('#animationFrameProperties [data-animation-detail]');
+      const valueResult = $('#animationFrameProperties .animation-value-result');
+      result.linkedEditorSelectsField = !linked.closest('.animation-value-detail').hidden
+        && linked.value === formatMolang(originalExpression) && inlineField(0).classList.contains('is-property-target');
+      if (!result.linkedEditorSelectsField) throw Error(JSON.stringify({ detailHidden: linked.closest('.animation-value-detail').hidden,
+        value: linked.value, expected: formatMolang(originalExpression), focused: document.activeElement.outerHTML,
+        field: inlineField(0).outerHTML, selected: [...state.selectedUids], keys: state.selectedAnimationKeys, detail: linked.outerHTML }));
+      result.selectingFieldDoesNotEdit = state.history.length === linkedHistory
+        && importedClip().tracks[child.uid].position[0].value[0] === originalExpression;
+      result.linkedResultReadonly = valueResult.tagName === 'OUTPUT' && !valueResult.isContentEditable
+        && !valueResult.hidden && Math.abs(Number(valueResult.textContent.replace('=', '')) + .0625) < 1e-8;
+      const longSource = 'v.amount=2;loop(2,{v.amount=v.amount+1;});return math.sin(q.anim_time*180)*v.amount;';
+      inlineField(0).value = longSource;
+      inlineField(0).dispatchEvent(new InputEvent('input', { bubbles: true })); await wait(50);
+      result.linkedEditorFormatsOnLoad = linked.value === formatMolang(longSource) && linked.value.includes('\\n  ')
+        && importedClip().tracks[child.uid].position[0].value[0] === longSource;
+      const inline = inlineField(0), scrollTrack = inline.closest('.molang-editor').querySelector('[data-molang-scroll]');
+      result.originalFieldStaysSingleLine = inline.tagName === 'INPUT' && getComputedStyle(inline).height === '27px'
+        && !scrollTrack.hidden;
+      inline.scrollLeft = 0;
+      const wheel = new WheelEvent('wheel', { bubbles: true, cancelable: true, shiftKey: true, deltaY: 90 });
+      inline.dispatchEvent(wheel);
+      result.inlineShiftWheelScrolls = wheel.defaultPrevented && inline.scrollLeft > 0
+        && importedClip().tracks[child.uid].position[0].value[0] === longSource;
+      scrollTrack.scrollLeft = 20; scrollTrack.dispatchEvent(new Event('scroll')); await wait(20);
+      result.inlineScrollbarLinked = Math.abs(inline.scrollLeft - scrollTrack.scrollLeft) < 1;
+      linked.focus(); linked.value = linked.value.replace('v.amount = 2', 'v.amount = 3');
+      linked.setSelectionRange(linked.value.length, linked.value.length);
+      linked.dispatchEvent(new InputEvent('input', { bubbles: true })); await wait(50);
+      result.linkedEditPreservesMultiline = importedClip().tracks[child.uid].position[0].value[0] === linked.value
+        && inlineField(0).value === inlineMolang(linked.value)
+        && JSON.stringify(importedClip().tracks[child.uid].position[0].value.slice(1)) === otherAxes;
+      result.linkedResultUpdates = Math.abs(Number(valueResult.textContent.replace('=', '')) - Math.sin(3 / 48 * Math.PI) * 5) < 1e-6;
+      linked.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+      linked.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
+      result.linkedTabIndents = linked.value.endsWith('\\n  ') && document.activeElement === linked;
+      linked.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true }));
+      result.linkedShiftTabOutdents = linked.value.endsWith('\\n') && !linked.value.endsWith('\\n  ');
+      inlineField(1).focus();
+      inlineField(1).dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+      result.linkedNumericSelection = linked.value === '2' && valueResult.hidden;
+      linked.focus(); linked.value = '7.5'; linked.dispatchEvent(new InputEvent('input', { bubbles: true })); await wait(30);
+      result.linkedNumericEdit = importedClip().tracks[child.uid].position[0].value[1] === 7.5 && inlineField(1).value === '7.5' && valueResult.hidden;
+      canvas.focus();
+      for (let i = 0; i < 4 && state.history.length > linkedHistory; i++) {
+        canvas.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true, cancelable: true })); await wait(80);
+      }
+      result.linkedEditsUndo = state.history.length === linkedHistory
+        && importedClip().tracks[child.uid].position[0].value[0] === originalExpression
+        && importedClip().tracks[child.uid].position[0].value[1] === 2;
+      clickKey(6, true); await wait(30);
+      result.linkedHiddenForMultiKey = $('#animationFrameProperties .animation-value-detail').hidden;
+      clickKey(6, true); await wait(30);
+      const variablesTab = $('[data-panel="outliner"] [data-stack-panel="variables"]');
+      result.variablesUsesDockStack = Boolean(variablesTab) && $('[data-panel="variables"]').classList.contains('is-stacked');
+      variablesTab.click();
+      const beforeVariables = state.history.length;
+      $('#molangVariableAdd').click(); await wait(30);
+      const variableRow = $('#molangVariablesList [data-variable-row]');
+      const variableUid = variableRow.dataset.variableRow;
+      const setVariable = (prop, value) => {
+        const input = $('#molangVariablesList [data-variable-row="' + variableUid + '"] [data-variable-prop="' + prop + '"]');
+        input.value = value; input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+      };
+      setVariable('field', 'q.unavailable_preview_query'); setVariable('name', '测试查询');
+      setVariable('description', '来自外部运行环境'); setVariable('value', '9'); await wait(60);
+      result.variablesResolveRuntime = Math.abs(state.project.getNode(child.uid)._animationPose.position[2] - 9) < 1e-8;
+      result.variablesClearOnlyOwnWarnings = warningFor(importedUid).hidden && !warningFor(unselectedClip.uid).hidden;
+      const storedVariables = JSON.parse(state.project.serialize()).molangVariables;
+      result.variablesPersistMetadata = storedVariables[0].field === 'q.unavailable_preview_query'
+        && storedVariables[0].name === '测试查询' && storedVariables[0].description === '来自外部运行环境' && storedVariables[0].value === 9;
+      setVariable('field', 'q.anim_time'); await wait(40);
+      result.variablesProtectClock = !variableRow.querySelector('.molang-variable-error').hidden && !warningFor(importedUid).hidden;
+      setVariable('field', 'q.unavailable_preview_query'); await wait(40);
+      $('#molangVariablesList [data-variable-remove]').click(); await wait(40);
+      result.variablesRemoveBinding = !state.project.molangVariables.length && !warningFor(importedUid).hidden;
+      canvas.focus();
+      canvas.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true, cancelable: true })); await wait(80);
+      result.variablesUndo = state.project.molangVariables.length === 1 && warningFor(importedUid).hidden;
+      canvas.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true })); await wait(80);
+      result.variablesRedo = !state.project.molangVariables.length && !warningFor(importedUid).hidden;
+      $('[data-panel="variables"] [data-stack-panel="outliner"]').click();
+      inlineField(0).focus(); inlineField(0).dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+      linked.focus(); linked.value = 'v.a = 1;\\n    math.s'; linked.setSelectionRange(linked.value.length, linked.value.length);
+      linked.dispatchEvent(new InputEvent('input', { bubbles: true })); await wait(30);
+      const caretMenu = $('#molang-completions').getBoundingClientRect(), codeBox = linked.getBoundingClientRect();
+      const codeStyle = getComputedStyle(linked), measure = document.createElement('canvas').getContext('2d');
+      measure.font = codeStyle.font;
+      const caretX = codeBox.left + parseFloat(codeStyle.paddingLeft) + parseFloat(codeStyle.borderLeftWidth)
+        + measure.measureText('    math.s').width - linked.scrollLeft;
+      result.completionFollowsCaret = Math.abs(caretMenu.left - caretX) < 3 && caretMenu.left > codeBox.left + 25;
+      linked.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+      canvas.focus();
+      canvas.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true, cancelable: true })); await wait(80);
+      importedClip().native.animation.blend_weight = .5;
+      changeInfo('name', importedClip().name); await wait(50);
+      $('.tool[data-tool="move"]').click();
+      const weightedHandle = gizmo.querySelector('.gizmo-control[data-axis="0"]'), weightedBox = weightedHandle.getBoundingClientRect();
+      const weightedPointer = { bubbles: true, cancelable: true, button: 0, pointerId: 43, clientX: weightedBox.right - 3, clientY: weightedBox.top + weightedBox.height / 2 };
+      weightedHandle.dispatchEvent(new PointerEvent('pointerdown', weightedPointer));
+      gizmo.dispatchEvent(new PointerEvent('pointermove', { ...weightedPointer, clientX: weightedPointer.clientX + 40 }));
+      const weightedBase = state.dragging.base.get(child.uid).position;
+      const weightedPreview = [...state.project.getNode(child.uid)._animationPose.position];
+      const visibleAmount = weightedPreview.map((value, axis) => value - weightedBase[axis])
+        .reduce((best, value) => Math.abs(value) > Math.abs(best) ? value : best, 0);
+      result.weightedGizmoMatchesDrag = Math.abs(visibleAmount - parseFloat($('#transformTooltip').textContent)) < .001;
+      gizmo.dispatchEvent(new PointerEvent('pointerup', { ...weightedPointer, clientX: weightedPointer.clientX + 40 }));
+      result.weightedGizmoReleaseStable = state.project.getNode(child.uid)._animationPose.position.every((value, axis) => Math.abs(value - weightedPreview[axis]) < 1e-8);
+      importedClip().native.animation.blend_weight = 1;
+      changeInfo('name', importedClip().name);
       for (const mode of ['hold', 'once', 'loop']) {
         changeInfo('loop', mode); $('#animationStart').click(); $('#animationPlay').click();
         if (mode === 'loop') {
@@ -349,6 +554,25 @@ if (!process.versions.electron) {
       return { checks: result, playbackInfo, uploads, draws };
     })()`);
     console.log(JSON.stringify({ result, failures })); clearTimeout(timeout);
+    if (process.env.CUBEBRICKS_MOLANG_CAPTURE) {
+      await window.webContents.executeJavaScript(`(async () => {
+        const $ = selector => document.querySelector(selector);
+        $('.mode-tab[data-mode="animate"]').click();
+        await new Promise(resolve => setTimeout(resolve, 80));
+        const toggle = $('#animationFrameProperties [data-animation-expand="position"]');
+        if (toggle.getAttribute('aria-expanded') !== 'true') toggle.click();
+        const input = $('#animationFrameProperties .animation-property-fields input[data-animation-channel="position"][data-axis="0"]');
+        input.focus(); input.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+        const code = $('#animationFrameProperties [data-animation-detail]');
+        const { formatMolang } = await import('./common/molang/format.js');
+        code.focus(); code.value = formatMolang('v.offset=2;loop(3,{v.offset=v.offset+1;});return math.sin(q.anim_time*180)*10+v.offset;');
+        code.setSelectionRange(code.value.length, code.value.length);
+        code.dispatchEvent(new InputEvent('input', { bubbles: true }));
+        await new Promise(resolve => setTimeout(resolve, 100));
+      })()`);
+      await fs.mkdir(path.resolve('build/performance'), { recursive: true });
+      await fs.writeFile(path.resolve('build/performance/molang-editor.png'), (await window.webContents.capturePage()).toPNG());
+    }
     if (process.env.CUBEBRICKS_RULER_CAPTURE) {
       const bounds = await window.webContents.executeJavaScript(`(async () => {
         const { createAnimationTimeline } = await import('./animation/timeline-view.js');
@@ -369,5 +593,5 @@ if (!process.versions.electron) {
       await fs.writeFile(path.resolve('build/animation-ruler-zoom.png'), (await window.webContents.capturePage(bounds)).toPNG());
     }
     app.exit(Object.values(result.checks).every(Boolean) && !failures.length ? 0 : 1);
-  }).catch(error => { clearTimeout(timeout); console.error(error); app.exit(1); });
+  }).catch(error => { clearTimeout(timeout); console.error(error, failures); app.exit(1); });
 }

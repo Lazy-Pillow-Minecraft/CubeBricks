@@ -35,20 +35,33 @@ if (!environment.ELECTRON_BUILDER_RCEDIT_PATH && fs.existsSync(localRcedit)) {
   environment.ELECTRON_BUILDER_RCEDIT_PATH = temporaryRceditDirectory;
 }
 
-if (!environment.ELECTRON_BUILDER_7ZIP_PATH) {
-  const cacheRoot = environment.ELECTRON_BUILDER_CACHE
-    || path.join(environment.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'electron-builder', 'Cache');
-  const sevenZipCache = path.join(cacheRoot, '7zip@1.0.0');
-  if (fs.existsSync(sevenZipCache)) {
-    for (const entry of fs.readdirSync(sevenZipCache, { withFileTypes: true })) {
-      if (!entry.isDirectory()) continue;
-      const executable = path.join(sevenZipCache, entry.name, 'bin', '7za.exe');
-      if (fs.existsSync(executable)) {
-        environment.ELECTRON_BUILDER_7ZIP_PATH = executable;
-        break;
-      }
-    }
+// Desktop launchers may redirect LOCALAPPDATA. Look in the regular user
+// cache as well, and pass explicit tool paths so newer builder versions can
+// reuse a legacy bundle without downloading it into a second cache.
+const cacheRoots = environment.ELECTRON_BUILDER_CACHE ? [environment.ELECTRON_BUILDER_CACHE] : [
+  environment.LOCALAPPDATA && path.join(environment.LOCALAPPDATA, 'electron-builder', 'Cache'),
+  path.join(os.homedir(), 'AppData', 'Local', 'electron-builder', 'Cache')
+].filter(Boolean);
+function cachedBundle(folder, requiredPath) {
+  for (const root of new Set(cacheRoots)) {
+    const directory = path.join(root, folder);
+    if (!fs.existsSync(directory)) continue;
+    const candidates = [directory, ...fs.readdirSync(directory, { withFileTypes: true })
+      .filter(entry => entry.isDirectory()).map(entry => path.join(directory, entry.name))];
+    for (const candidate of candidates) if (fs.existsSync(path.join(candidate, requiredPath))) return candidate;
   }
+  return null;
+}
+for (const [variable, folder, requiredPath] of [
+  ['ELECTRON_BUILDER_7ZIP_PATH', '7zip@1.0.0', 'bin/7za.exe'],
+  ['ELECTRON_BUILDER_NSIS_DIR', 'nsis-3.0.4.1', 'Bin/makensis.exe'],
+  ['ELECTRON_BUILDER_NSIS_RESOURCES_DIR', 'nsis-resources-3.4.1', 'plugins']
+]) {
+  if (environment[variable]) continue;
+  const bundle = cachedBundle(folder, requiredPath);
+  if (!bundle) continue;
+  environment[variable] = variable === 'ELECTRON_BUILDER_7ZIP_PATH' ? path.join(bundle, requiredPath) : bundle;
+  console.log(`Using cached build tool: ${folder}`);
 }
 
 function cleanup() {

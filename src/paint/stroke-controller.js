@@ -9,6 +9,10 @@ import { rememberDecodedRaster } from '../utils/image/raster-cache.js';
 import { rememberPaintHistoryRegion } from '../texture/source-snapshot.js';
 import { performanceMonitor } from '../utils/performance-monitor.js';
 import { createPaintAlphaSnapshot, paintSnapshotAlpha, preservePaintAlpha, releasePaintAlphaSnapshot } from './alpha-snapshot.js';
+import { brushPixelOffsets } from './brush-footprint.js';
+import { createTextureBrushPreview } from './texture-brush-preview.js';
+import { brushDepthPixels } from './brush-depth.js';
+import { createBrushLinePainter } from './brush-line-controller.js';
 
 export function createPaintStrokeController({
   state, $, $$, textureCanvas, textureCtx, uvEditorController,
@@ -20,7 +24,10 @@ export function createPaintStrokeController({
   updateTexturePreviewFrame, noteJournalOperation, markDirty, toast,
   renderScene, invalidateAllRenderGeometry, animationRasterCache, livePaintTextureSources
 }) {
-  const paintBrushOffsetCache = new Map();
+  const brushPreview = createTextureBrushPreview({ state, $, textureCanvas, uvEditorController,
+    paintPointFromEvent, paintSetting, paintToolErasing,
+    getAlphaCanvas: asset => animationRasterCache?.get(asset._uid)?.canvas || (asset.layers?.length ? compositeLayers(asset) : textureCanvas) });
+  const drawBrushConnection = createBrushLinePainter({ capturePaintStyle, touchScenePaintSurface, drawPaintPixel, paintBrushDepthStamp, flushPaintStroke });
   const PAINT_FACE_LAYOUTS = Object.freeze({
     south: [7, 6, 4, 5], north: [2, 3, 1, 0], east: [6, 2, 5, 1],
     west: [3, 7, 0, 4], up: [3, 2, 7, 6], down: [4, 5, 0, 1]
@@ -40,32 +47,7 @@ export function createPaintStrokeController({
   let cachedPaintColorBytes = null;
 
   function paintBrushOffsets(size, shape = state.paintBrushShape, antialias = state.paintBrushAa) {
-    const normalized = clamp(Math.round(size) || 1, 1, 64);
-    const key = `${normalized}:${shape}:${antialias ? 1 : 0}`;
-    if (paintBrushOffsetCache.has(key)) return paintBrushOffsetCache.get(key);
-    const offsets = [];
-    const center = (normalized - 1) / 2;
-    const radius = normalized / 2;
-    for (let y = 0; y < normalized; y++) {
-      for (let x = 0; x < normalized; x++) {
-        let coverage = 1;
-        if (shape === 'circle' && normalized > 1) {
-          if (antialias) {
-            let inside = 0;
-            for (let sampleY = 0; sampleY < 4; sampleY++) for (let sampleX = 0; sampleX < 4; sampleX++) {
-              const px = x - center + (sampleX + .5) / 4 - .5;
-              const py = y - center + (sampleY + .5) / 4 - .5;
-              if (Math.hypot(px, py) <= radius) inside++;
-            }
-            coverage = inside / 16;
-            if (coverage <= 0) continue;
-          } else if (Math.hypot(x - center, y - center) > radius) continue;
-        }
-        offsets.push([x - Math.floor(center), y - Math.floor(center), coverage]);
-      }
-    }
-    paintBrushOffsetCache.set(key, offsets);
-    return offsets;
+    return brushPixelOffsets(size, shape, antialias);
   }
 
   function paintPointFromEvent(event) {
@@ -335,37 +317,20 @@ export function createPaintStrokeController({
     for (const edge of drag.depthEdges) {
       const surface = edge.surface;
       if (!surface) continue;
-      const sourceEdge = [edge.sourceEnd[0] - edge.sourceStart[0], edge.sourceEnd[1] - edge.sourceStart[1]];
-      const sourceLengthSquared = sourceEdge[0] ** 2 + sourceEdge[1] ** 2;
-      if (sourceLengthSquared < 1e-8) continue;
-      const targetEdge = [edge.targetEnd[0] - edge.targetStart[0], edge.targetEnd[1] - edge.targetStart[1]];
       let touched = false;
-      for (const [offsetX, offsetY, coverage] of offsets) {
-        // Test the complete stamp, including pixels just outside the source UV
-        // rectangle. This makes crossing a 3D cube edge deterministic instead
-        // of depending on whether a clipped border pixel happened to survive.
-        const sourcePoint = [centerX + offsetX + .5, centerY + offsetY + .5];
-        const rawRatio = ((sourcePoint[0] - edge.sourceStart[0]) * sourceEdge[0]
-          + (sourcePoint[1] - edge.sourceStart[1]) * sourceEdge[1]) / sourceLengthSquared;
-        if (rawRatio < -.02 || rawRatio > 1.02) continue;
-        const ratio = clamp(rawRatio, 0, 1);
-        const closest = [edge.sourceStart[0] + sourceEdge[0] * ratio, edge.sourceStart[1] + sourceEdge[1] * ratio];
-        if (Math.hypot(sourcePoint[0] - closest[0], sourcePoint[1] - closest[1]) > .8) continue;
+      for (const [targetX, targetY, coverage] of brushDepthPixels(centerX, centerY, offsets, edge, depth)) {
         if (!touched) {
           touchScenePaintSurface(surface);
           touched = true;
         }
-        const edgePoint = [edge.targetStart[0] + targetEdge[0] * ratio, edge.targetStart[1] + targetEdge[1] * ratio];
-        for (let layer = 0; layer < depth; layer++) {
-          const targetX = Math.floor(edgePoint[0] + edge.inward[0] * (layer + .5));
-          const targetY = Math.floor(edgePoint[1] + edge.inward[1] * (layer + .5));
-          drawPaintPixel(surface, targetX, targetY, coverage, drag.tool, opacity);
-        }
+        drawPaintPixel(surface, targetX, targetY, coverage, drag.tool, opacity);
       }
     }
   }
 
   function updateTextureBrushCursor(event) {
+    if (state.mode === 'paint' && state.tool === 'brush') return brushPreview.update(event);
+    brushPreview.clear();
     const cursor = $('#textureBrushCursor');
     const preview = $('#texturePreview');
     const paintTool = state.mode === 'paint' && PAINT_TOOLS.includes(state.tool);
@@ -456,8 +421,10 @@ export function createPaintStrokeController({
     const style = drag.rootDrag?.paintStyle;
     const size = clamp(Math.round(style?.size ?? paintSetting(tool).size) || 1, 1, 64);
     const opacity = style?.opacity ?? paintToolOpacity(tool);
-    const offsets = paintBrushOffsets(size, tool === 'brush' ? (style?.shape ?? state.paintBrushShape) : 'square',
+    const sourceOffsets = paintBrushOffsets(size, tool === 'brush' ? (style?.shape ?? state.paintBrushShape) : 'square',
       tool === 'brush' && (style?.aa ?? state.paintBrushAa));
+    const mapping = drag.brushMapping;
+    const offsets = mapping ? mapping.offsets(sourceOffsets) : sourceOffsets;
     const dx = to[0] - from[0], dy = to[1] - from[1];
     const steps = Math.max(1, Math.max(Math.abs(dx), Math.abs(dy)));
     touchScenePaintSurface(drag);
@@ -465,8 +432,9 @@ export function createPaintStrokeController({
     context.imageSmoothingEnabled = false;
     for (let step = 0; step <= steps; step++) {
       const ratio = step / steps;
-      const centerX = Math.round(from[0] + dx * ratio);
-      const centerY = Math.round(from[1] + dy * ratio);
+      const sourceX = Math.round(from[0] + dx * ratio), sourceY = Math.round(from[1] + dy * ratio);
+      const center = mapping?.point(sourceX, sourceY);
+      const centerX = center ? center[0] : sourceX, centerY = center ? center[1] : sourceY;
       for (const [offsetX, offsetY, coverage] of offsets) {
         const x = centerX + offsetX, y = centerY + offsetY;
         const clip = drag.tiledFaceBounds || drag.clip;
@@ -478,6 +446,11 @@ export function createPaintStrokeController({
       paintBrushDepthStamp(drag, centerX, centerY, offsets, opacity);
     }
     context.restore();
+    flushPaintStroke(drag, sync);
+  }
+
+  function flushPaintStroke(drag, sync) {
+    const { canvas, asset } = drag;
     const changed = flushHolisticPaintSurface(drag);
     const depthSurfaces = new Set((drag.depthEdges || []).map(edge => edge.surface).filter(Boolean));
     const changedDepth = [...depthSurfaces].filter(surface => flushHolisticPaintSurface(surface));
@@ -984,10 +957,12 @@ export function createPaintStrokeController({
     faceUvPixelSlots,
     paintFaceDepthNeighbors,
     updateTextureBrushCursor,
+    refreshTextureBrushCursor: () => brushPreview.update(),
     syncPaintedTextureNow,
     discardPaintedTextureSync,
     queuePaintedTextureSync,
     drawPaintSegment,
+    drawBrushConnection,
     drawPaintShape,
     drawScreenPaintPixel,
     flushScreenPaintSurface,

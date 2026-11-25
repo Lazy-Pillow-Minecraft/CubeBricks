@@ -34,6 +34,7 @@ export function requireOperation(id) {
 }
 
 const coreOperations = {
+  'core.animation.variables': 'ui.molang-variables-edit',
   'core.animation.create': '新建動畫',
   'core.animation.import': '導入動畫',
   'core.animation.remove': '刪除動畫',

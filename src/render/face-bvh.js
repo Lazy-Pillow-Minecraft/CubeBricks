@@ -83,7 +83,7 @@ export function refitFaceBvh(root, changedUids) {
   return true;
 }
 
-function rayBoundsDistance(origin, direction, min, max, maximum = Infinity) {
+export function rayBoundsDistance(origin, direction, min, max, maximum = Infinity) {
   let near = 0, far = maximum;
   for (let axis = 0; axis < 3; axis++) {
     if (Math.abs(direction[axis]) < 1e-10) {

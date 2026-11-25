@@ -2,6 +2,7 @@ import { createBlockbenchFaceUvSlots, getBlockbenchBoxUv } from '../common/core/
 import { barycentric2d } from '../screen/color-picker/math.js';
 import { dot3 } from '../utils/math/vector3.js';
 import { tiledFacePaintCoordinates, tiledFacePaintPoint } from './tiled-face.js';
+import { createBrushSymmetryMapping } from './brush-symmetry.js';
 
 // Map between world-space face quads and editable texture pixels. Tiled
 // strokes can keep unwrapped coordinates to cross a repeat boundary.
@@ -102,5 +103,11 @@ export function createPaintFaceProjection({
     return faceUvWorldPoint(cube, faceName, facePoints, [x + .5, y + .5]);
   }
 
-  return { barycentricPoint, facePaintUvPoint, facePaintUvContinuous, faceUvWorldPoint, facePixelWorldPoint };
+  function faceBrushSymmetryMapping(sourceHit, source, targetHit, target) {
+    const sourceSlots = sourceHit.facePoints.map(point => facePaintUvContinuous({ ...sourceHit, point }, source, source.canvas));
+    const targetSlots = targetHit.facePoints.map(point => facePaintUvContinuous({ ...targetHit, point }, target, target.canvas));
+    return createBrushSymmetryMapping(sourceSlots, targetSlots, targetHit.symmetryPermutation);
+  }
+
+  return { barycentricPoint, facePaintUvPoint, facePaintUvContinuous, faceUvWorldPoint, facePixelWorldPoint, faceBrushSymmetryMapping };
 }

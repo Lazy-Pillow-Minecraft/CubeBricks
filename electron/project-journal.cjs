@@ -9,6 +9,7 @@ const { historyRecords, historyGraph, pruneHistoryBranch, compactHistory } = req
 
 const { historyRoute, readHistoryTextureRoot } = require('./journal-history-storage.cjs');
 const { readHistoryMarks, setHistoryMark } = require('./history-marks.cjs');
+const { writeUvRemap, uvRemapFile, uvRemapArchiveEntries, validateUvRemap } = require('./uv-remap-storage.cjs');
 
 const FORMAT = 'cubebricks-journal';
 const VERSION = 1;
@@ -527,19 +528,20 @@ class ProjectJournal {
     });
     return new Map(states);
   }
-  async commit(content, operationId, operationLabel = operationId, operationIndex = [], requestId = null) {
+  async commit(content, operationId, operationLabel = operationId, operationIndex = [], requestId = null, uvRemap = null) {
     await this.ensureReady();
     // A lost IPC reply must not turn a retry into a second history operation.
     if (requestId && this.activeManifest?.requestId === requestId)
       return { changed: true, sequence: this.activeManifest.sequence, globalSequence: this.activeManifest.globalSequence };
-    try { return await this.commitTransaction(content, operationId, operationLabel, operationIndex, requestId); }
+    try { return await this.commitTransaction(content, operationId, operationLabel, operationIndex, requestId, uvRemap); }
     catch (error) {
       this.recoveryRequired = true;
       throw error;
     }
   }
-  async commitTransaction(content, operationId, operationLabel, operationIndex, requestId = null) {
+  async commitTransaction(content, operationId, operationLabel, operationIndex, requestId = null, uvRemap = null) {
     if (!/^[a-z][a-z0-9_.-]*$/.test(operationId)) throw new Error('操作 ID 不合法');
+    if (uvRemap) validateUvRemap(uvRemap);
     const data = separate(content);
     data.information.projectUuid = this.projectUuid;
     const placements = placementsFor(data);
@@ -621,8 +623,10 @@ class ProjectJournal {
       const delta = textureChangeRecord(id, before, after);
       await writeJson(this.file(`texture_changes/${sequence}/${id}.json`), delta);
     });
+    const uvRemapReference = await writeUvRemap(this, uvRemap, sequence, old.sequence, writeJson);
     const manifest = {
       format: FORMAT, version: VERSION, sequence, globalSequence, parent: old.sequence,
+      ...(uvRemapReference ? { uvRemap: uvRemapReference } : {}),
       operationId, operationLabel, ...(requestId ? { requestId } : {}), timestamp: new Date().toISOString(),
       information: data.information, elementOrder: data.elements.map(node => node.uid),
       groupOrder: data.groups.map(node => node.uid), textureIds, pointers, placements,
@@ -862,6 +866,7 @@ class ProjectJournal {
     return { ...settings };
   }
   async historyGraph() { return historyGraph(this, await historyRecords(this, { tolerateDamaged: true })); }
+  async uvRemapFile(sequence) { return uvRemapFile(this, sequence); }
   async setHistoryMark(sequence, mark) { return setHistoryMark(this, sequence, mark, writeJson); }
   async pruneHistoryBranch(sequence, { single = false } = {}) { return pruneHistoryBranch(this, sequence, { writeJson, readJson, textureDigest }, single); }
   async currentSnapshotEntries(currentContent = null) {
@@ -876,6 +881,7 @@ class ProjectJournal {
       ['operation_index.json', Buffer.from(pretty(await readJson(this.file('operation_index.json'), [])))],
       ['project_information.json', Buffer.from(pretty(data.information))]
     ];
+    files.push(...await uvRemapArchiveEntries(this));
     const mark = this.historyMarks[this.activeManifest.sequence];
     if (mark) files.push(['history_marks', Buffer.from(pretty({ version: 1, marks: { 1: mark } }))]);
     for (const node of [...data.groups, ...data.elements]) {
@@ -900,6 +906,7 @@ class ProjectJournal {
     for (const [hash, source] of data.referenceImageSources) files.push([`reference_images/${hash}.txt`, Buffer.from(source)]);
     files.push(['transactions/1.json', Buffer.from(pretty({
       format: FORMAT, version: VERSION, sequence: 1, parent: null, operationId: 'core.project.create',
+      ...(this.activeManifest.uvRemap ? { uvRemap: this.activeManifest.uvRemap } : {}),
       operationLabel: '導出的目前狀態', timestamp: new Date().toISOString(),
       information: data.information, elementOrder: data.elements.map(node => node.uid),
       groupOrder: data.groups.map(node => node.uid), textureIds, pointers, placements,

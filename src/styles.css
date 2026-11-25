@@ -2280,6 +2280,8 @@ body[data-editor-mode="paint"] .outliner-create-actions > :not(.outliner-selecti
 }
 .texture-brush-cursor.eraser { border-color: rgba(255,125,104,.95); }
 .texture-brush-cursor.square { border-radius: 0; }
+.texture-brush-cursor.pixel-footprint { border: 0; border-radius: 0; box-shadow: none; transform: none; }
+.texture-brush-cursor.pixel-footprint svg { display: block; overflow: hidden; filter: drop-shadow(0 0 1px #000); }
 .texture-preview > span {
   position: absolute;
   right: 7px;

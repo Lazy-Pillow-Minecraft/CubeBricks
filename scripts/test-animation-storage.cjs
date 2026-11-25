@@ -10,8 +10,9 @@ test('animation modes, expressions and fractional keys survive history and porta
   const clip = { uid: 'clip', name: 'walk', fps: 24, length: 24, loop: 'once',
     tracks: { bone: { position: [], scale: [], rotation: [{ frame: 2.4, value: ['query.anim_time', 0, 720] }] } },
     native: { identifier: 'animation.test.walk', animation: { timeline: { '0.1250': ['v.a = 1;'] } }, preserveStarts: ['bone'] } };
+  const molangVariables = [{ uid: 'external-query', field: 'query.custom_speed', name: '预览速度', description: '外部查询的预览值', value: 3.5 }];
   const content = () => JSON.stringify({ name: 'test', formatVersion: 3, elements: [],
-    groups: [{ uid: 'bone', type: 'group', children: [] }], outliner: ['bone'], animations: [clip], textures: [] });
+    groups: [{ uid: 'bone', type: 'group', children: [] }], outliner: ['bone'], animations: [clip], molangVariables, textures: [] });
   try {
     const journal = await new ProjectJournal(path.join(directory, 'project')).initialize(content());
     clip.loop = 'hold'; await journal.commit(content(), 'core.animation.information', 'Edit animation');
@@ -23,11 +24,13 @@ test('animation modes, expressions and fractional keys survive history and porta
     await journal.navigate('redo'); await journal.navigate('redo');
     const reopened = await new ProjectJournal(path.join(directory, 'project')).load();
     assert.deepEqual(JSON.parse(await reopened.content()).animations, [clip]);
+    assert.deepEqual(JSON.parse(await reopened.content()).molangVariables, molangVariables);
     for (const includeHistory of [false, true]) {
       const filename = path.join(directory, `animation-${includeHistory}.cbmodel`);
       await reopened.archive(filename, { includeHistory, markSaved: false });
       const imported = await ProjectJournal.fromArchive(await fs.readFile(filename), path.join(directory, `imported-${includeHistory}`));
       assert.deepEqual(JSON.parse(await imported.content()).animations, [clip]);
+      assert.deepEqual(JSON.parse(await imported.content()).molangVariables, molangVariables);
     }
   } finally {
     // Delete only the unique temporary fixture created by this test.

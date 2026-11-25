@@ -5,7 +5,8 @@ export function createSceneController({
   uvPreviewController, LOCATOR_ICON_SHAPES, getSelectionExpansion,
   getTransformPivot, updateTransformGizmo, refreshUvPreview,
   currentProjection, activeSnapSubdivisions, buildEditorOverlayLines, updateMirrorGuideOverlay,
-  updateAxisWidget, updateReferenceImageLayer, updatePaintSelection = () => {}, prepareAnimationScene = () => {}
+  updateAxisWidget, updateReferenceImageLayer, updatePaintSelection = () => {}, prepareAnimationScene = () => {},
+  getBrushPreviewLines = () => [], refreshBrushPreview = () => {}
 }) {
   let lockedHoverFrame = null;
   let lockedHoverPickFrame = null;
@@ -17,8 +18,8 @@ export function createSceneController({
   let lastProfiledSession = 0;
   const emptyPaintSelection = new Set();
   let locatorCandidatesCache = null;
-  function renderScene() {
-    prepareAnimationScene();
+  function renderScene(fromFrame = false) {
+    if (state.mode === 'animate' && state.timelinePlaying && !fromFrame) { scheduleSceneRender(); return; }
     if (sceneRenderFrame !== null) cancelAnimationFrame(sceneRenderFrame);
     sceneRenderFrame = null;
     const hidePaintSelection = state.mode === 'paint';
@@ -28,6 +29,9 @@ export function createSceneController({
       lastProfiledSceneFrame = lastProfiledCameraFrame = 0;
     }
     const frameStart = profile ? performance.now() : 0;
+    prepareAnimationScene();
+    const prepareEnd = profile ? performance.now() : 0;
+    if (profile) performanceMonitor.record('animation.prepare', prepareEnd - frameStart);
     if (profile && lastProfiledSceneFrame
       && (frameStart - lastProfiledSceneFrame < 250 || state.dragging))
       performanceMonitor.record('scene.frameInterval', frameStart - lastProfiledSceneFrame);
@@ -49,7 +53,7 @@ export function createSceneController({
       subdivisionEditOwnerUid: inspectorController.subdivisionSession?.ownerUid || null,
       lockedDefaultAlpha: inspectorController.subdivisionSession ? 12 : state.lockedDefaultAlpha,
       lockedHoverFade: inspectorController.subdivisionSession ? false : state.lockedHoverFade,
-      editorOverlayLines: buildEditorOverlayLines()
+      editorOverlayLines: [...buildEditorOverlayLines(), ...getBrushPreviewLines()]
     });
     const sceneEnd = profile ? performance.now() : 0;
     updateLocatorOverlay();
@@ -66,7 +70,7 @@ export function createSceneController({
     refreshUvPreview(false);
     if (profile) {
       const frameEnd = performance.now();
-      performanceMonitor.record('scene.webglSubmit', sceneEnd - frameStart);
+      performanceMonitor.record('scene.webglSubmit', sceneEnd - prepareEnd);
       performanceMonitor.record('scene.locators', locatorEnd - sceneEnd);
       performanceMonitor.record('scene.mirrorGuides', mirrorEnd - locatorEnd);
       performanceMonitor.record('scene.gizmo', gizmoEnd - mirrorEnd);
@@ -77,6 +81,7 @@ export function createSceneController({
       performanceMonitor.record('scene.totalCpu', frameEnd - frameStart);
     }
     if (sceneRenderer.hasActiveCubeTransitions()) scheduleSceneRender();
+    refreshBrushPreview();
   }
 
 
@@ -103,12 +108,12 @@ export function createSceneController({
       if (performanceMonitor.enabled && sceneRenderQueuedAt)
         performanceMonitor.record('scheduler.sceneQueue', performance.now() - sceneRenderQueuedAt);
       sceneRenderQueuedAt = 0;
-      renderScene();
+      renderScene(true);
     });
   }
 
   function renderLockedHoverFrame() {
-    sceneRenderer.redrawLockedOverlay({ ...state, editorOverlayLines: buildEditorOverlayLines() });
+    sceneRenderer.redrawLockedOverlay({ ...state, editorOverlayLines: [...buildEditorOverlayLines(), ...getBrushPreviewLines()] });
     updateLocatorHoverOpacity();
   }
 

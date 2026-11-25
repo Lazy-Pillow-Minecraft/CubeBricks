@@ -9,10 +9,11 @@ import { paintOperatorsDock } from './paint-operators.js';
 import { timelineDock } from './timeline.js';
 import { animationManagerDock } from './animation-manager.js';
 import { framePropertiesDock } from './frame-properties.js';
+import { variablesDock } from './variables.js';
 
 // Only bundled panels are registered for now; there is no external pack loader.
 export const dockPanelRegistry = new DockPanelRegistry();
 dockPanelRegistry.registerMany([
   textureDock, uvPreviewDock, inspectorDock, outlinerDock, paletteDock, layersDock,
-  paintOperatorsDock, timelineDock, animationManagerDock, framePropertiesDock
+  paintOperatorsDock, timelineDock, animationManagerDock, framePropertiesDock, variablesDock
 ]);

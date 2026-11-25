@@ -1,9 +1,9 @@
-import { animationGroupRotation, animationPoseRotation, animationLocalDelta, animationLocalDirection, sampleGroup } from './model.js';
+import { animationGroupRotation, animationPoseRotation, animationLocalDelta, animationLocalDirection } from './model.js';
 import { dot3, cross3, normalize3 } from '../utils/math/vector3.js';
 import { quaternionFromAxisAngle, quaternionFromEuler, quaternionMultiply, shortestAngleDelta } from '../utils/math/rotation.js';
 import { nearestAnimationEuler } from './rotation.js';
 
-export function createAnimationInteraction({ state, $, sceneCanvas, sceneRenderer, activeClip, groups, writeLive, changed, toast, snapValue, getAngleSnapStep }) {
+export function createAnimationInteraction({ state, $, sceneCanvas, sceneRenderer, activeClip, samplePose, groups, writeLive, changed, toast, snapValue, getAngleSnapStep }) {
   const intersect = (event, drag) => {
     const ray = sceneRenderer.getScreenRay(event.clientX - drag.rect.left, event.clientY - drag.rect.top);
     const denominator = dot3(ray.direction, drag.normal);
@@ -30,9 +30,9 @@ export function createAnimationInteraction({ state, $, sceneCanvas, sceneRendere
       project: state.project, clip: activeClip(), frame: state.timelineFrame,
       x: event.clientX, y: event.clientY, rect: sceneCanvas.getBoundingClientRect(),
       center: { ...state.gizmoCenter }, targets, captureTarget, handleElement, pointerId: event.pointerId,
-      base: new Map(targets.map(group => [group.uid, sampleGroup(activeClip(), group.uid, state.timelineFrame)])),
+      base: new Map(targets.map(group => [group.uid, structuredClone(samplePose(group.uid))])),
       keyedUids: new Set(), recording: false,
-      lastRotations: new Map(targets.map(group => [group.uid, sampleGroup(activeClip(), group.uid, state.timelineFrame).rotation])),
+      lastRotations: new Map(targets.map(group => [group.uid, [...samplePose(group.uid).rotation]])),
       angle: 0, lastAngle: Math.atan2(event.clientY - sceneCanvas.getBoundingClientRect().top - state.gizmoCenter.y, event.clientX - sceneCanvas.getBoundingClientRect().left - state.gizmoCenter.x)
     };
     drag.start = intersect(event, drag);

@@ -30,12 +30,15 @@ app.whenReady().then(async () => {
     report = await contents.executeJavaScript(`(async()=>{
       const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
       const check=(value,message)=>{if(!value)throw Error(message);};
-      const until=async(test,message)=>{for(let i=0;i<150;i++){if(await test())return;await wait(30);}throw Error(message);};
+      const until=async(test,message)=>{for(let i=0;i<150;i++){if(await test())return;await wait(30);}throw Error(message+'; current='+document.querySelector('#projectHistoryGraph .is-current')?.dataset.historyNode+'; '+document.querySelector('#toast')?.textContent);};
       await until(()=>!document.querySelector('#startupCover'),'startup finishes');
       const button=document.querySelector('[data-action="history"]');
       check(button.previousElementSibling.dataset.action==='export','History button follows Export');
       check(button.disabled,'home cannot open model history');
       document.querySelector('[data-home-format="bedrock_entity"]').click();
+      document.querySelector('#newModelProjectForm').requestSubmit();
+      const {state:historyState}=await import('./editor/state.js');
+      await until(()=>!historyState.projectHomeActive,'project creation options complete');
       document.querySelector('[data-action="addCube"]').click();
       document.querySelector('[data-action="save"]').click();
       const desktop=window.cubeBricksDesktop;
@@ -67,6 +70,7 @@ app.whenReady().then(async () => {
       check(state.project.historyLimit===900,'undoing model information does not undo the simultaneous settings change');
       document.querySelector('[data-action="redo"]').click();
       await until(()=>state.project.name==='history-settings-fixture','model information can be redone');
+      await until(async()=>JSON.parse((await desktop.recoverProjectJournal({journalId:id})).content).name==='history-settings-fixture','durable redo finishes before external history fixtures');
       const base=(await desktop.projectHistoryGraph({journalId:id})).current;
       const original=JSON.parse((await desktop.recoverProjectJournal({journalId:id})).content);
       const position=[...original.elements[0].position];

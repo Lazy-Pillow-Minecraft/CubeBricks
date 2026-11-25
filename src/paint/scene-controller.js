@@ -12,11 +12,11 @@ import { bindPaintCanvas } from './canvas-layer-binding.js';
 import { beginPaintGesture, isLatestPaintGesture, pendingPaintCommit, trackPaintCommit } from './commit-order.js';
 import { performanceMonitor } from '../utils/performance-monitor.js';
 import { createPaintAlphaSnapshot, paintSnapshotAlpha, releasePaintAlphaSnapshot } from './alpha-snapshot.js';
-
-export function sceneBrushHitKey(hit) {
-  return hit?.faceName ? `${hit.uid}::${hit.cubeUid || hit.uid}::${hit.cubeIndex ?? ''}`
-    + `::${hit.faceName}::${hit.instanceKey || 'source'}` : '';
-}
+import { createSceneBrushPreviewData } from './scene-brush-preview-data.js';
+import { paintFrameOpportunity } from './frame-opportunity.js';
+import { sceneBrushHitKey, sceneBrushConnection, rememberSceneBrushEnd, brushFacePixelCenter } from './stroke-connection.js';
+import { createScreenBrushConnection } from './screen-brush-connection.js';
+export { sceneBrushHitKey } from './stroke-connection.js';
 
 export function sceneBrushBranchKey(sourceHit, targetHit, assetUid) {
   return `${sceneBrushHitKey(sourceHit)}=>${sceneBrushHitKey(targetHit)}::${assetUid}::${(targetHit.symmetryPermutation || [0, 1, 2, 3]).join(',')}`;
@@ -34,17 +34,26 @@ export function createScenePaintController({
   clamp, paintToolOpacity, paletteRows, palette, samplePaletteGradient,
   hexToRgb, paintSymmetryRelatedHits, paintSymmetryFaceKey,
   pushTexturePaintHistory, paintUvBounds, commitPaintedTextureAsset,
-  queuePaintedTextureSync, syncPaintedTextureNow, discardPaintedTextureSync, drawPaintSegment,
+  queuePaintedTextureSync, syncPaintedTextureNow, discardPaintedTextureSync, drawPaintSegment, drawBrushConnection,
   drawPaintShape, drawScreenPaintPixel, flushScreenPaintSurface, resetScreenPaintPreview,
   paintFaceDepthNeighbors, applyTextureBucket, finishTextureBucketStroke,
   loadTextureAssetImage, animationRasterCache,
   renderTextureList, renderScene, toast, setPaintColor, updateToolOptions,
   activateProjectTexture, sampleReferenceImage, capturePaintStyle = () => null,
-  scheduleSceneRender = renderScene
+  scheduleSceneRender = renderScene, getTextureAtlasEntries = () => []
 }) {
   const {
-    barycentricPoint, facePaintUvPoint, facePaintUvContinuous, faceUvWorldPoint, facePixelWorldPoint
+    barycentricPoint, facePaintUvPoint, facePaintUvContinuous, faceUvWorldPoint, facePixelWorldPoint, faceBrushSymmetryMapping
   } = createPaintFaceProjection({ state, textureCanvas, textureAssetForReference, isFaceTiled, animationRasterCache });
+  const brushProjection = { facePaintUvPoint, facePaintUvContinuous };
+  const prepareScreenBrushConnection = createScreenBrushConnection({ state, sceneRenderer, facePaintTarget,
+    ensureScenePaintAssetSurface, facePaintUvPoint, facePaintUvContinuous, paintSymmetryRelatedHits });
+  const previewBrush = createSceneBrushPreviewData({
+    state, sceneCanvas, sceneRenderer, textureCanvas, animationRasterCache, getTextureAtlasEntries,
+    scenePaintHit, facePaintTarget, facePaintUvPoint, facePaintUvContinuous, faceBrushSymmetryMapping,
+    paintUvBounds, isFaceTiled, paintSymmetryRelatedHits, hitKey: sceneBrushHitKey,
+    screenCellPaintHits, screenCellUvFootprint, capturePaintStyle, paintFaceDepthNeighbors
+  });
 
   function facePaintTarget(hit) {
     if (!hit?.faceName) return null;
@@ -232,7 +241,7 @@ export function createScenePaintController({
   }
 
 
-  async function applySceneBrushHit(drag, hit) {
+  async function applySceneBrushHit(drag, hit, connectionFrom = null) {
     if (drag.canceled || !hit?.faceName) {
       drag.lastByFace.clear();
       return;
@@ -250,25 +259,52 @@ export function createScenePaintController({
         entry
       ])).values()];
     const activeKeys = new Set();
+    const sources = new Map();
     for (const { paintHit, sourceHit } of hits) {
       const surface = await sceneBrushSurfaceForHit(drag, paintHit);
       if (!surface || drag.canceled) continue;
-      const point = facePaintUvPoint(paintHit, surface, surface.canvas, !surface.wrapTexture);
+      const faceKey = sceneBrushBranchKey(sourceHit, paintHit, surface.asset._uid);
+      let point;
+      surface.brushMapping = null;
+      if (paintHit !== sourceHit && paintHit.symmetryPermutation) {
+        let source = sources.get(sourceHit);
+        if (!source) {
+          const sourceSurface = await sceneBrushSurfaceForHit(drag, sourceHit);
+          if (!sourceSurface || drag.canceled) continue;
+          source = { surface: sourceSurface, point: facePaintUvPoint(sourceHit, sourceSurface, sourceSurface.canvas, !sourceSurface.wrapTexture) };
+          sources.set(sourceHit, source);
+        }
+        drag.brushMappings ||= new Map();
+        if (!drag.brushMappings.has(faceKey)) drag.brushMappings.set(faceKey,
+          faceBrushSymmetryMapping(sourceHit, source.surface, paintHit, surface));
+        surface.brushMapping = drag.brushMappings.get(faceKey);
+        if (surface.brushMapping && source.point) point = source.point;
+        else surface.brushMapping = null;
+      }
+      point ||= facePaintUvPoint(paintHit, surface, surface.canvas, !surface.wrapTexture);
       if (!point) continue;
       // Keep one UV-space cursor per source/target face branch. Two adjacent
       // source faces can map onto the same target face around the symmetry
       // center, but their points must never be joined into one segment.
-      const faceKey = sceneBrushBranchKey(sourceHit, paintHit, surface.asset._uid);
       const previousPoint = drag.lastByFace.get(faceKey);
-      drawPaintSegment(surface, previousPoint || point, point);
+      const sourceSurface = surface.brushMapping ? sources.get(sourceHit)?.surface : surface;
+      const from = connectionFrom && sourceSurface && facePaintUvPoint({ ...sourceHit, point: connectionFrom.point }, sourceSurface,
+        sourceSurface.canvas, !sourceSurface.wrapTexture);
+      if (from) drawBrushConnection(surface, from, point);
+      else drawPaintSegment(surface, previousPoint || point, point);
+      drag.lastBrushHit = hit;
       drag.lastByFace.set(faceKey, point);
       activeKeys.add(faceKey);
     }
     for (const key of [...drag.lastByFace.keys()]) if (!activeKeys.has(key)) drag.lastByFace.delete(key);
   }
 
-  function queueSceneBrushHit(drag, hit) {
-    drag.queue = drag.queue.then(() => applySceneBrushHit(drag, hit)).catch(error => toast(error.message));
+  function queueSceneBrushHit(drag, hit, connect = false) {
+    drag.queue = drag.queue.then(async () => {
+      const target = connect && facePaintTarget(hit);
+      const previous = target && sceneBrushConnection(drag.project, hit, target.asset._uid);
+      await applySceneBrushHit(drag, hit, previous);
+    }).catch(error => toast(error.message));
     return drag.queue;
   }
 
@@ -320,15 +356,6 @@ export function createScenePaintController({
       }
     }
     return current;
-  }
-
-  function paintFrameOpportunity() {
-    return new Promise(resolve => {
-      // Resume after the frame's render callbacks, so a long stroke cannot
-      // immediately consume the frame that should display its current pixels.
-      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => setTimeout(resolve, 0));
-      else setTimeout(resolve, 0);
-    });
   }
 
   function queueSceneBrushPointer(drag, clientX, clientY) {
@@ -388,10 +415,59 @@ export function createScenePaintController({
     return false;
   }
 
-  async function paintScreenSpacePixels(drag, from, to, preview, generation, fromEndpoint, toEndpoint) {
+  // Shared with the read-only brush outline, including edge subsamples and
+  // mirrored destinations. Preview and painting must agree at face seams.
+  function screenCellPaintHits(drag, index, endpointHits = []) {
+    let hits = drag.screenHits.get(index);
+    if (!hits) {
+      const [clientX, clientY] = screenPaintClientPoint(drag.screenGrid,
+        index % drag.screenGrid.width, Math.floor(index / drag.screenGrid.width));
+      const centerHit = scenePaintHit(clientX, clientY, drag);
+      const sources = [];
+      const seen = new Set();
+      const addSource = hit => {
+        for (const source of hit?.coincidentHits?.length && drag.tool === 'brush' && state.paintBrushOverlay
+          ? hit.coincidentHits : hit ? [hit] : []) {
+          const key = sceneBrushHitKey(source);
+          if (key && !seen.has(key)) {
+            seen.add(key);
+            sources.push(source);
+          }
+        }
+      };
+      addSource(centerHit);
+      if (!centerHit || screenCellTouchesFaceEdge(drag, index, centerHit)) {
+        const cellX = index % drag.screenGrid.width, cellY = Math.floor(index / drag.screenGrid.width);
+        for (const [offsetX, offsetY] of [[.15, .15], [.85, .15], [.15, .85], [.85, .85],
+        [.5, .15], [.85, .5], [.5, .85], [.15, .5]]) {
+          const sampleX = drag.screenGrid.left + (cellX + offsetX) / drag.screenGrid.scaleX;
+          const sampleY = drag.screenGrid.top + (cellY + offsetY) / drag.screenGrid.scaleY;
+          addSource(scenePaintHit(sampleX, sampleY, drag));
+        }
+      }
+      // Only the initiating screen sample needs to be visible. Its
+      // symmetry partner can face away from the camera or be offscreen.
+      hits = sources.flatMap(source => paintSymmetryRelatedHits(source, drag)
+        .map(paintHit => ({ paintHit, sourceHit: source })));
+      drag.screenHits.set(index, hits);
+    }
+    if (endpointHits.length) {
+      const seen = new Set(hits.map(({ sourceHit }) => sceneBrushHitKey(sourceHit)));
+      for (const endpoint of endpointHits) {
+        const key = sceneBrushHitKey(endpoint.hit);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        hits = [...hits, ...paintSymmetryRelatedHits(endpoint.hit, drag)
+          .map(paintHit => ({ paintHit, sourceHit: endpoint.hit }))];
+      }
+    }
+    return hits;
+  }
+
+  async function paintScreenSpacePixels(drag, from, to, preview, generation, fromEndpoint, toEndpoint, connection = null) {
     if (drag.canceled || preview && generation !== drag.screenGeneration) return;
     if (preview) resetScreenPaintPreview(drag);
-    const pixels = rasterScreenPaint(drag.tool, from, to, drag.screenGrid, {
+    const pixels = connection ? connection.pixels() : rasterScreenPaint(drag.tool, from, to, drag.screenGrid, {
       size: drag.screenSize, brushShape: drag.screenBrushShape,
       antialias: drag.screenBrushAa, filled: drag.screenFilled
     });
@@ -400,49 +476,7 @@ export function createScenePaintController({
       if (preview && generation !== drag.screenGeneration) return;
       const endpointHits = [...new Set([fromEndpoint, toEndpoint]
         .filter(endpoint => endpoint?.index === index && endpoint.hit))];
-      let hits = drag.screenHits.get(index);
-      if (!hits) {
-        const [clientX, clientY] = screenPaintClientPoint(drag.screenGrid,
-          index % drag.screenGrid.width, Math.floor(index / drag.screenGrid.width));
-        const centerHit = scenePaintHit(clientX, clientY, drag);
-        const sources = [];
-        const seen = new Set();
-        const addSource = hit => {
-          for (const source of hit?.coincidentHits?.length && drag.tool === 'brush' && state.paintBrushOverlay
-            ? hit.coincidentHits : hit ? [hit] : []) {
-            const key = sceneBrushHitKey(source);
-            if (key && !seen.has(key)) {
-              seen.add(key);
-              sources.push(source);
-            }
-          }
-        };
-        addSource(centerHit);
-        if (!centerHit || screenCellTouchesFaceEdge(drag, index, centerHit)) {
-          const cellX = index % drag.screenGrid.width, cellY = Math.floor(index / drag.screenGrid.width);
-          for (const [offsetX, offsetY] of [[.15, .15], [.85, .15], [.15, .85], [.85, .85],
-          [.5, .15], [.85, .5], [.5, .85], [.15, .5]]) {
-            const sampleX = drag.screenGrid.left + (cellX + offsetX) / drag.screenGrid.scaleX;
-            const sampleY = drag.screenGrid.top + (cellY + offsetY) / drag.screenGrid.scaleY;
-            addSource(scenePaintHit(sampleX, sampleY, drag));
-          }
-        }
-        // Only the initiating screen sample needs to be visible. Its
-        // symmetry partner can face away from the camera or be offscreen.
-        hits = sources.flatMap(source => paintSymmetryRelatedHits(source, drag)
-          .map(paintHit => ({ paintHit, sourceHit: source })));
-        drag.screenHits.set(index, hits);
-      }
-      if (endpointHits.length) {
-        const seen = new Set(hits.map(({ sourceHit }) => sceneBrushHitKey(sourceHit)));
-        for (const endpoint of endpointHits) {
-          const key = sceneBrushHitKey(endpoint.hit);
-          if (seen.has(key)) continue;
-          seen.add(key);
-          hits = [...hits, ...paintSymmetryRelatedHits(endpoint.hit, drag)
-            .map(paintHit => ({ paintHit, sourceHit: endpoint.hit }))];
-        }
-      }
+      const hits = connection ? connection.hits(index) : screenCellPaintHits(drag, index, endpointHits);
       for (const { paintHit: hit, sourceHit } of hits) {
         let target = drag.screenTargets.get(hit);
         if (target === undefined) {
@@ -470,7 +504,8 @@ export function createScenePaintController({
       let lastYield = performance.now();
       for (const { hit, sourceHit, target, coverage, index } of group.samples) {
         const tiled = isFaceTiled(target.cube.faces?.[target.faceName]);
-        const point = facePaintUvPoint(hit, target, base.canvas, !tiled);
+        const point = connection ? facePaintUvContinuous(hit, target, base.canvas)?.map(Math.floor)
+          : facePaintUvPoint(hit, target, base.canvas, !tiled);
         if (!point) continue;
         const surfaceKey = `${group.asset._uid}:${hit.cubeUid || target.cube.uid}:${hit.cubeIndex ?? ''}:${target.faceName}`;
         let surface = drag.screenSurfaces.get(surfaceKey);
@@ -503,11 +538,11 @@ export function createScenePaintController({
     }
   }
 
-  function queueScreenSpacePaint(drag, from, to, preview = false, toEndpoint = null) {
+  function queueScreenSpacePaint(drag, from, to, preview = false, toEndpoint = null, connect = false) {
     const generation = ++drag.screenGeneration;
     if (!preview && drag.tool === 'brush') {
       const pendingStrokes = drag.screenPendingStrokes ||= [];
-      pendingStrokes.push({ point: to, endpoint: toEndpoint });
+      pendingStrokes.push({ point: to, endpoint: toEndpoint, connect });
       if (drag.screenBrushWorkerActive) return drag.queue;
       drag.screenBrushWorkerActive = true;
       drag.queue = drag.queue.then(async () => {
@@ -518,8 +553,15 @@ export function createScenePaintController({
         try {
           while (nextIndex < pendingStrokes.length && !drag.canceled) {
             const pending = pendingStrokes[nextIndex++];
+            const connection = pending.connect && await prepareScreenBrushConnection(drag, pending.endpoint?.hit);
+            if (connection) {
+              lastPoint = connection.from;
+              pending.point = connection.to;
+              pending.endpoint = { index: connection.to[1] * drag.screenGrid.width + connection.to[0], hit: connection.hit };
+            }
             await paintScreenSpacePixels(drag, lastPoint, pending.point, false, generation,
-              lastEndpoint, pending.endpoint);
+              lastEndpoint, pending.endpoint, connection);
+            if (pending.endpoint?.hit && facePaintTarget(pending.endpoint.hit)) drag.lastBrushHit = pending.endpoint.hit;
             lastPoint = pending.point;
             lastEndpoint = pending.endpoint;
             if (nextIndex < pendingStrokes.length && performance.now() - lastYield > 8) {
@@ -637,7 +679,7 @@ export function createScenePaintController({
     drag.screenLastClient = [event.clientX, event.clientY];
     state.dragging = drag;
     if (drag.screenBucket) queueScreenSpaceBucket(drag, event.clientX, event.clientY);
-    else queueScreenSpacePaint(drag, start, start, tool !== 'brush', drag.screenStartEndpoint);
+    else queueScreenSpacePaint(drag, start, start, tool !== 'brush', drag.screenStartEndpoint, event.shiftKey);
     return true;
   }
 
@@ -742,7 +784,13 @@ export function createScenePaintController({
   function finishScenePaintDrag(drag) {
     if (!drag || drag.finished) return;
     drag.finished = true;
-    const work = finishScenePaintWork(drag).finally(() => {
+    const work = finishScenePaintWork(drag).then(() => {
+      if (drag.tool !== 'brush' || drag.canceled || drag.project !== state.project || !drag.touchedSurfaces.size) return;
+      const hit = drag.lastBrushHit, target = facePaintTarget(hit);
+      const canvas = target && drag.assetSurfaces?.get(target.asset._uid)?.canvas;
+      const center = canvas && brushFacePixelCenter(hit, target, canvas, brushProjection);
+      if (center) rememberSceneBrushEnd(drag.project, center.hit, target.asset._uid, center.pixel, canvas);
+    }).finally(() => {
       for (const snapshot of drag.paintHitAlphaSnapshots?.values() || []) releasePaintAlphaSnapshot(snapshot);
       drag.paintHitAlphaSnapshots?.clear();
     });
@@ -1035,7 +1083,7 @@ export function createScenePaintController({
         ready: true, ended: false, canceled: false, finished: false
       };
       state.dragging = drag;
-      if (hit) queueSceneBrushHit(drag, hit);
+      if (hit) queueSceneBrushHit(drag, hit, event.shiftKey);
       return true;
     }
     const target = facePaintTarget(hit);
@@ -1105,6 +1153,7 @@ export function createScenePaintController({
     return true;
   }
   return {
+    previewBrush,
     persistGeneratedPaintCube,
     barycentricPoint,
     facePaintUvPoint,

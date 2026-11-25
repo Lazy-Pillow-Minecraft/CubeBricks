@@ -30,7 +30,7 @@ export function createProjectHistoryDialog({
   };
   function tooltip(node) {
     const label = operationDefinition(node.operationId)?.label || node.label || node.operationId;
-    return [node.mark?.name, `#${node.sequence}`, node.damaged ? translateUiText('記錄損壞') : translateUiText(label), node.timestamp ? new Date(node.timestamp).toLocaleString() : '',
+    return [node.mark?.name, node.uvRemap ? translateUiText('ui.uv-remap-record') : '', `#${node.sequence}`, node.damaged ? translateUiText('記錄損壞') : translateUiText(label), node.timestamp ? new Date(node.timestamp).toLocaleString() : '',
     node.current ? translateUiText('目前狀態') : ''].filter(Boolean).join(' · ');
   }
   function setHover(node) {
@@ -77,7 +77,7 @@ export function createProjectHistoryDialog({
   }
   function hitAt(event) {
     if (busy || drag) return null;
-    const decoration = event.target.closest?.('.history-mark-label,.history-mark-symbol');
+    const decoration = event.target.closest?.('.history-mark-label,.history-mark-symbol,.history-uv-remap-marker');
     if (decoration) return layout?.byId.get(Number(decoration.closest('[data-history-node]').dataset.historyNode));
     const point = pointAt(event), matrix = svg.getScreenCTM();
     return point && nearestHistoryNode(layout, point.x, point.y, 9 / Math.max(.0001, Math.hypot(matrix.a, matrix.b)));
@@ -110,6 +110,13 @@ export function createProjectHistoryDialog({
         transform: `translate(${node.x} ${node.y})`
       });
       group.append(make('circle', { class: 'history-node-marker', r: 3 }), make('circle', { class: 'history-node-hit', r: 9 }));
+      if (node.uvRemap) {
+        const diamond = make('g', { class: 'history-uv-remap-decoration' });
+        diamond.append(make('path', { class: 'history-uv-remap-marker',
+          d: historyMarkPath('diamond', node.mark ? 14 : node.current ? 10 : 7), 'vector-effect': 'non-scaling-stroke' }));
+        decorations.push(diamond);
+        group.append(diamond);
+      }
       if (node.mark) {
         group.style.setProperty('--history-mark-color', node.mark.color);
         const decoration = make('g', { class: 'history-mark-decoration' });
@@ -255,6 +262,8 @@ export function createProjectHistoryDialog({
           disabled: node.current || node.damaged,
           action: () => run(() => journalController.checkoutProjectHistory(node.sequence))
         },
+        ...(node.uvRemap ? [{ label: translateUiText('ui.uv-remap-reveal'),
+          action: () => run(() => journalController.revealUvRemap(node.sequence)) }] : []),
         {
           label: node.mark ? '編輯節點標記' : '標記節點', action: async () => {
             const accent = getComputedStyle(svg).getPropertyValue('--accent').trim();

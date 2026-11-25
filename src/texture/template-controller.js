@@ -11,7 +11,7 @@ export function createTextureTemplateController({ state, $, CUBE_FACE_NAMES, get
   isProceduralShape, getSubdivisionSession, subdivisionPatch, syncSubdivisionEdits,
   invalidateUvPreviewTextureState, renderTextureList, activateProjectTexture,
   markDirty, snapshot, toast, setCubeFaceCulled, invalidateAllRenderGeometry,
-  renderAll, activeSnapSubdivisions, textureAssetForReference, loadTextureAssetImage }) {
+  renderAll, activeSnapSubdivisions, textureAssetForReference, loadTextureAssetImage, holdUvRepack = () => () => {} }) {
   function templateCubeTargets(selectedOnly = false) {
     const targets = [];
     const selected = selectedOnly ? getSelectionExpansion().elementSet : null;
@@ -59,7 +59,7 @@ export function createTextureTemplateController({ state, $, CUBE_FACE_NAMES, get
   }
 
 
-  function beginTextureGenerationProgress(totalFaces) {
+  function beginTextureGenerationProgress(totalFaces, { exclusive = false } = {}) {
     const dialog = $('#textureProgressDialog');
     const progressBar = $('#textureGenerationProgress');
     const status = $('#textureGenerationStatus');
@@ -79,7 +79,7 @@ export function createTextureTemplateController({ state, $, CUBE_FACE_NAMES, get
       progressBar.value = Math.min(total, processed);
       status.textContent = label;
       counter.textContent = `${Math.min(totalFaces, processed)} / ${totalFaces}`;
-      if (!shown && (totalFaces >= 180 || performance.now() - startedAt >= 180)) {
+      if (!shown && (exclusive || totalFaces >= 180 || performance.now() - startedAt >= 180)) {
         if (!dialog.open) dialog.showModal();
         shown = dialog.open;
       }
@@ -271,9 +271,13 @@ export function createTextureTemplateController({ state, $, CUBE_FACE_NAMES, get
       renderAll('all');
       return toast(cleanedFaceCount ? `已清理 ${cleanedFaceCount} 個無效面；沒有可建立模板的面` : '目前沒有可建立模板的面');
     }
-    snapshot('core.texture.generate');
-    const progress = beginTextureGenerationProgress(faceCount);
+    const releaseUvRepack = holdUvRepack();
+    let progress;
     try {
+      snapshot('core.texture.generate');
+      // The operation yields while loading layers and assigning faces. Keep
+      // tab switching and other edits outside this one UV/history transaction.
+      progress = beginTextureGenerationProgress(faceCount, { exclusive: true });
       await progress.prepare(`正在準備 ${faceCount} 個面…`);
       const subdivisions = options.boxUv && formatRules(state.project).moddedEntity ? 16 : activeSnapSubdivisions();
       const padding = options.paddingEnabled ? Math.max(0, Math.round(options.padding)) : 0;
@@ -439,7 +443,8 @@ export function createTextureTemplateController({ state, $, CUBE_FACE_NAMES, get
       renderAll('all');
       toast(`已建立 ${side} × ${side} 紋理模板${cleanedFaceCount ? `，並清理 ${cleanedFaceCount} 個無效面` : ''}`);
     } finally {
-      progress.finish();
+      progress?.finish();
+      releaseUvRepack();
     }
   }
   return { createTextureTemplate, registerGeneratedTexture };

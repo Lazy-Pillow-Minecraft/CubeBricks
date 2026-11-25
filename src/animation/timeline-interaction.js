@@ -129,19 +129,21 @@ export function bindAnimationTimeline({ state, $, timeline, activeClip, selectIt
     event.preventDefault(); viewport.focus({ preventScroll: true });
     if (key) return beginKey(event, key);
     const project = state.project, clip = activeClip();
-    let clientX = event.clientX, control = event.ctrlKey;
-    const updateScrub = () => {
-      if (state.mode === 'animate' && state.project === project && activeClip() === clip) setFrame(timeline.frameAt(clientX), { snap: !control });
+    let clientX = event.clientX, control = event.ctrlKey, pendingScrub = false;
+    const updateScrub = (defer = false) => {
+      pendingScrub = defer;
+      if (state.mode === 'animate' && state.project === project && activeClip() === clip) setFrame(timeline.frameAt(clientX), { snap: !control, defer });
     };
     const scrub = pointer => {
       if (pointer.pointerId !== event.pointerId) return;
-      clientX = pointer.clientX; control = pointer.ctrlKey; updateScrub();
+      clientX = pointer.clientX; control = pointer.ctrlKey; updateScrub(true);
     };
     const modifier = key => {
       if (key.key !== 'Control') return;
       control = key.ctrlKey || key.type === 'keydown'; updateScrub();
     };
     const cleanupScrub = () => {
+      if (pendingScrub) updateScrub();
       window.removeEventListener('pointermove', scrub); window.removeEventListener('pointerup', end); window.removeEventListener('pointercancel', end);
       window.removeEventListener('keydown', modifier); window.removeEventListener('keyup', modifier); window.removeEventListener('blur', cleanupScrub);
     };
@@ -149,7 +151,7 @@ export function bindAnimationTimeline({ state, $, timeline, activeClip, selectIt
       if (pointer.pointerId !== event.pointerId) return;
       cleanupScrub();
     };
-    scrub(event); window.addEventListener('pointermove', scrub); window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+    updateScrub(); window.addEventListener('pointermove', scrub); window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
     window.addEventListener('keydown', modifier); window.addEventListener('keyup', modifier); window.addEventListener('blur', cleanupScrub);
   });
 

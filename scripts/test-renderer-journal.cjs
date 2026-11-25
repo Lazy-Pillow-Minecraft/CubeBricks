@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { captureUvLayout, compareUvLayouts, isUvRemapOperation } = require('../src/texture/uv-remap-record.js');
 const source = fs.readFileSync(path.join(__dirname, '../src/app.js'), 'utf8');
 const journalSource = fs.readFileSync(path.join(__dirname, '../src/project/journal-controller.js'), 'utf8');
 const fileSource = fs.readFileSync(path.join(__dirname, '../src/project/file-controller.js'), 'utf8');
@@ -74,6 +75,7 @@ test('failed paint work remains observable while subsequent gestures can continu
 });
 
 function install(context, names) {
+  Object.assign(context, { captureUvLayout, compareUvLayouts, isUvRemapOperation });
   context.CustomEvent ||= CustomEvent;
   if (context.window) context.window.dispatchEvent ||= () => {};
   for (const name of names) {
@@ -102,7 +104,7 @@ function setup() {
   const state = { ...tabs[0].session };
   let finish;
   const context = vm.createContext({
-    structuredClone, Set, Map, Promise, JSON,
+    structuredClone, Set, Map, Promise, JSON, setTimeout, clearTimeout,
     palettesForCbmodel: rows => rows || [], paletteRows: [],
     pendingPaintCommit: () => null, consumePaintCommitError: () => null,
     finishActivePaintGesture() {},
@@ -359,6 +361,37 @@ test('same-tool paint gestures flush independently while a multi-face gesture st
   assert.equal(tab.journalPendingGroup, 'second');
 });
 
+test('a held UV template cannot autosave a partially rearranged atlas', async () => {
+  const tab = { id: 'uv', journalPending: 'core.texture.generate', journalUvHold: 1 };
+  let scheduled = 0, commits = 0;
+  const context = vm.createContext({
+    window: { cubeBricksDesktop: { commitProjectJournal() { commits++; } } },
+    projectTabsController: { activeId: tab.id }, projectTabById: () => tab,
+    scheduleProjectJournal() { scheduled++; }
+  });
+  install(context, ['flushProjectJournal']);
+  assert.equal(await context.flushProjectJournal(tab), null);
+  assert.equal(commits, 0);
+  assert.equal(scheduled, 1);
+  assert.equal(tab.journalPending, 'core.texture.generate');
+});
+
+test('UV generation releases its hold exactly once and captures the preceding edit first', () => {
+  const tab = { id: 'uv', journalPending: 'core.element.create' }, captured = [];
+  const context = vm.createContext({
+    projectTabsController: { activeId: tab.id }, projectTabById: () => tab,
+    flushProjectJournal(current) { captured.push(current.journalPending); current.journalPending = null; }
+  });
+  install(context, ['holdUvRepack']);
+  const release = context.holdUvRepack();
+  assert.deepEqual(captured, ['core.element.create']);
+  assert.equal(tab.journalUvHold, 1);
+  tab.journalPending = 'core.texture.generate';
+  release(); release();
+  assert.equal(tab.journalUvHold, 0);
+  assert.deepEqual(captured, ['core.element.create', 'core.texture.generate']);
+});
+
 test('new edit during checkout is not overwritten by its late result', async () => {
   const { context, tabs, state, finish } = setup();
   const pending = context.navigateProjectJournal('undo');
@@ -413,6 +446,30 @@ test('recent model undo displays immediately while storage remains queued', asyn
   assert.notEqual(tabs[0].journalWriteBlocked, true);
 });
 
+test('animation undo preserves the project, elements and mesh invalidation scope while storage is queued', async () => {
+  const { reconcileAnimationState, applyAnimationStatePatch } = await import('../src/animation/restore-state.js');
+  const { RecentModelHistory } = await import('../src/project/recent-model-history.js');
+  const { context, tabs, state, finish } = setup();
+  context.reconcileAnimationState = reconcileAnimationState;
+  context.applyAnimationStatePatch = applyAnimationStatePatch;
+  const project = state.project, element = project.elements[0];
+  project.animations = [{ uid: 'clip', tracks: { bone: { position: [{ frame: 0, value: [9, 0, 0] }] } } }];
+  const animations = structuredClone(project.animations); animations[0].tracks.bone.position[0].value[0] = 2;
+  let releaseWrite, renderedScope;
+  tabs[0].journalWrites = new Promise(resolve => { releaseWrite = resolve; });
+  context.renderAll = scope => { renderedScope = scope; };
+  const history = new RecentModelHistory({ ...JSON.parse(result(10).content), animations }, [], { fingerprint: value => value });
+  history.push({ ...JSON.parse(result(10).content), animations: project.animations }, [], 'core.animation.key');
+  const targetData = history.entries[0].data;
+  tabs[0].recentModelHistory = history;
+  const pending = context.navigateProjectJournal('undo');
+  assert.equal(state.project, project); assert.equal(state.project.elements[0], element);
+  assert.equal(state.project.animations[0].tracks.bone.position[0].value[0], 2);
+  assert.equal(renderedScope, 'animation-journal');
+  releaseWrite(); await turn(); finish({ ...result(10), content: JSON.stringify(targetData), textureChanged: false }); await pending;
+  assert.notEqual(tabs[0].journalWriteBlocked, true);
+});
+
 test('worker-prepared pixel undo displays while storage is blocked and preserves the model instance', async () => {
   const { context, tabs, state, finish } = setup();
   let releaseWrite, releasePixels;
@@ -460,6 +517,21 @@ test('an edit made during pixel proof cancels the stale local undo before disk c
   await pending;
   assert.equal(calls, 0);
   assert.equal(state.project.elements[0].position[0], 99);
+  assert.notEqual(tabs[0].journalWriteBlocked, true);
+});
+
+test('a pixel proof that never finishes cannot block durable undo or apply a late local preview', { timeout: 3000 }, async () => {
+  const { context, tabs, state } = setup();
+  let releasePixels, checkouts = 0, resets = 0;
+  tabs[0].recentModelHistory = { navigate: () => new Promise(resolve => { releasePixels = resolve; }), reset() { resets++; } };
+  context.window.cubeBricksDesktop.checkoutProjectJournal = async () => { checkouts++; return result(5); };
+  await context.navigateProjectJournal('undo');
+  assert.equal(checkouts, 1);
+  assert.equal(state.project.elements[0].position[0], 5);
+  assert(resets > 0);
+  releasePixels({ data: JSON.parse(result(99).content), changedUids: ['cube'], matches: () => true });
+  await turn();
+  assert.equal(state.project.elements[0].position[0], 5, 'late proof cannot overwrite the authoritative restored model');
   assert.notEqual(tabs[0].journalWriteBlocked, true);
 });
 

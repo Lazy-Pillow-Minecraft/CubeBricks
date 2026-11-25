@@ -39,6 +39,7 @@ import { createTextureAssetController } from './texture/asset-controller.js';
 import { createTextureFileController } from './texture/file-controller.js';
 import { createPaintStrokeController } from './paint/stroke-controller.js';
 import { createScenePaintController } from './paint/scene-controller.js';
+import { createSceneBrushPreview } from './paint/scene-brush-preview.js';
 import { createTexturePointerController } from './texture/pointer-controller.js';
 import { createProjectFileController } from './project/file-controller.js';
 import { createProjectHistoryDialog } from './project/history-dialog.js';
@@ -79,12 +80,14 @@ import { showAppChoice } from './screen/prompt-dialog.js';
 import { bindNumberInputs } from './screen/number-input/controller.js';
 import { createToolboxController } from './editor/toolbox/controller.js';
 import { syncCreationIcons } from './screen/object-icons.js';
+import { createHomeTools } from './screen/home-tools/controller.js';
 
 // Compose the editor once. Forwarding functions let controllers refer to
 // each other without importing each other or calling a partially built controller.
 let textureFileController = null;
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+createHomeTools({ $ });
 const LOCATOR_ICON_SHAPES = '<path d="M98.74,144.52c-38.86,0-72.06-19.5-85.3-46.99-1.11,4.43-1.7,9-1.7,13.69,0,38.28,38.95,69.32,87,69.32s87-31.03,87-69.32c0-4.69-.59-9.26-1.7-13.69-13.24,27.49-46.44,46.99-85.3,46.99Z"/><rect x="81.01" y="56.54" width="35.47" height="96.98"/><rect x="59.53" y="77.83" width="78.43" height="25.75" rx="7.93" ry="7.93"/><path d="M98.74,0c-18.89,0-34.21,15.31-34.21,34.21s15.31,34.21,34.21,34.21,34.21-15.31,34.21-34.21S117.63,0,98.74,0ZM98.74,49.2c-8.28,0-14.99-6.71-14.99-14.99s6.71-14.99,14.99-14.99,14.99,6.71,14.99,14.99-6.71,14.99-14.99,14.99Z"/><path d="M26.73,85.59l17.01,31.01c1.89,3.45-.6,7.66-4.54,7.66H5.18c-3.93,0-6.43-4.22-4.54-7.66l17.01-31.01c1.96-3.58,7.11-3.58,9.07,0Z"/><path d="M179.83,85.59l17.01,31.01c1.89,3.45-.6,7.66-4.54,7.66h-34.03c-3.93,0-6.43-4.22-4.54-7.66l17.01-31.01c1.96-3.58,7.11-3.58,9.07,0Z"/><path d="M97.08,188.46l-18.84-16.15c-1.8-1.55-.71-4.5,1.67-4.5h37.68c2.38,0,3.47,2.96,1.67,4.5l-18.84,16.15c-.96.82-2.37.82-3.33,0Z"/>';
 const CUBE_FACE_NAMES = ['north', 'east', 'south', 'west', 'up', 'down'];
 const PAINT_FACE_EDGES = Object.freeze([[0, 1], [1, 3], [2, 3], [0, 2]]);
@@ -222,12 +225,14 @@ const { createTextureTemplate, registerGeneratedTexture } = createTextureTemplat
   getSubdivisionSession: () => inspectorController.subdivisionSession, subdivisionPatch, syncSubdivisionEdits,
   invalidateUvPreviewTextureState, renderTextureList, activateProjectTexture,
   markDirty, snapshot, toast, setCubeFaceCulled, invalidateAllRenderGeometry,
-  renderAll, activeSnapSubdivisions, textureAssetForReference, loadTextureAssetImage
+  renderAll, activeSnapSubdivisions, textureAssetForReference, loadTextureAssetImage,
+  holdUvRepack: () => journalController.holdUvRepack()
 });
 const playerReferenceTextureInput = $('#playerReferenceTextureInput');
 const playerReferenceProject = createPlayerReferenceProject();
 let dockManager = null;
 let timelineController = null;
+let brushPreviewController = null;
 let shapePacksReady = Promise.resolve();
 
 
@@ -393,6 +398,8 @@ function invalidateUvPreviewGeometry(...args) { return uvPreviewController.inval
 
 const sceneController = createSceneController({
   prepareAnimationScene: () => timelineController?.prepareScene(),
+  getBrushPreviewLines: () => brushPreviewController?.getLines() || [],
+  refreshBrushPreview: () => brushPreviewController?.refresh(),
   state, $, $$, sceneCanvas, sceneRenderer, inspectorController,
   uvPreviewController, LOCATOR_ICON_SHAPES, getSelectionExpansion,
   getTransformPivot, updateTransformGizmo, refreshUvPreview,
@@ -529,6 +536,7 @@ function syncPaintedTextureNow(...args) { return paintStrokeController.syncPaint
 function discardPaintedTextureSync(...args) { return paintStrokeController.discardPaintedTextureSync(...args); }
 function queuePaintedTextureSync(...args) { return paintStrokeController.queuePaintedTextureSync(...args); }
 function drawPaintSegment(...args) { return paintStrokeController.drawPaintSegment(...args); }
+function drawBrushConnection(...args) { return paintStrokeController.drawBrushConnection(...args); }
 function drawPaintShape(...args) { return paintStrokeController.drawPaintShape(...args); }
 function drawScreenPaintPixel(...args) { return paintStrokeController.drawScreenPaintPixel(...args); }
 function flushScreenPaintSurface(...args) { return paintStrokeController.flushScreenPaintSurface(...args); }
@@ -550,7 +558,7 @@ const texturePaintPointerController = createTexturePaintPointerController({
   activeTextureAsset, paintPointFromEvent, paintPointInside,
   textureUvHit, allTextureUvEntriesForAsset, applyTextureBucket, finishTextureBucketStroke,
   setPaintColor, updateToolOptions, clamp, replayTexturePaintPoints,
-  drawPaintShape, drawPaintSegment, finishTexturePaintDrag, paintCanvasForAsset,
+  drawPaintShape, drawPaintSegment, drawBrushConnection, finishTexturePaintDrag, paintCanvasForAsset,
   capturePaintStyle: paintStrokeController.capturePaintStyle
 });
 function useTexturePaintGradient(...args) { return texturePaintPointerController.useTexturePaintGradient(...args); }
@@ -579,14 +587,17 @@ const scenePaintController = createScenePaintController({
   clamp, paintToolOpacity, paletteRows, palette, samplePaletteGradient,
   hexToRgb, paintSymmetryRelatedHits, paintSymmetryFaceKey,
   pushTexturePaintHistory, paintUvBounds, commitPaintedTextureAsset,
-  queuePaintedTextureSync, syncPaintedTextureNow, discardPaintedTextureSync, drawPaintSegment,
+  queuePaintedTextureSync, syncPaintedTextureNow, discardPaintedTextureSync, drawPaintSegment, drawBrushConnection,
   drawPaintShape, drawScreenPaintPixel, flushScreenPaintSurface, resetScreenPaintPreview,
   paintFaceDepthNeighbors, applyTextureBucket, finishTextureBucketStroke,
   loadTextureAssetImage, animationRasterCache,
   renderTextureList, renderScene, toast, setPaintColor, updateToolOptions,
   activateProjectTexture, sampleReferenceImage: referenceImages.sampleReferenceImage,
-  capturePaintStyle: paintStrokeController.capturePaintStyle, scheduleSceneRender
+  capturePaintStyle: paintStrokeController.capturePaintStyle, scheduleSceneRender,
+  getTextureAtlasEntries: () => textureAtlasController.textureAtlasEntries
 });
+brushPreviewController = createSceneBrushPreview({ state, sceneCanvas,
+  sample: scenePaintController.previewBrush, scheduleSceneRender });
 function persistGeneratedPaintCube(...args) { return scenePaintController.persistGeneratedPaintCube(...args); }
 function barycentricPoint(...args) { return scenePaintController.barycentricPoint(...args); }
 function faceUvWorldPoint(...args) { return scenePaintController.faceUvWorldPoint(...args); }
@@ -739,7 +750,12 @@ function updateToolVisibility(...args) { return toolModeController.updateToolVis
 function setTool(...args) { return toolModeController.setTool(...args); }
 function beginTemporaryEyedropper(...args) { return toolModeController.beginTemporaryEyedropper(...args); }
 function endTemporaryEyedropper(...args) { return toolModeController.endTemporaryEyedropper(...args); }
-function updateToolOptions(...args) { return toolModeController.updateToolOptions(...args); }
+function updateToolOptions(...args) {
+  const result = toolModeController.updateToolOptions(...args);
+  brushPreviewController?.refresh();
+  paintStrokeController.refreshTextureBrushCursor();
+  return result;
+}
 function updateRenderModeControl(...args) { return toolModeController.updateRenderModeControl(...args); }
 function setRenderModeMenu(...args) { return toolModeController.setRenderModeMenu(...args); }
 function activateDock(...args) { return toolModeController.activateDock(...args); }
@@ -903,7 +919,7 @@ const eventBinder = createEventBinder({
 });
 function bindEvents(...args) { return eventBinder.bindEvents(...args); }
 
-timelineController = createTimelineController({ state, $, sceneCanvas, sceneRenderer, snapshot, markDirty, renderScene,
+timelineController = createTimelineController({ state, $, sceneCanvas, sceneRenderer, snapshot, markDirty, renderScene, scheduleSceneRender,
   refreshTools: () => toolboxController.refresh(),
   selectItem, clearSelectionTransformContext, escapeHtml, toast, snapValue, getAngleSnapStep, setMode });
 function playTimeline(...args) { return timelineController.playTimeline(...args); }

@@ -1,6 +1,7 @@
 import { ANIMATION_CHANNELS, restChannel } from './channels.js';
 import { animationVector } from './keyframes.js';
 import { normalizeAnimations } from './model.js';
+import { negateMolangSource } from '../common/molang/source.js';
 
 const clone = value => structuredClone(value);
 const object = value => value && typeof value === 'object' && !Array.isArray(value);
@@ -8,7 +9,7 @@ const time = value => Number(Number(value).toPrecision(12));
 const signs = channel => channel === 'position' ? [-1, 1, 1] : channel === 'rotation' ? [-1, -1, 1] : [1, 1, 1];
 function flip(values, channel) {
   return values.map((value, axis) => signs(channel)[axis] > 0 ? value : typeof value === 'number' ? value === 0 ? 0 : -value
-    : value.startsWith('-(') && value.endsWith(')') ? value.slice(2, -1) : `-(${value})`);
+    : negateMolangSource(value));
 }
 // BBmodel and project serialization can reorder object fields. Compare content,
 // not insertion order, so untouched channels retain their original timestamps.
@@ -20,13 +21,17 @@ const nativeLoop = value => value === 'loop' ? true : value === 'hold' ? 'hold_o
 
 function readChannel(value, channel, fps) {
   const vector = value => flip(animationVector(value, restChannel(channel)), channel);
-  if (!object(value)) return [{ frame: 0, value: vector(value) }];
+  const uniform = value => !Array.isArray(value) || value.length === 1;
+  const factors = signs(channel).map(value => value / signs(channel)[0]);
+  const uniformInfo = value => uniform(value) ? { uniform: true, uniformFactors: factors } : {};
+  if (!object(value)) return [{ frame: 0, value: vector(value), ...uniformInfo(value) }];
   return Object.entries(value).flatMap(([stamp, item]) => {
     const seconds = Number(stamp);
     if (!Number.isFinite(seconds) || seconds < 0) return [];
-    if (!object(item)) return [{ frame: seconds * fps, value: vector(item) }];
+    if (!object(item)) return [{ frame: seconds * fps, value: vector(item), ...uniformInfo(item) }];
     return [{ frame: seconds * fps, value: vector(item.post ?? item.pre),
-      ...(item.pre !== undefined ? { pre: vector(item.pre) } : {}),
+      ...uniformInfo(item.post ?? item.pre),
+      ...(item.pre !== undefined ? { pre: vector(item.pre), ...(uniform(item.pre) ? { uniformPre: true, uniformPreFactors: factors } : {}) } : {}),
       ...(item.lerp_mode ? { lerpMode: item.lerp_mode } : {}), nativeData: clone(item) }];
   }).sort((a, b) => a.frame - b.frame);
 }
@@ -76,13 +81,17 @@ export function importBedrockAnimations(data, project, boneNames, fps = 24) {
 }
 
 function writeChannel(keys, channel, fps) {
-  if (keys.length === 1 && keys[0].frame === 0 && !keys[0].pre && !keys[0].lerpMode && !keys[0].nativeData) return flip(keys[0].value, channel);
+  const encode = (key, pre = false) => {
+    const result = flip(pre ? key.pre : key.value, channel);
+    return (pre ? key.uniformPre : key.uniform) && result.every(value => value === result[0]) ? result[0] : result;
+  };
+  if (keys.length === 1 && keys[0].frame === 0 && !keys[0].pre && !keys[0].lerpMode && !keys[0].nativeData) return encode(keys[0]);
   return Object.fromEntries(keys.map((key, index) => {
     if (key.lerpMode && !['linear', 'catmullrom', 'step'].includes(key.lerpMode)) throw Error('ui.animation-unsupported-interpolation');
-    const value = flip(key.value, channel);
-    const pre = keys[index - 1]?.lerpMode === 'step' ? keys[index - 1].value : key.pre;
-    const entry = pre || key.lerpMode || key.nativeData ? { ...clone(key.nativeData || {}),
-      ...(pre ? { pre: flip(pre, channel) } : {}), post: value,
+    const value = encode(key), previous = keys[index - 1];
+    const hasPre = previous?.lerpMode === 'step' || key.pre !== undefined;
+    const entry = hasPre || key.lerpMode || key.nativeData ? { ...clone(key.nativeData || {}),
+      ...(hasPre ? { pre: previous?.lerpMode === 'step' ? encode(previous) : encode(key, true) } : {}), post: value,
       ...(key.lerpMode && key.lerpMode !== 'step' ? { lerp_mode: key.lerpMode } : {}) } : value;
     return [String(time(key.frame / fps)), entry];
   }));

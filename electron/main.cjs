@@ -10,6 +10,7 @@ const { createAppearanceStore } = require('./appearance-store.cjs');
 const { createDockLayoutStore } = require('./dock-layout-store.cjs');
 const { readTextureAssets, registerTextureFiles } = require('./texture-files.cjs');
 const { localizeDialogOptions } = require('./dialog-i18n.cjs');
+const { registerUvRemapTools } = require('./uv-remap-tools.cjs');
 const { readNativeModel, writeTextureReferences } = require('./native-model-io.cjs');
 const { WorkerProjectJournal: ProjectJournal, onHistoryProgress } = require('./journal-service.cjs');
 const { isArchiveV2, unpackArchiveWithProgress } = require('./archive-codec.cjs');
@@ -58,6 +59,7 @@ handleIpc('app:ui-language', (event, language) => {
   else dialogLanguages.delete(event.sender);
 });
 const openFileDialog = (event, options) => dialog.showOpenDialog(localizeDialogOptions(options, dialogLanguages.get(event.sender)));
+registerUvRemapTools({ handleIpc, openFileDialog });
 const saveFileDialog = (event, options) => dialog.showSaveDialog(localizeDialogOptions(options, dialogLanguages.get(event.sender)));
 function requestUiChoice(sender, options) {
   if (!sender || sender.isDestroyed()) return Promise.resolve({ index: options.cancelIndex ?? options.buttons.length - 1 });
@@ -446,9 +448,11 @@ handleIpc('project:open', async (event, options = {}) => {
     if (matched && ['same', 'workspace-ahead'].includes(matched.relation)) {
       const { candidate } = matched;
       try {
-        const journal = await openWorkingJournal(candidate.id, directory => new ProjectJournal(directory).load());
-        report(0.94, '正在載入模型與貼圖');
-        const content = await journal.content();
+        const { journal, content } = await queueJournal(candidate.id, async () => {
+          const journal = await openWorkingJournal(candidate.id, directory => new ProjectJournal(directory).load());
+          report(0.94, '正在載入模型與貼圖');
+          return { journal, content: await journal.content() };
+        });
         return {
           filePath, content, journalId: candidate.id,
           dirty: candidate.saved.sequence !== journal.state.activeHead,
@@ -478,9 +482,12 @@ handleIpc('project:open', async (event, options = {}) => {
       });
       if (choice.index === 2) return null;
       if (choice.index === 1 && active) {
-        const journal = journals.get(divergent.id);
-        report(0.94, '正在載入模型與貼圖');
-        const content = await journal.content();
+        const content = await queueJournal(divergent.id, async () => {
+          const journal = journals.get(divergent.id);
+          if (!journal) throw Error('工作项目已关闭，请重新打开');
+          report(0.94, '正在載入模型與貼圖');
+          return journal.content();
+        });
         return {
           filePath, content, journalId: divergent.id, dirty: true,
           textureAssets: await readTextureAssets(content, filePath)
@@ -615,7 +622,7 @@ handleIpc('project:journal-commit', async (_event, payload) => {
   return queueJournal(id, async () => {
     const journal = journals.get(id);
     if (!journal) throw new Error('項目工作目錄尚未建立');
-    const result = await journal.commit(payload.content, payload.operationId, payload.operationLabel, payload.operationIndex || [], payload.requestId || null);
+    const result = await journal.commit(payload.content, payload.operationId, payload.operationLabel, payload.operationIndex || [], payload.requestId || null, payload.uvRemap || null);
     if (Number.isInteger(payload.historyLimit)) {
       try { await journal.compactHistory(payload.historyLimit); }
       catch (error) { result.historyWarning = error.message; }
@@ -684,6 +691,17 @@ handleIpc('project:history-mark', async (_event, payload) => {
     const journal = journals.get(id);
     if (!journal) throw Error('項目工作目錄尚未建立');
     return journal.setHistoryMark(Number(payload.sequence), payload.mark);
+  });
+});
+
+handleIpc('project:uv-remap-reveal', async (_event, payload) => {
+  const id = safeSessionId(payload.journalId);
+  return queueJournal(id, async () => {
+    const journal = journals.get(id);
+    if (!journal) throw Error('项目工作目录尚未建立');
+    const file = await journal.uvRemapFile(Number(payload.sequence));
+    shell.showItemInFolder(file);
+    return true;
   });
 });
 

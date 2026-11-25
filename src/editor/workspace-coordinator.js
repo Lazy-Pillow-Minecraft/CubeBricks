@@ -93,6 +93,11 @@ export function createWorkspaceCoordinator({
   }
 
   function renderAll(geometryScope = 'all', changedUids = null, previousProject = null) {
+    if (geometryScope === 'animation-journal') {
+      getTransformContext().clearCache();
+      updateToolOptions(); renderScene(); updateSelectionLabels();
+      return;
+    }
     if (geometryScope === 'texture-journal') {
       // The dock and the changed atlas regions were already updated. A brush
       // undo has no reason to rebuild the inspector, tools or outliner.

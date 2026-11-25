@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createPaintSizeWheelHandler } from '../src/paint/size-wheel.js';
+import { createPaintSizeWheelHandler, PAINT_SIZE_WHEEL_COOLDOWN_MS } from '../src/paint/size-wheel.js';
 import { setShortcut, resetShortcut } from '../src/screen/shortcuts.js';
 
 const scene = { contains: target => target === scene }, texture = { contains: target => target === texture };
@@ -52,4 +52,33 @@ try {
   setShortcut('brushSizeWheel', ''); assert.equal(roll(scene).handled, false, 'the size gesture can be disabled');
 } finally { resetShortcut('brushSizeWheel'); }
 assert.ok(options > 0);
+let time = 0;
+const guarded = createPaintSizeWheelHandler({ state, sceneCanvas: scene, texturePreview: texture, sizeInput: input,
+  updateToolOptions() {}, updateTextureBrushCursor() {}, now: () => time });
+const scrollGuarded = flags => {
+  const event = { target: scene, shiftKey: true, deltaY: -100, deltaMode: 0,
+    preventDefault() { this.prevented = true; }, stopImmediatePropagation() { this.stopped = true; }, ...flags };
+  assert.equal(guarded(event), true);
+  assert.equal(event.prevented && event.stopped, true, 'suppressed size scrolling cannot fall through to camera zoom');
+};
+const originalSize = state.paintBrushSize;
+guarded.observeNavigation({ type: 'pointerdown', target: scene, button: 1, pointerId: 2, shiftKey: true });
+time = 1000; scrollGuarded();
+assert.equal(state.paintBrushSize, originalSize, 'middle pan stays protected even after holding still');
+guarded.observeNavigation({ type: 'blur', target: {}, currentTarget: {} });
+guarded.observeNavigation({ type: 'pointerup', button: 0, buttons: 4, pointerId: 2 });
+time += 1000; scrollGuarded();
+assert.equal(state.paintBrushSize, originalSize, 'another button release and input blur do not end middle protection');
+guarded.observeNavigation({ type: 'pointerup', button: 1, buttons: 0, pointerId: 2 });
+time += PAINT_SIZE_WHEEL_COOLDOWN_MS - 1; scrollGuarded();
+assert.equal(state.paintBrushSize, originalSize, 'Shift-wheel is ignored briefly after middle release');
+time++; scrollGuarded(); assert.equal(state.paintBrushSize, originalSize + 1);
+guarded.observeNavigation({ type: 'pointerdown', target: texture, button: 1, pointerId: 3, shiftKey: false });
+guarded.observeNavigation({ type: 'keydown', key: 'Shift' });
+guarded.observeNavigation({ type: 'pointercancel', pointerId: 3 });
+scrollGuarded({ target: texture }); assert.equal(state.paintBrushSize, originalSize + 1, 'Shift pressed mid-drag also arms the cooldown');
+time += PAINT_SIZE_WHEEL_COOLDOWN_MS;
+guarded.observeNavigation({ type: 'pointerdown', target: scene, button: 1, pointerId: 4, shiftKey: false });
+guarded.observeNavigation({ type: 'pointerup', button: 1, pointerId: 4 });
+scrollGuarded(); assert.equal(state.paintBrushSize, originalSize + 2, 'plain middle orbit does not delay a later size adjustment');
 console.log('Brush wheel: 2D/3D input, bounds, trackpad accumulation, per-tool sizes, navigation and shortcut priority passed.');

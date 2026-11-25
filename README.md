@@ -23,11 +23,14 @@ npm install
 | 想了解的内容 | 文档 |
 | --- | --- |
 | 从仓库启动、浏览器预览、测试、单文件打包 | [启动与构建](docs/GETTING_STARTED.md) |
+| 2026-11-26 日期版与 0.2.3-beta 原版的差异 | [最新版本说明](docs/RELEASE_0.2.3-beta-hotfix-20261126.md) |
 | 0.2.3-beta 更新日志（包含 0.2.2 以来的热修） | [版本说明](docs/RELEASE_0.2.3-beta.md) |
 | 当前的建模、UV、图层、绘画与扩展能力 | [功能概览](docs/FEATURES.md) |
 | 日常操作、快捷键、纹理模板及绘画流程 | [操作教程](docs/USER_GUIDE.md) |
 | `.cbmodel`、`.bbmodel`、`.cbcmap` 与工作记录恢复 | [文件格式与恢复](docs/FORMATS_AND_RECOVERY.md) |
+| `.cbuv` 自动记录、历史菱形与多贴图批量重排 | [UV 重排工具](docs/UV_REMAP.md) |
 | 模块分工、依赖方向与新增代码约定 | [架构概述](ARCHITECTURE.md) |
+| Molang 运行环境、动画查询与后续复用接口 | [Molang 支持库](docs/MOLANG.md) |
 | 外部包类型与编写文档入口 | [附加包索引](docs/ADDON_PACKS.md) |
 | 自定义 Shape 的配置清单、脚本、图标和 API | [Shape 包编写规范](SHAPE_PACKS.md) |
 | 语言包、字体包与翻译键 | [资源包规范](RESOURCE_PACKS.md) |
@@ -45,11 +48,14 @@ There is no separate download page yet. On Windows, clone this repository, run `
 | Topic | English guide |
 | --- | --- |
 | Clone, launch, preview, test, and build | [Getting started](docs/GETTING_STARTED.en.md) |
+| November 26 dated build compared with the original 0.2.3-beta | [Latest release notes](docs/RELEASE_0.2.3-beta-hotfix-20261126.en.md) |
 | 0.2.3-beta changes, including fixes since 0.2.2 | [Release notes](docs/RELEASE_0.2.3-beta.en.md) |
 | Modeling, UVs, layers, painting, and extension features | [Feature overview](docs/FEATURES.en.md) |
 | Everyday workflow, shortcuts, templates, and painting | [User guide](docs/USER_GUIDE.en.md) |
 | `.cbmodel`, `.bbmodel`, `.cbcmap`, and journal recovery | [Formats and recovery](docs/FORMATS_AND_RECOVERY.en.md) |
+| `.cbuv` records, history diamonds, and merged batch texture remapping | [UV remap tools](docs/UV_REMAP.en.md) |
 | Modules, dependency boundaries, and code conventions | [Architecture overview](ARCHITECTURE.en.md) |
+| Molang runtime, animation queries, and reusable API | [Molang support](docs/MOLANG.en.md) |
 | Extension types and authoring guides | [Add-on pack index](docs/ADDON_PACKS.en.md) |
 | Shape manifests, scripts, icons, and API | [Shape pack authoring](SHAPE_PACKS.en.md) |
 | Language packs, font packs, and translation keys | [Resource pack authoring](RESOURCE_PACKS.en.md) |

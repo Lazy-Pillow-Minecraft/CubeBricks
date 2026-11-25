@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { incrementNumber, nextSelectIndex, numericKind, numericStep, numericBounds } from '../src/screen/number-input/policy.js';
 import { beginNumericEdit, endNumericEdit, claimNumericSnapshot, isNumericEditActive } from '../src/common/core/numeric-edit-session.js';
+import { createWheelHoverGate } from '../src/screen/number-input/wheel-hover.js';
 
 const field = (dataset = {}, attributes = {}, extra = {}) => ({ dataset,
   getAttribute: name => attributes[name] ?? null, closest: () => null, ...extra });
@@ -57,4 +58,24 @@ assert.equal(isNumericEditActive(project), true);
 endNumericEdit(edit);
 assert.equal(isNumericEditActive(project), false);
 assert.equal(claimNumericSnapshot(project, 'move'), true);
+let hoverTime = 0;
+const gate = createWheelHoverGate(() => hoverTime), first = {}, secondField = {}, replacement = {};
+gate.enter(first);
+assert.equal(gate.ready(first), false);
+hoverTime = 199; gate.enter(first);
+assert.equal(gate.ready(first), false, 'moving within a field does not reset its dwell');
+hoverTime = 200;
+assert.equal(gate.ready(first), true, 'wheel unlocks at exactly 200 ms');
+gate.enter(secondField);
+assert.equal(gate.ready(secondField), false, 'another field starts its own dwell');
+hoverTime = 400;
+assert.equal(gate.ready(secondField), true);
+gate.replace(secondField, replacement);
+assert.equal(gate.ready(replacement), true, 'value-driven redraw retains an already unlocked dwell');
+gate.leave(replacement, null); gate.enter(replacement);
+assert.equal(gate.ready(replacement), false, 'leaving and returning starts over');
+hoverTime = 600;
+assert.equal(gate.ready(replacement), true);
+gate.clear();
+assert.equal(gate.ready(replacement), false, 'window blur clears dwell');
 console.log('Number input snapping, limits, option navigation and undo grouping passed.');

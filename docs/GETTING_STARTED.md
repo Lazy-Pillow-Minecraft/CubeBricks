@@ -45,4 +45,6 @@ npm run test:journal
 
 ## 打包 Windows 安装版
 
+双击根目录的 [`build-hotfix.bat`](../build-hotfix.bat) 可直接打包热修版，无需输入版本。它读取 `package.json` 的当前版本，追加 `-hotfix-YYYYMMDD`（北京时间日期），例如 `CubeBricks-v0.2.3-beta-hotfix-20261125-win-x64-setup.exe`；已有的热修后缀会替换为当天日期，不会重复追加，也不会改写基础版本号。打包前仍会运行源代码检查和模型、渲染、动画测试。命令行可使用 `build-hotfix.bat --non-interactive`，完成后不会暂停或自动打开文件夹。
+
 双击根目录的 `build-installer.bat`，可在打包前输入版本号（例如 `0.2.3-beta`，直接按回车则使用当前项目版本）；也可执行 `npm run dist:installer`，或通过环境变量 `CUBEBRICKS_INSTALLER_VERSION` 指定版本。输入的版本只用于本次打包，不会改写 `package.json`。脚本会生成深棕／金色的 CubeBricks 安装器图像，并在 `dist/` 生成 `CubeBricks-v<version>-win-x64-setup.exe`。安装向导使用现有软件图标与标题，可选择安装目录，并建立桌面及开始菜单快捷方式。这是安装版，不是 `build-portable.bat` 的单文件便携版。首次构建可能需要下载打包资源；产物未进行代码签名。

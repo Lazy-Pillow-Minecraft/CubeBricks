@@ -43,6 +43,7 @@ export function importBlockbenchAnimations(animations, groups, projectName) {
         if (!ANIMATION_CHANNELS.includes(key.channel) || !Number.isFinite(key.time) || key.time < 0) continue;
         const points = (key.data_points || []).map(point => animationVector([point.x, point.y, point.z], restChannel(key.channel)));
         track[key.channel].push({ ...structuredClone(key.cubebricks_key || {}), frame: key.time * fps, value: points.at(-1) || restChannel(key.channel),
+          ...(key.uniform ? { uniform: true } : {}),
           ...(points.length > 1 ? { pre: points[0] } : {}),
           ...(key.interpolation && key.interpolation !== 'linear' ? { lerpMode: key.interpolation } : {}) });
       }
@@ -64,7 +65,10 @@ export function exportBlockbenchAnimations(clips, groups) {
       const keyframes = ANIMATION_CHANNELS.flatMap(channel => (track[channel] || []).map(key => {
         const point = value => Object.fromEntries(['x', 'y', 'z'].map((axis, index) => [axis, value[index]]));
         return { channel, time: key.frame / clip.fps, interpolation: key.lerpMode || 'linear',
-          ...(key.nativeData ? { cubebricks_key: { nativeData: structuredClone(key.nativeData) } } : {}),
+          ...(key.uniform && channel === 'scale' ? { uniform: true } : {}),
+          ...(['nativeData', 'uniform', 'uniformFactors', 'uniformPre', 'uniformPreFactors'].some(field => key[field] !== undefined)
+            ? { cubebricks_key: Object.fromEntries(['nativeData', 'uniform', 'uniformFactors', 'uniformPre', 'uniformPreFactors']
+              .filter(field => key[field] !== undefined).map(field => [field, structuredClone(key[field])])) } : {}),
           data_points: [...(key.pre ? [point(key.pre)] : []), point(key.value)] };
       }));
       animators[uid] = { ...animators[uid], type: 'bone', name: names.get(uid), keyframes };

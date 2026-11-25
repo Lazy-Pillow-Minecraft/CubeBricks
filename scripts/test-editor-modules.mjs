@@ -166,11 +166,12 @@ assert.equal(selectionAffectsModifierResults(modifierProject, [child.uid]), fals
   'disabled parent modifiers do not force a result rebuild');
 assert.ok(TOOL_REGISTRY.brush.modes.includes('paint'));
 assert.equal(DOCK_PANEL_DEFINITIONS.find(panel => panel.id === 'texture').defaultDock, 'left');
-assert.deepEqual(dockPanelRegistry.list().map(panel => panel.id), ['texture', 'uvPreview', 'inspector', 'outliner', 'bottom', 'layers', 'paintOperators', 'timeline', 'animationManager', 'frameProperties']);
+assert.deepEqual(dockPanelRegistry.list().map(panel => panel.id), ['texture', 'uvPreview', 'inspector', 'outliner', 'bottom', 'layers', 'paintOperators', 'timeline', 'animationManager', 'frameProperties', 'variables']);
 assert.equal(dockPanelRegistry.get('timeline').defaultDock, 'bottom');
 assert.deepEqual(dockPanelRegistry.get('timeline').modes, ['animate']);
 assert.deepEqual(dockPanelRegistry.list().filter(panel => panel.modes.includes('animate')).map(panel => panel.id),
-  ['outliner', 'timeline', 'animationManager', 'frameProperties']);
+  ['outliner', 'timeline', 'animationManager', 'frameProperties', 'variables']);
+assert.equal(dockPanelRegistry.get('variables').defaultStackWith, 'outliner');
 assert.equal(dockPanelRegistry.get('animationManager').defaultDock, 'left');
 assert.equal(dockPanelRegistry.get('frameProperties').defaultDock, 'left');
 assert.ok(dockPanelRegistry.get('animationManager').defaultOrder < dockPanelRegistry.get('frameProperties').defaultOrder);

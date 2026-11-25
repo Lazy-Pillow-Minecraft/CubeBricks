@@ -1,12 +1,43 @@
+@import url('../screen/molang-editor/editor.css');
+@import url('./variables.css');
+
+.animation-panel-actions .panel-object-action { width: 28px; padding: 0; color: var(--text); }
+.animation-panel-actions .panel-object-action:hover { color: var(--accent); }
+.animation-panel-actions .ui-mask-icon {
+  width: 18px;
+  height: 18px;
+  /* Resolve these relative URLs here, alongside their definitions. Inheriting
+     the generic mask from styles.css resolves them against the wrong folder. */
+  mask: var(--ui-icon) center / contain no-repeat;
+}
+#animationCreate { --ui-icon: url('../assets/ui-icons/animation-create.svg'); }
+#animationImport { --ui-icon: url('../assets/ui-icons/animation-import.svg'); }
+#animationExport { --ui-icon: url('../assets/ui-icons/animation-export.svg'); }
+#molangVariableAdd { --ui-icon: url('../assets/ui-icons/variables.svg'); }
+
 .animation-list, .animation-frame-properties { flex: 1; min-height: 0; overflow: auto; padding: 5px 8px; }
-.animation-list-row { display: flex; gap: 3px; border-radius: 4px; margin-bottom: 3px; }
-.animation-list-row > button:first-child { flex: 1; text-align: left; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.animation-frame-properties { display: flex; flex-direction: column; overflow: hidden; gap: 8px; }
+.animation-property-fields { flex: 0 1 auto; min-height: 0; overflow: auto; }
+.animation-frame-properties:has(.animation-value-detail:not([hidden])) .animation-property-fields { max-height: 60%; }
+.animation-value-detail { display: flex; flex: 1 1 100px; flex-direction: column; min-height: 60px; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+.animation-value-detail[hidden] { display: none; }
+.animation-value-result { flex: none; display: block; padding: 5px 7px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--panel-2) 85%, var(--text)); color: var(--muted); font: .65rem/17px Consolas, 'Cascadia Code', monospace; user-select: text; }
+.animation-value-result[hidden] { display: none; }
+.animation-value-detail > .molang-editor { flex: 1; min-height: 0; border-radius: 0; }
+.animation-value-detail .molang-editor > textarea { position: relative; height: 100%; padding: 4px 5px; color: transparent; caret-color: var(--text); background: transparent; border: 1px solid transparent; }
+.animation-property-fields input.is-property-target { border-color: var(--accent); }
+.animation-list-row { display: flex; align-items: center; gap: 3px; border-radius: 4px; margin-bottom: 3px; }
+.animation-list-row > button:first-child { flex: 1; display: flex; align-items: center; gap: 5px; text-align: left; min-width: 0; overflow: hidden; }
+.animation-list-name { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .animation-list-row button { padding: 6px; color: var(--muted); font-size: .68rem; }
 .animation-list-row.active, .animation-list-row:hover { background: rgba(var(--accent-rgb), .12); }
 .animation-list-row.active button { color: var(--text); }
-.animation-settings { display: grid; gap: 7px; padding: 8px; font-size: .65rem; }
+.animation-settings { display: grid; gap: 7px; padding: 8px; border-top: 1px solid var(--line-strong); font-size: .65rem; }
 .animation-settings label { display: grid; grid-template-columns: 1fr minmax(60px, 1fr); align-items: center; gap: 5px; }
 .animation-settings input { min-width: 0; width: 100%; }
+.animation-molang-warning { display: inline-flex; flex: none; align-items: center; cursor: help; }
+.animation-molang-warning[hidden] { display: none; }
+.animation-molang-warning > img { display: block; width: 18px; height: 18px; object-fit: contain; filter: none; }
 .animation-settings select, .animation-settings select::picker(select) { appearance: base-select; }
 .animation-settings select { min-width: 0; width: 100%; height: 27px; padding: 2px 7px; color: var(--text); background: var(--panel-2); border: 1px solid var(--line); border-radius: 4px; font: inherit; align-items: center; cursor: pointer; }
 .animation-settings select::picker-icon { color: var(--accent); }
@@ -25,6 +56,16 @@
 .animation-vector-row input { min-width: 0; width: 100%; }
 .animation-vector-row input::placeholder { color: var(--muted); opacity: 1; }
 .animation-vector-row label > span { font-size: .55rem; }
+.animation-vector-row .molang-editor { flex: 1; min-width: 0; }
+.animation-channel-toggle { display: grid; place-items: center; width: 20px; height: 27px; padding: 0; color: var(--muted); }
+.animation-channel-toggle:hover { color: var(--accent); }
+.animation-channel-triangle { width: 8px; height: 8px; background: currentColor; clip-path: polygon(20% 0, 90% 50%, 20% 100%); }
+.animation-channel-toggle[aria-expanded="true"] .animation-channel-triangle { transform: rotate(90deg); }
+.animation-vector-row.is-expanded { grid-template-columns: minmax(0, 1fr) 20px; align-items: start; gap: 4px; margin-block: 8px; }
+.animation-vector-row.is-expanded .animation-channel-name { grid-column: 1; align-self: center; }
+.animation-vector-row.is-expanded .animation-channel-toggle { grid-row: 1; grid-column: 2; }
+.animation-vector-row.is-expanded .axis-inputs { grid-row: 2; grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr); gap: 5px; }
+.animation-vector-row.is-expanded .axis-inputs label { gap: 5px; }
 [data-panel="timeline"] > .panel-heading { position: relative; }
 .animation-playback { position: absolute; left: 50%; transform: translateX(-50%); display: flex !important; align-items: center; gap: 4px; }
 .animation-playback button { display: grid; place-items: center; }
@@ -57,4 +98,5 @@
 .animation-timeline.is-key-dragging, .animation-timeline.is-key-dragging * { cursor: grabbing !important; }
 .animation-timeline.is-end-dragging, .animation-timeline.is-end-dragging * { cursor: ew-resize !important; }
 .animation-key.is-dragging { color: var(--accent); z-index: 3; }
-.animation-playhead { position: absolute; top: 0; bottom: 0; left: var(--animation-playhead); width: 1px; background: var(--accent); pointer-events: none; z-index: 5; }
+.animation-playhead { position: absolute; top: 0; bottom: 0; left: 0; width: 1px; background: var(--accent); pointer-events: none; z-index: 5; }
+.animation-virtual-label, .animation-timeline-row { position: absolute; left: 0; right: 0; }

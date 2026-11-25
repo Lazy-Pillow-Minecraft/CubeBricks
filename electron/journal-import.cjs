@@ -53,10 +53,15 @@ function backgroundImport(directory, names, entries, onProgress) {
     rejectDone = reject;
   });
   done.catch(() => {});
+  const report = value => {
+    // Progress is observational. A closed receiver or UI callback exception
+    // must not prevent resolve/reject and strand finishHistoryImport/dispose.
+    try { onProgress?.(value); } catch (error) { console.warn('History import progress failed', error.message); }
+  };
   const run = async () => {
     const files = [...remaining];
     let written = 0, lastReport = 0;
-    onProgress({ value: 0, total, completed: 0 });
+    report({ value: 0, total, completed: 0 });
     for (let index = 0; index < files.length && !canceled; index += 4) {
       const results = await Promise.allSettled(files.slice(index, index + 4).map(async name => {
         await writeEntry(directory, name, entries.get(name));
@@ -67,14 +72,14 @@ function backgroundImport(directory, names, entries, onProgress) {
       if (failure) throw failure.reason;
       if (Date.now() - lastReport >= 100 || written === total) {
         lastReport = Date.now();
-        onProgress({ value: written / Math.max(1, total), total, completed: written });
+        report({ value: written / Math.max(1, total), total, completed: written });
       }
       await new Promise(resolve => setImmediate(resolve));
     }
     if (!canceled) {
       await fs.rm(path.join(directory, HISTORY_MARKER), { force: true });
       await fs.rm(path.join(directory, HISTORY_ARCHIVE), { force: true });
-      onProgress({ value: 1, total, completed: total });
+      report({ value: 1, total, completed: total });
     }
   };
   return {
@@ -85,15 +90,15 @@ function backgroundImport(directory, names, entries, onProgress) {
       if (started) return;
       started = true;
       run().then(resolveDone, error => {
-        onProgress({ error: error.message });
-        rejectDone(error);
+        try { report({ error: error.message }); }
+        finally { rejectDone(error); }
       });
     },
     async cancel() {
       canceled = true;
       if (!started) resolveDone();
       await done.catch(() => {});
-      onProgress({ value: 1, canceled: true });
+      report({ value: 1, canceled: true });
     }
   };
 }

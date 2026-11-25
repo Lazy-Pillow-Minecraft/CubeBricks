@@ -1,7 +1,9 @@
 import { beginNumericEdit, endNumericEdit } from '../../common/core/numeric-edit-session.js';
 import { incrementNumber, nextSelectIndex, numericBounds, numericStep } from './policy.js';
+import { createWheelHoverGate, scrollWheelParent } from './wheel-hover.js';
 
 const NUMBER = 'input[type="number"]';
+const WHEEL_CONTROL = `${NUMBER}, select`;
 const PIXELS_PER_STEP = 4;
 const DRAG_THRESHOLD = 3;
 const BUTTON_WIDTH = 11;
@@ -13,6 +15,7 @@ export function bindNumberInputs({ getSnapStep, getAngleSnapStep, getProject,
   radiusFromEdge = (_shape, value) => value }, doc = document) {
   const win = doc.defaultView;
   const steps = { getSnapStep, getAngleSnapStep };
+  const wheelHover = createWheelHoverGate();
   let drag = null;
   let hover = null;
   let wheelTarget = null;
@@ -27,6 +30,10 @@ export function bindNumberInputs({ getSnapStep, getAngleSnapStep, getProject,
   const consume = event => { event.preventDefault(); event.stopImmediatePropagation(); };
   const emit = (input, type) => input.dispatchEvent(new win.Event(type, { bubbles: true }));
   const endFieldBaseline = input => input.dispatchEvent(new win.FocusEvent('blur'));
+  const wheelControl = node => {
+    const target = node?.closest?.(WHEEL_CONTROL);
+    return usable(target) ? target : null;
+  };
 
   function decorate(root) {
     const inputs = root.matches?.(NUMBER) ? [root] : root.querySelectorAll?.(NUMBER) || [];
@@ -48,19 +55,19 @@ export function bindNumberInputs({ getSnapStep, getAngleSnapStep, getProject,
 
   // Some property handlers redraw the entire inspector on change. Locate the
   // replacement field using its stable identity, never keep editing a dead node.
-  function fieldReference(input) {
+  function fieldReference(input, selector = NUMBER) {
     const scope = input.closest('dialog, [data-panel], #viewport') || doc.body;
     const attributes = [...input.attributes].filter(attribute => attribute.name === 'id'
       || attribute.name === 'name' || attribute.name.startsWith('data-')
       && !['data-mixed', 'data-numeric-hover', 'data-numeric-drag', 'data-numeric-live', 'data-numeric-step'].includes(attribute.name));
-    const candidates = [...scope.querySelectorAll(NUMBER)];
+    const candidates = [...scope.querySelectorAll(selector)];
     const index = candidates.indexOf(input);
     return () => {
       if (input.isConnected) return input;
       if (!scope.isConnected) return null;
-      if (attributes.length) return [...scope.querySelectorAll(NUMBER)].find(candidate => attributes.every(
+      if (attributes.length) return [...scope.querySelectorAll(selector)].find(candidate => attributes.every(
         attribute => candidate.getAttribute(attribute.name) === attribute.value)) || null;
-      return scope.querySelectorAll(NUMBER)[index] || null;
+      return scope.querySelectorAll(selector)[index] || null;
     };
   }
 
@@ -122,6 +129,7 @@ export function bindNumberInputs({ getSnapStep, getAngleSnapStep, getProject,
     const session = beginNumericEdit(getProject());
     try { if (write(reference, ticks, event)) finishField(reference); }
     finally { endNumericEdit(session); }
+    return reference();
   }
 
   function finishDrag(event, cancelled = false) {
@@ -183,8 +191,13 @@ export function bindNumberInputs({ getSnapStep, getAngleSnapStep, getProject,
     // A denied lock must not disable the spin buttons or ordinary text input.
     finishDrag(drag?.pressEvent);
   });
+  on(doc, 'pointerover', event => wheelHover.enter(wheelControl(event.target)), true);
+  on(doc, 'pointerout', event => wheelHover.leave(wheelControl(event.target), wheelControl(event.relatedTarget)), true);
   on(doc, 'pointermove', event => {
-    if (!drag) { setHover(usable(event.target.closest?.(NUMBER)) ? event.target.closest(NUMBER) : null, event); return; }
+    if (!drag) {
+      wheelHover.enter(wheelControl(event.target));
+      setHover(usable(event.target.closest?.(NUMBER)) ? event.target.closest(NUMBER) : null, event); return;
+    }
     consume(event);
   }, true);
   // Pointer Lock specifies mousemove deltas. Do not also process pointermove,
@@ -207,7 +220,7 @@ export function bindNumberInputs({ getSnapStep, getAngleSnapStep, getProject,
   on(doc, 'pointerup', event => { if (drag) { consume(event); finishDrag(event); } }, true);
   on(doc, 'mouseup', event => { if (drag) { consume(event); finishDrag(event); } }, true);
   on(doc, 'pointercancel', () => finishDrag(null, true), true);
-  on(win, 'blur', () => finishDrag(null, true));
+  on(win, 'blur', () => { wheelHover.clear(); finishDrag(null, true); });
   on(doc, 'click', event => { if (event.target.matches?.(NUMBER)) event.stopPropagation(); }, true);
   on(win, 'keydown', event => {
     if (drag) {
@@ -222,10 +235,16 @@ export function bindNumberInputs({ getSnapStep, getAngleSnapStep, getProject,
 
   on(win, 'wheel', event => {
     if (event.target.closest?.('.is-drag-scrolling')) return;
-    const target = event.target.closest?.(`${NUMBER}, select`);
-    if (!usable(target) || !event.deltaY) return;
+    const target = wheelControl(event.target);
+    if (!target) { wheelHover.clear(); return; }
+    if (!event.deltaY) return;
     consume(event);
     if (drag) return;
+    if (!wheelHover.ready(target)) {
+      wheelTarget = null; wheelRemainder = 0;
+      scrollWheelParent(target, event);
+      return;
+    }
     const now = event.timeStamp;
     if (wheelTarget !== target || now - wheelAt > 180 || Math.sign(wheelRemainder) !== Math.sign(event.deltaY)) wheelRemainder = 0;
     wheelTarget = target;
@@ -239,11 +258,13 @@ export function bindNumberInputs({ getSnapStep, getAngleSnapStep, getProject,
       let index = target.selectedIndex;
       for (let count = 0; count < Math.abs(ticks); count++) index = nextSelectIndex(target.options, index, Math.sign(ticks));
       if (index === target.selectedIndex) return;
+      const reference = fieldReference(target, 'select');
       target.selectedIndex = index;
       const session = beginNumericEdit(getProject());
       try { emit(target, 'input'); emit(target, 'change'); }
       finally { endNumericEdit(session); }
-    } else once(target, -ticks, event);
+      wheelHover.replace(target, reference());
+    } else wheelHover.replace(target, once(target, -ticks, event));
   }, { capture: true, passive: false });
 
   decorate(doc);

@@ -1,0 +1,15 @@
+.molang-variables-list { flex: 1; min-height: 0; overflow: auto; padding: 6px 8px; }
+.molang-variable-row { margin-bottom: 8px; padding: 7px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel-2); }
+.molang-variable-heading { display: flex; align-items: center; gap: 5px; margin-bottom: 6px; }
+.molang-variable-heading > input { flex: 1; }
+.molang-variable-heading > button { flex: none; width: 24px; height: 26px; color: var(--muted); }
+.molang-variable-heading > button:hover { color: var(--text); }
+.molang-variable-row label { display: grid; grid-template-columns: 42px minmax(0, 1fr); align-items: center; gap: 5px; margin-top: 5px; font-size: .65rem; }
+.molang-variable-row :is(input, textarea) { width: 100%; min-width: 0; padding: 4px 5px; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 4px; font: .65rem/17px var(--ui-font); }
+.molang-variable-row input { height: 27px; }
+.molang-variable-row [data-variable-prop="field"] { font-family: Consolas, 'Cascadia Code', monospace; }
+.molang-variable-row textarea { min-height: 44px; resize: vertical; }
+.molang-variable-row :is(input, textarea):focus { outline: none; border-color: var(--accent); }
+.molang-variable-description > span { align-self: start; padding-top: 5px; }
+.molang-variable-error { display: block; margin-top: 5px; color: var(--warning, #e7a55d); font-size: .6rem; line-height: 1.4; }
+.molang-variable-error[hidden] { display: none; }

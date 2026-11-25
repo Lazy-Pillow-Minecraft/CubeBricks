@@ -1,14 +1,16 @@
 import { CubeBricksProject } from '../model.js';
+import { captureUvLayout, compareUvLayouts, isUvRemapOperation } from '../texture/uv-remap-record.js';
 import { formatRules, constrainNode } from '../common/core/format-constraints.js';
 import { operationDefinition, operationIndex, requireOperation } from '../common/core/operation-registry.js';
 import { normalizeTextureLayers, releaseTextureRasters } from '../common/core/texture-features.js';
 import { PROJECT_SESSION_KEYS } from './tabs-controller.js';
 import { ConfigKey, configRegistry } from '../common/config/app-config.js';
 import { performanceMonitor } from '../utils/performance-monitor.js';
-import { RecentModelHistory, historySnapshot } from './recent-model-history.js';
+import { RecentModelHistory, historySnapshot, historyModelChange } from './recent-model-history.js';
 import { pendingPaintCommit, consumePaintCommitError } from '../paint/commit-order.js';
 import { claimNumericSnapshot, isNumericEditActive } from '../common/core/numeric-edit-session.js';
 import { captureResizeUvState, restoreResizeUvState } from '../texture/resize-uv.js';
+import { reconcileAnimationState, applyAnimationStatePatch } from '../animation/restore-state.js';
 
 export function createProjectJournalController({ state, projectTabsController, textureCanvas,
   isBezierElement, textureUid, clearSubdivisionSession, renderAll, toast,
@@ -63,6 +65,7 @@ export function createProjectJournalController({ state, projectTabsController, t
     if (tab) tab.journalEditRevision = (tab.journalEditRevision || 0) + 1;
     if (tab?.journalPending) void flushProjectJournal(tab);
     if (tab) tab.journalPending = operationId;
+    if (tab) tab.journalUvBefore = isUvRemapOperation(operationId) ? captureUvLayout(state.project, state.textureAssets) : null;
     if (!window.cubeBricksDesktop?.checkoutProjectJournal) {
       state.history.push(compactProjectHistorySnapshot(state.project, state.referenceImageSources));
       if (state.history.length > 60) state.history.shift();
@@ -70,15 +73,18 @@ export function createProjectJournalController({ state, projectTabsController, t
     }
   }
 
-  function restoredProjectSession(session, data, restoreTextures = false, changedUids = null, modelChanged = true, changedTextureUids = null) {
+  function restoredProjectSession(session, data, restoreTextures = false, changedUids = null, modelChanged = true, changedTextureUids = null, animationOnly = false) {
     const previousSelectedUids = new Set(session.selectedUids);
     const previousSelectedUid = session.selectedUid;
     const previousSelectionAnchorUid = session.selectionAnchorUid;
     const restored = {
-      ...session, project: modelChanged ? new CubeBricksProject(data, {
+      ...session, project: modelChanged && !animationOnly ? new CubeBricksProject(data, {
         reuseElementsFrom: session.project, changedUids
       }) : session.project, selectedGenerated: null, dirty: true
     };
+    if (animationOnly) restored.project.animations = data.animationPatch
+      ? applyAnimationStatePatch(session.project.animations, data.animationPatch)
+      : reconcileAnimationState(data.animations || [], session.project.animations);
     // History retention is project configuration, never an undoable model field.
     restored.project.historyLimit = session.project.historyLimit ?? null;
     restored.selectedUids = new Set([...previousSelectedUids].filter(uidValue => restored.project.getNode(uidValue)));
@@ -124,11 +130,13 @@ export function createProjectJournalController({ state, projectTabsController, t
   }
 
   function restore(serialized) {
-    const restored = restoredProjectSession(captureProjectSession(), expandProjectHistorySnapshot(serialized, state.referenceImageSources));
+    const session = captureProjectSession(), data = expandProjectHistorySnapshot(serialized, state.referenceImageSources);
+    const { animationOnly } = historyModelChange(JSON.parse(session.project.serialize()), data);
+    const restored = restoredProjectSession(session, data, false, null, true, null, animationOnly);
     clearSubdivisionSession();
     for (const key of PROJECT_SESSION_KEYS) state[key] = restored[key];
     markDirty(true, { constrain: false });
-    renderAll();
+    renderAll(animationOnly ? 'animation-journal' : 'all');
   }
 
   function restoreTexturePaintHistory(sourceStack, targetStack) {
@@ -221,8 +229,9 @@ export function createProjectJournalController({ state, projectTabsController, t
     // the target head, so their later commits must follow it rather than cancel it.
     const candidate = direction && !tab.journalWriteBlocked && !tab.journalUnpreviewedNavigation
       ? tab.recentModelHistory?.navigate(direction, { textureOnlyData: true }) : null;
-    let preview = null;
+    let preview = null, localAllowed = true, localSettled = false;
     const showPreview = value => {
+      if (!localAllowed) return;
       if (value && (tab.journalEditRevision || 0) !== requestedRevision) {
         tab.recentModelHistory?.reset(null, null);
         value = null;
@@ -235,7 +244,7 @@ export function createProjectJournalController({ state, projectTabsController, t
       tab.journalPreviewCount = (tab.journalPreviewCount || 0) + 1;
       if (tab.id === projectTabsController.activeId) syncActiveProjectTab();
       applyJournalModel(tab, preview.data, preview.textureChanged === true, preview.changedUids,
-        preview.modelChanged !== false, preview.geometryChanged !== false, preview.changedTextureUids);
+        preview.modelChanged !== false, preview.geometryChanged !== false, preview.changedTextureUids, preview.animationOnly === true);
       if (performanceMonitor.enabled) performanceMonitor.record('journal.localNavigation', performance.now() - requestedAt);
     };
     // Pixel proofs run in a worker. They can finish while the durable queue is
@@ -249,7 +258,9 @@ export function createProjectJournalController({ state, projectTabsController, t
       }
     } catch (error) { localReady = Promise.reject(error); }
     // Register a handler immediately, even when an earlier disk write is slow.
-    const localResult = localReady.then(() => null, error => {
+    const localResult = localReady.then(() => { localSettled = true; return null; }, error => {
+      localSettled = true;
+      if (!localAllowed) return null;
       tab.journalWriteBlocked = true;
       return error;
     });
@@ -261,7 +272,20 @@ export function createProjectJournalController({ state, projectTabsController, t
       const waitStart = profile ? performance.now() : 0;
       await tab.journalReady;
       if (tab.journalFailedWrites?.length) await recoverFailedJournalWrite(tab);
-      const localError = await localResult;
+      // Pixel proofs are only a visual fast path. A stuck decoder must not
+      // prevent an otherwise ready durable checkout (and every later write).
+      let localError;
+      if (localSettled) localError = await localResult;
+      else {
+        let timer;
+        try { localError = await Promise.race([localResult, new Promise(resolve => { timer = setTimeout(() => resolve(null), 50); })]); }
+        finally { clearTimeout(timer); }
+        if (!localSettled) {
+          localAllowed = false;
+          tab.recentModelHistory?.reset(null, null);
+          tab.journalUnpreviewedNavigation = navigationSerial;
+        }
+      }
       if (localError) throw localError;
       if (preview && tab.journalWriteBlocked) throw new Error('工作記錄寫入失敗，已停止後續切換');
       if (!preview && (tab.journalEditRevision || 0) !== requestedRevision) return;
@@ -323,7 +347,9 @@ export function createProjectJournalController({ state, projectTabsController, t
       const resultData = JSON.parse(result.content);
       const hydrateStart = profile ? performance.now() : 0;
       if (profile) performanceMonitor.record('journal.parse', hydrateStart - parseStart);
-      applyJournalModel(tab, resultData, result.textureChanged !== false, result.changedUids);
+      const animationOnly = result.textureChanged === false && result.changedUids?.length === 0
+        && historyModelChange(beforeData || JSON.parse(tab.session.project.serialize()), resultData).animationOnly;
+      applyJournalModel(tab, resultData, result.textureChanged !== false, result.changedUids, true, !animationOnly, null, animationOnly);
       if (profile) performanceMonitor.record('journal.apply', performance.now() - hydrateStart);
       diskCheckoutApplied = false;
       // Seed a verified neighboring edge after cold navigation. An arbitrary
@@ -352,10 +378,10 @@ export function createProjectJournalController({ state, projectTabsController, t
     return true;
   }
 
-  function applyJournalModel(tab, data, textureChanged, changedUids, modelChanged = true, geometryChanged = true, changedTextureUids = null) {
+  function applyJournalModel(tab, data, textureChanged, changedUids, modelChanged = true, geometryChanged = true, changedTextureUids = null, animationOnly = false) {
     const previousProject = tab.session.project;
     const oldAssets = tab.session.textureAssets;
-    tab.session = restoredProjectSession(tab.session, data, textureChanged, changedUids, modelChanged, changedTextureUids);
+    tab.session = restoredProjectSession(tab.session, data, textureChanged, changedUids, modelChanged, changedTextureUids, animationOnly);
     if (textureChanged) for (const asset of oldAssets) releaseTextureRasters(asset, tab.session.textureAssets);
     if (tab.id !== projectTabsController.activeId) {
       renderProjectTabs();
@@ -368,7 +394,7 @@ export function createProjectJournalController({ state, projectTabsController, t
       markDirty(true, { constrain: false });
       if (textureChanged) restoreProjectTextureView(geometryChanged || !changedTextureUids
         ? { preserveAtlas: true } : { preserveAtlas: true, changedTextureUids });
-      renderAll(geometryChanged ? 'journal' : 'texture-journal', changedUids, previousProject);
+      renderAll(geometryChanged ? 'journal' : animationOnly ? 'animation-journal' : 'texture-journal', changedUids, previousProject);
     } finally { suppressJournalRecording = false; }
   }
 
@@ -504,7 +530,7 @@ export function createProjectJournalController({ state, projectTabsController, t
       journalTimers.delete(tab.id);
       performanceMonitor.mark('journal.autosaveWake');
       const editingDrag = state.dragging && !['pan', 'orbit', 'selection-box'].includes(state.dragging.type);
-      if (pendingPaintCommit(tab.session.project) || isNumericEditActive(tab.session.project)) {
+      if (tab.journalUvHold || pendingPaintCommit(tab.session.project) || isNumericEditActive(tab.session.project)) {
         scheduleProjectJournal(tab);
         return;
       }
@@ -527,11 +553,13 @@ export function createProjectJournalController({ state, projectTabsController, t
       void flushProjectJournal(tab);
     tab.journalPending = id;
     tab.journalPendingGroup = group;
+    if (isUvRemapOperation(id) && !tab.journalUvBefore) tab.journalUvBefore = captureUvLayout(state.project, state.textureAssets);
     scheduleProjectJournal(tab);
   }
 
   async function flushProjectJournal(tab = projectTabById(projectTabsController.activeId)) {
     if (!tab || !window.cubeBricksDesktop?.commitProjectJournal) return null;
+    if (tab.journalUvHold) { scheduleProjectJournal(tab); return null; }
     if (!tab.journalPending && !tab.journalFailedWrites?.length) return null;
     clearTimeout(journalTimers.get(tab.id));
     journalTimers.delete(tab.id);
@@ -558,6 +586,9 @@ export function createProjectJournalController({ state, projectTabsController, t
     const projectContent = modelSnapshot.text;
     const textureGroups = structuredClone(session.textureGroups);
     const assets = structuredClone(session.textureAssets);
+    const uvRemap = tab.journalUvBefore ? compareUvLayouts(tab.journalUvBefore,
+      captureUvLayout(session.project, session.textureAssets), { operationId }) : null;
+    tab.journalUvBefore = null;
     if (tab.recentModelHistory) {
       tab.recentModelHistory.countLimit = Math.max(0, Math.min(9, retention + 1));
       tab.recentModelHistory.trim();
@@ -586,7 +617,7 @@ export function createProjectJournalController({ state, projectTabsController, t
           journalId: tab.journalId, content, operationId,
           operationLabel: operationDefinition(operationId).label,
           operationIndex: operationIndex(),
-          historyLimit: retention, requestId
+          historyLimit: retention, requestId, ...(uvRemap ? { uvRemap } : {})
         };
       }
       let result;
@@ -634,11 +665,32 @@ export function createProjectJournalController({ state, projectTabsController, t
       return null;
     }
   }
+  function holdUvRepack() {
+    const tab = projectTabById(projectTabsController.activeId);
+    if (!tab) return () => {};
+    // Capture the preceding edit before yielding. Disk I/O stays in the normal
+    // journal queue; a slow template build cannot commit a half-written atlas.
+    if (tab.journalPending) void flushProjectJournal(tab);
+    tab.journalUvHold = (tab.journalUvHold || 0) + 1;
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      tab.journalUvHold--;
+      if (!tab.journalUvHold && tab.journalPending) void flushProjectJournal(tab);
+    };
+  }
+  async function revealUvRemap(sequence) {
+    const tab = projectTabById(projectTabsController.activeId);
+    if (!tab || !window.cubeBricksDesktop?.revealUvRemap) return;
+    await window.cubeBricksDesktop.revealUvRemap({ journalId: tab.journalId, sequence });
+  }
   return {
     get suppressRecording() { return suppressJournalRecording; },
     set suppressRecording(value) { suppressJournalRecording = Boolean(value); },
     compactProjectHistorySnapshot, snapshot, restore, undo, redo, markDirty,
     startProjectJournal, scheduleProjectJournal, noteJournalOperation, flushProjectJournal,
-    getProjectHistoryGraph, checkoutProjectHistory, pruneProjectHistoryBranch, setProjectHistoryMark
+    getProjectHistoryGraph, checkoutProjectHistory, pruneProjectHistoryBranch, setProjectHistoryMark,
+    holdUvRepack, revealUvRemap
   };
 }
