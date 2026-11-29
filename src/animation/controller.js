@@ -1,53 +1,94 @@
-import { ANIMATION_CHANNELS, animationLocalDelta, animationLocalDirection, constrainAnimationEnd, ensureAnimationStart, keyedChannel, moveAnimationKey, setAnimationKey, setGroupAnimationPose } from './model.js';
+import { ANIMATION_CHANNELS, animationLocalDirection, constrainAnimationEnd, keyedChannel, moveAnimationKey, setAnimationKey, setGroupAnimationPose } from './model.js';
 import { createAnimationView } from './view.js';
 import { createAnimationInteraction } from './interaction.js';
-import { animationGroupPoint, animationGroupRotation, animationPoseRotation } from './model.js';
-import { applyGroupTransforms } from '../common/core/geometry-utils.js';
+import { animationGroupRotation, animationPoseRotation } from './model.js';
 import { normalize3 } from '../utils/math/vector3.js';
-import { quaternionFromEuler, quaternionMultiply, eulerFromQuaternion, rotateVector } from '../utils/math/rotation.js';
-import { rotationMatrix, matrixMultiply, matrixEuler } from '../model/transform-math.js';
 import { bindAnimationTimeline } from './timeline-interaction.js';
-import { selectedAnimationKeys } from './selection.js';
+import { animationKeyChannels, matchesAnimationKey, selectedAnimationKeys } from './selection.js';
+import { combineTimelineSelection } from './timeline-selection.js';
 import { setAnimationFps } from './playback.js';
-import { nearestAnimationEuler, rotateAnimationEuler } from './rotation.js';
+import { rotateAnimationEuler } from './rotation.js';
 import { createAnimationAssets } from './assets-controller.js';
 import { createAnimationPoseSampler } from './pose-sampler.js';
 import { performanceMonitor } from '../utils/performance-monitor.js';
+import { AnimationParticlePreview } from '../particles/animation-preview.js';
 import { animationPropertyValue } from './property-editor.js';
 import { animationExpressionChanged, createAnimationDiagnostics } from './diagnostics.js';
 import { createMolangVariablesPanel } from './variables-panel.js';
 import { molangVariableEnvironment } from '../common/molang/variables.js';
+import { collectAnimationVariables } from './variable-discovery.js';
+import { channelTransitions, selectedTransition, setTransition } from './transitions.js';
+import { easingArgument } from './easing.js';
+import { easingFamily } from './easing-icons.js';
+import { canPreviewExportedMolang, createMolangPreviewCache } from './molang-preview.js';
+import { createAnimationListCommands } from './list-commands.js';
+import { projectKeyTimeScale } from './key-time-scale.js';
+import { projectKeyTimeMove } from './key-time-move.js';
+import { createAnimationTransport } from './transport.js';
+import { selectedAnimationTransitions } from './transition-selection.js';
+import { insertAnimationKey } from './insert-key.js';
+import { restChannel } from './channels.js';
+import { createFunctionCurve } from './function-curve.js';
+import { defaultAnimationName } from './naming.js';
 
 export function createAnimationController({ state, $, sceneCanvas, sceneRenderer, snapshot, markDirty,
-  renderScene, scheduleSceneRender, selectItem, clearSelectionTransformContext, escapeHtml, toast, snapValue, getAngleSnapStep, setMode, refreshTools = () => {} }) {
-  let revision = 0, structureRevision = 0, poseRevision = 0, lastProject = null, lastSignature = '', lastTime = 0;
+  renderScene, scheduleSceneRender, selectItem, clearSelectionTransformContext, escapeHtml, toast, snapValue, getAngleSnapStep, setMode, showContextMenu, persistMolangPreview = () => {}, refreshTools = () => {} }) {
+  let revision = 0, structureRevision = 0, poseRevision = 0, lastProject = null, lastSignature = '';
   let previewDelta = 0, previewLifeTime = 0, previewSerial = 0, previewClip = null;
+  let sampledPreviewClip = null;
   let lastAnimations = null;
   let pendingSeek = false;
   let propertyEdit = null;
+  let customCurveEdit = null;
   const poseSampler = createAnimationPoseSampler();
+  const transport = createAnimationTransport(state);
+  const molangPreview = createMolangPreviewCache();
   const diagnostics = createAnimationDiagnostics();
   const activeClip = () => state.project.animations.find(clip => clip.uid === state.activeAnimationUid) || null;
-  const samplePose = (uid, frame = state.timelineFrame) => poseSampler.sample(state.project, activeClip(), uid, frame, revision,
+  function samplingClip(clip = activeClip()) {
+    if (!clip || !state.project.formatData.animationMolangPreview || !canPreviewExportedMolang(state.project)) return clip;
+    const preview = molangPreview.get(clip, revision, state.project.molangVariables);
+    if (!preview.error) return preview.clip;
+    state.project.formatData.animationMolangPreview = false;
+    persistMolangPreview(false, true);
+    toast(String(preview.error.message).startsWith('ui.') ? preview.error.message : 'ui.animation-molang-preview-failed');
+    return clip;
+  }
+  const particlePreview = new AnimationParticlePreview({ onReady: scheduleSceneRender });
+  sceneRenderer.particlePreview = particlePreview;
+  const samplePose = (uid, frame = state.timelineFrame) => poseSampler.sample(state.project, samplingClip(), uid, frame, revision,
     { deltaTime: previewDelta, lifeTime: previewLifeTime, serial: previewSerial, playing: state.timelinePlaying });
   const sampledKeyValue = (uid, channel, frame) => poseSampler.keyValue(uid, channel, samplePose(uid, frame)[channel]);
-  const selectWrittenKeys = (uids, frame) => {
-    state.selectedAnimationKeys = [...new Set(uids)].map(uid => ({ clipUid: activeClip().uid, uid, frame }));
+  const selectWrittenKeys = (entries, frame) => {
+    state.selectedAnimationTransition = null; state.selectedAnimationTransitions = [];
+    state.selectedAnimationKeys = [...new Map(entries.map(({ uid, channel }) => [`${uid}:${channel}`,
+      { clipUid: activeClip().uid, uid, frame, channel }])).values()];
   };
   const groups = () => [...state.selectedUids].map(uid => state.project.getNode(uid)).filter(group => group?.type === 'group'
     && !state.project.getGroupChain(group.uid).some(parent => state.selectedUids.has(parent.uid)));
-  const view = createAnimationView({ state, $, activeClip, escapeHtml,
+  const view = createAnimationView({ state, $, activeClip, escapeHtml, showContextMenu,
+    onCustomCurveChange: writeCustomCurve, onCustomCurveEnd: () => { customCurveEdit = null; },
+    molangPreviewClip: () => samplingClip(),
     evaluateValue: (uid, channel, axis) => sampledKeyValue(uid, channel, state.timelineFrame)[axis],
     externalNames: () => molangVariableEnvironment(state.project.molangVariables).names,
     expressionDiagnostics: clip => {
       diagnostics.setEnvironment(state.project.molangVariables);
-      return diagnostics.get(clip, clip === activeClip() ? poseSampler.diagnostics() : undefined);
+      const base = diagnostics.get(clip, clip === activeClip() ? poseSampler.diagnostics() : undefined);
+      return clip === activeClip() ? diagnostics.withParticles(base, particlePreview.diagnostics()) : base;
     } });
-  const variablesPanel = createMolangVariablesPanel({ state, $, escapeHtml, snapshot,
+  const variablesPanel = createMolangVariablesPanel({ state, $, escapeHtml, snapshot, toast,
+    currentValue: field => {
+      const value = state.mode === 'animate' && activeClip() ? poseSampler.runtime?.environment[field] : undefined;
+      return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+    },
     onChanged: () => changed(true, false, true, false) });
-  const assets = createAnimationAssets({ state, $, activeClip, toast, onImported(clips) {
-    stopTimeline(); snapshot('core.animation.import');
+  const assets = createAnimationAssets({ state, $, activeClip, toast, onResourcesImported(resources) {
+    snapshot('core.animation.import'); state.project.formatData.particleResources = resources; changed(true, false);
+  }, onImported(clips, resources) {
+    snapshot('core.animation.import');
+    if (resources) state.project.formatData.particleResources = resources;
     state.project.animations.push(...clips); state.activeAnimationUid = clips[0].uid;
+    state.project.molangVariables = collectAnimationVariables(clips, state.project.molangVariables);
     state.selectedAnimationKeys = []; state.timelineFrame = 0;
     if (state.mode !== 'animate') setMode?.('animate');
     const uid = Object.keys(clips[0].tracks)[0];
@@ -63,10 +104,26 @@ export function createAnimationController({ state, $, sceneCanvas, sceneRenderer
     if (persist) { markDirty(); refreshTools(); }
     renderScene();
   }
+  function writeCustomCurve(curve, input, neighbors = []) {
+    const clip = activeClip(), selected = selectedTransition(state, clip);
+    if (!selected) return;
+    const track = clip.tracks[selected.uid], segment = channelTransitions(track, selected.channel).find(item => item.from === selected.from && item.to === selected.to);
+    if (!segment || segment.type !== 'custom') return;
+    const related = neighbors.filter(item => item.from !== selected.from || item.to !== selected.to).filter(item =>
+      channelTransitions(track, selected.channel).some(segment => segment.type === 'custom' && segment.from === item.from && segment.to === item.to));
+    if (JSON.stringify(segment.curve) === JSON.stringify(curve) && related.every(item => JSON.stringify(item.curve)
+      === JSON.stringify(channelTransitions(track, selected.channel).find(segment => segment.from === item.from && segment.to === item.to).curve))) return;
+    const key = JSON.stringify(selected);
+    if (input.type === 'checkbox' || !customCurveEdit || customCurveEdit.input !== input || customCurveEdit.project !== state.project || customCurveEdit.clip !== clip || customCurveEdit.key !== key) {
+      snapshot('core.animation.information'); customCurveEdit = { input, project: state.project, clip, key };
+    }
+    setTransition(track, selected.channel, selected.from, selected.to, { curve });
+    for (const item of related) setTransition(track, selected.channel, item.from, item.to, { curve: item.curve });
+    changed(true, false);
+  }
   function commit(entries, frame = state.timelineFrame, edit = null) {
     const clip = activeClip();
     if (!clip || !entries.length) return false;
-    stopTimeline();
     const newKey = entries.some(({ uid, channel }) => !clip.tracks[uid]?.[channel]?.some(key => key.frame === frame));
     const expressionsChanged = entries.some(({ uid, channel, value }) =>
       animationExpressionChanged(keyedChannel(clip, uid, channel, frame), value));
@@ -75,7 +132,7 @@ export function createAnimationController({ state, $, sceneCanvas, sceneRenderer
       if (edit) edit.recording = true;
     }
     for (const { uid, channel, value } of entries) if (state.project.getNode(uid)?.type === 'group') setAnimationKey(clip, uid, channel, frame, value);
-    selectWrittenKeys(entries.map(entry => entry.uid), frame);
+    selectWrittenKeys(entries, frame);
     changed(true, newKey, true, expressionsChanged); return true;
   }
   function writeLive(drag, entries) {
@@ -97,14 +154,14 @@ export function createAnimationController({ state, $, sceneCanvas, sceneRenderer
       setAnimationKey(drag.clip, uid, channel, drag.frame, poseSampler.keyValue(uid, channel, value));
       drag.keyedUids.add(uid);
     }
-    selectWrittenKeys([...drag.keyedUids], drag.frame);
+    selectWrittenKeys([...drag.keyedUids].map(uid => ({ uid, channel })), drag.frame);
     if (firstWrite) markDirty();
     changed(false, newKey, true, expressionsChanged);
     return true;
   }
   const interaction = createAnimationInteraction({ state, $, sceneCanvas, sceneRenderer, activeClip, samplePose, groups, writeLive, changed, toast, snapValue, getAngleSnapStep });
   function stopTimeline() {
-    state.timelinePlaying = false;
+    transport.pause();
     if (state.mode === 'animate') view.refresh(revision, structureRevision);
   }
   function playTimeline() {
@@ -113,17 +170,16 @@ export function createAnimationController({ state, $, sceneCanvas, sceneRenderer
     if (state.timelineFrame >= activeClip().length) {
       state.timelineFrame = 0; poseSampler.reset(); previewLifeTime = 0; previewDelta = 0;
     }
-    state.timelinePlaying = true; lastTime = performance.now();
+    state.timelinePlaying = true; transport.seek();
     scheduleSceneRender(); view.refresh(revision, structureRevision);
   }
   function setFrame(frame, { snap = true, defer = false } = {}) {
+    transport.seek();
     if (defer) {
-      state.timelinePlaying = false;
       state.timelineFrame = Math.max(0, snap ? Math.round(frame) : frame);
       pendingSeek = true; clearSelectionTransformContext(); scheduleSceneRender();
       return;
     }
-    stopTimeline();
     pendingSeek = false;
     state.timelineFrame = Math.max(0, snap ? Math.round(frame) : frame);
     poseSampler.reset(); previewDelta = 0; previewLifeTime = state.timelineFrame / (activeClip()?.fps || 24); previewSerial++;
@@ -132,47 +188,88 @@ export function createAnimationController({ state, $, sceneCanvas, sceneRenderer
   function setEndFrame(frame) {
     const clip = activeClip(), end = constrainAnimationEnd(clip, frame);
     if (!clip || !Number.isFinite(end) || clip.length === end) return;
-    stopTimeline(); snapshot('core.animation.end_frame');
+    snapshot('core.animation.end_frame');
     clip.length = end; changed(true, true);
   }
-  function moveKey(uid, from, to, clampToEnd) {
+  function moveKey(uid, from, to, clampToEnd, channel = null) {
     const clip = activeClip();
     if (!clip) return;
     const target = Math.max(0, Math.min(Math.round(to), clampToEnd ? clip.length : Infinity));
-    if (!Number.isFinite(target) || target === from || !ANIMATION_CHANNELS.some(channel => clip.tracks[uid]?.[channel]?.some(key => key.frame === from))) return;
+    if (!Number.isFinite(target) || target === from || !animationKeyChannels({ channel }).some(channel => clip.tracks[uid]?.[channel]?.some(key => key.frame === from))) return;
     snapshot('core.animation.key_move');
-    moveAnimationKey(clip, uid, from, target, clampToEnd);
-    state.selectedAnimationKeys = (state.selectedAnimationKeys || []).map(key => key.clipUid === clip.uid && key.uid === uid && key.frame === from ? { ...key, frame: target } : key);
+    moveAnimationKey(clip, uid, from, target, clampToEnd, channel);
+    state.selectedAnimationKeys = (state.selectedAnimationKeys || []).map(key => key.clipUid === clip.uid
+      && matchesAnimationKey(key, uid, from, channel) ? { ...key, frame: target } : key);
     changed(true, true);
   }
-  function selectKey(uid, frame, { toggle = false, add = false } = {}) {
-    const keys = selectedAnimationKeys(state, activeClip());
-    const selected = keys.some(key => key.uid === uid && key.frame === frame);
-    if (toggle && selected) state.selectedAnimationKeys = keys.filter(key => key.uid !== uid || key.frame !== frame);
-    else {
-      const next = toggle || add ? keys : [];
-      if (!next.some(key => key.uid === uid && key.frame === frame)) next.push({ clipUid: activeClip().uid, uid, frame });
-      state.selectedAnimationKeys = next;
-    }
-    selectItem(uid); view.refresh(revision, structureRevision);
+  function selectKeys(keys) {
+    state.selectedAnimationTransition = null; state.selectedAnimationTransitions = [];
+    state.selectedAnimationKeys = keys;
+    const uid = keys[0]?.uid;
+    if (uid && (state.selectedUid !== uid || state.selectedUids.size !== 1 || !state.selectedUids.has(uid)))
+      selectItem(uid, { revealInOutliner: true, preserveAnimationKeys: true });
+    view.refresh(revision, structureRevision);
+  }
+  function scaleKeys(plan, target, clampToEnd) {
+    const clip = activeClip();
+    if (clip !== plan.clip) return;
+    const projected = projectKeyTimeScale(plan, target, clampToEnd);
+    if (!projected.changed) return;
+    snapshot('core.animation.key_scale');
+    Object.assign(clip.tracks, projected.tracks);
+    clip.length = projected.length;
+    state.selectedAnimationKeys = projected.selection;
+    state.selectedAnimationTransition = null; state.selectedAnimationTransitions = [];
+    changed(true, true);
+  }
+  function moveKeys(plan, target, clampToEnd) {
+    const clip = activeClip();
+    if (clip !== plan.clip) return;
+    const projected = projectKeyTimeMove(plan, target, clampToEnd);
+    if (!projected.changed) return;
+    snapshot('core.animation.key_move');
+    Object.assign(clip.tracks, projected.tracks);
+    clip.length = projected.length;
+    state.selectedAnimationKeys = projected.selection;
+    state.selectedAnimationTransition = null; state.selectedAnimationTransitions = [];
+    changed(true, true);
+  }
+  function selectKey(uid, frame, { toggle = false, add = false, channel = null, range = null } = {}) {
+    const previous = selectedAnimationKeys(state, activeClip());
+    selectKeys(combineTimelineSelection(previous, range || [{ clipUid: activeClip().uid, uid, frame, ...(channel ? { channel } : {}) }],
+      activeClip(), toggle ? 'toggle' : add ? 'add' : 'replace'));
   }
   function clearKeys() {
     state.selectedAnimationKeys = [];
+    state.selectedAnimationTransition = null; state.selectedAnimationTransitions = [];
+    view.refresh(revision, structureRevision);
+  }
+  function selectTransition(uid, channel, from, to) {
+    selectTransitions([{ clipUid: activeClip().uid, uid, channel, from, to }]);
+  }
+  function selectTransitions(items) {
+    state.selectedAnimationKeys = [];
+    const uid = items[0]?.uid;
+    if (uid && (state.selectedUid !== uid || state.selectedUids.size !== 1 || !state.selectedUids.has(uid)))
+      selectItem(uid, { revealInOutliner: true, preserveAnimationKeys: true });
+    state.selectedAnimationTransition = items[0] || null;
+    state.selectedAnimationTransitions = items;
+    state.selectedAnimationTransitions = selectedAnimationTransitions(state, activeClip());
+    state.selectedAnimationTransition = state.selectedAnimationTransitions[0] || null;
     view.refresh(revision, structureRevision);
   }
   function prepareScene() {
     poseSampler.setProjectEnvironment(state.project);
-    variablesPanel.refresh();
     if (lastProject !== state.project) {
       if (lastProject) lastProject.groups.forEach(group => setGroupAnimationPose(group, null));
-      stopTimeline(); lastProject = state.project; lastSignature = ''; revision++;
+      lastProject = state.project; lastSignature = ''; revision++;
       poseSampler.reset(); previewDelta = 0; previewLifeTime = 0; previewSerial++;
       if (!activeClip()) state.activeAnimationUid = state.project.animations[0]?.uid || null;
       state.selectedAnimationKeys = selectedAnimationKeys(state, activeClip());
     }
     if (lastAnimations !== state.project.animations) {
       lastAnimations = state.project.animations;
-      stopTimeline(); revision++; structureRevision++; lastSignature = '';
+      revision++; structureRevision++; lastSignature = '';
       poseSampler.reset();
       if (!activeClip()) state.activeAnimationUid = state.project.animations[0]?.uid || null;
       state.selectedAnimationKeys = selectedAnimationKeys(state, activeClip());
@@ -186,87 +283,37 @@ export function createAnimationController({ state, $, sceneCanvas, sceneRenderer
       previewClip = clip; poseSampler.reset(); previewDelta = 0;
       previewLifeTime = state.timelineFrame / (clip?.fps || 24); previewSerial++;
     }
+    const sampledClip = samplingClip(clip);
+    if (sampledPreviewClip !== sampledClip) {
+      sampledPreviewClip = sampledClip; poseSampler.reset(); previewSerial++;
+    }
     // Playback, camera input and overlays share the scene's one frame queue.
     // Advance once here, immediately before sampling the pose being displayed.
-    let finishedPlayback = false;
-    if (state.timelinePlaying && clip) {
-      const now = performance.now();
-      previewDelta = Math.max(0, (now - lastTime) / 1000); previewLifeTime += previewDelta; previewSerial++;
-      const next = poseSampler.advance(clip, state.timelineFrame, previewDelta, previewLifeTime);
-      state.timelineFrame = next.frame; finishedPlayback = !next.playing; lastTime = now;
-    }
+    const playback = transport.update(clip, delta => {
+      previewDelta = delta; previewLifeTime += delta; previewSerial++;
+      return poseSampler.advance(clip, state.timelineFrame, delta, previewLifeTime);
+    });
+    if (!playback.advanced) previewDelta = 0;
     const signature = `${state.mode}:${clip?.uid}:${state.timelineFrame}:${revision}:${poseRevision}:${previewSerial}`;
     if (lastSignature !== signature) {
       lastSignature = signature;
       // Live drags already update the keys. Preview through the same sampler as
       // playback so fractional cursor times cannot change pose on pointer-up.
       const started = performanceMonitor.enabled ? performance.now() : 0;
-      const poses = clip ? poseSampler.sampleAll(state.project, clip, state.timelineFrame, revision,
-        { deltaTime: previewDelta, lifeTime: previewLifeTime, serial: previewSerial, playing: state.timelinePlaying }) : null;
+      const poses = clip ? poseSampler.sampleAll(state.project, sampledClip, state.timelineFrame, revision,
+        { deltaTime: previewDelta, lifeTime: previewLifeTime, serial: previewSerial, playing: state.timelinePlaying || playback.advanced }) : null;
       for (const group of state.project.groups) setGroupAnimationPose(group, poses?.get(group.uid) || null);
       if (performanceMonitor.enabled) performanceMonitor.record('animation.sample', performance.now() - started);
       clearSelectionTransformContext();
     }
-    if (finishedPlayback) state.timelinePlaying = false;
+    particlePreview.update({ project: state.project, clip: sampledClip, frame: state.timelineFrame,
+      revision, playing: playback.running, delta: previewDelta });
+    if (particlePreview.pending) scheduleSceneRender();
+    variablesPanel.refresh();
     const started = performanceMonitor.enabled ? performance.now() : 0;
     view.refresh(revision, structureRevision);
     if (performanceMonitor.enabled) performanceMonitor.record('animation.ui', performance.now() - started);
-    if (state.timelinePlaying && clip) scheduleSceneRender();
-  }
-  function applyAction(action, options) {
-    if (!activeClip()) { toast('ui.animation-empty'); return false; }
-    const axis = 'xyz'.indexOf(options.axis), entries = [], targets = groups();
-    if (!targets.length) return false;
-    const pivotOf = group => applyGroupTransforms(animationGroupPoint(group.pivot, group), state.project.getGroupChain(group.uid));
-    const center = targets.reduce((sum, group) => sum.map((value, i) => value + pivotOf(group)[i] / targets.length), [0, 0, 0]);
-    const operationCenter = options.base === 'origin' ? [0, 0, 0] : center;
-    const inverseQuaternion = q => [-q[0], -q[1], -q[2], q[3]];
-    const parentRotation = group => state.project.getGroupChain(group.uid).reduce((q, parent) => quaternionMultiply(q,
-      quaternionFromEuler(animationGroupRotation(parent))), [0, 0, 0, 1]);
-    for (const group of targets) {
-      const pose = structuredClone(samplePose(group.uid));
-      const baseRotation = parentRotation(group);
-      const worldRotation = quaternionMultiply(baseRotation, quaternionFromEuler(animationGroupRotation(group, pose)));
-      const setWorldRotation = desired => { pose.rotation = animationPoseRotation(group,
-        nearestAnimationEuler(quaternionMultiply(inverseQuaternion(baseRotation), desired), animationGroupRotation(group, pose))); };
-      let channel, transformedPivot = null;
-      if (action === 'flip' && axis >= 0) {
-        channel = 'scale'; pose.scale[0] *= -1;
-        const worldMirror = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]; worldMirror[axis][axis] = -1;
-        const localMirror = [[-1, 0, 0], [0, 1, 0], [0, 0, 1]];
-        const mirroredRotation = matrixMultiply(matrixMultiply(worldMirror, rotationMatrix(eulerFromQuaternion(worldRotation))), localMirror);
-        setWorldRotation(quaternionFromEuler(matrixEuler(mirroredRotation)));
-        entries.push({ uid: group.uid, channel: 'rotation', value: pose.rotation });
-        transformedPivot = pivotOf(group).map((value, i) => i === axis ? 2 * operationCenter[i] - value : value);
-      } else if (action === 'rotate' && axis >= 0) {
-        channel = 'rotation';
-        const rotation = [0, 0, 0]; rotation[axis] = Number(options.angle) < 0 ? -90 : 90;
-        setWorldRotation(quaternionMultiply(quaternionFromEuler(rotation), worldRotation));
-        transformedPivot = rotateVector(pivotOf(group).map((value, i) => value - operationCenter[i]), rotation)
-          .map((value, i) => value + operationCenter[i]);
-      }
-      else if (action === 'center') {
-        channel = 'position';
-        const source = state.toolboxCenterBase === 'pivot' ? center : sceneRenderer.getSelectionBounds(state.project, state.selectedUids)?.center || center;
-        const delta = source.map((value, i) => options.axis === 'all' || i === axis ? -value : 0);
-        const local = animationLocalDelta(state.project, group, delta);
-        pose.position = pose.position.map((value, i) => value + local[i]);
-      } else if (action === 'compensate') {
-        channel = 'rotation';
-        const desired = eulerFromQuaternion(worldRotation);
-        for (let i = 0; i < 3; i++) if (options.axis === 'all' || options.axis.includes('xyz'[i])) desired[i] = 0;
-        setWorldRotation(quaternionFromEuler(desired));
-      } else continue;
-      if (transformedPivot) {
-        const delta = transformedPivot.map((value, i) => value - pivotOf(group)[i]);
-        if (delta.some(value => Math.abs(value) > 1e-8)) {
-          const local = animationLocalDelta(state.project, group, delta);
-          entries.push({ uid: group.uid, channel: 'position', value: pose.position.map((value, i) => value + local[i]) });
-        }
-      }
-      entries.push({ uid: group.uid, channel, value: pose[channel] });
-    }
-    return commit(entries.map(entry => ({ ...entry, value: poseSampler.keyValue(entry.uid, entry.channel, entry.value) })));
+    if (playback.running) scheduleSceneRender();
   }
   function openPreciseRotation(event, handle) {
     if (!activeClip()) { toast('ui.animation-empty'); return; }
@@ -301,22 +348,43 @@ export function createAnimationController({ state, $, sceneCanvas, sceneRenderer
     });
   }
   function bind() {
+    $('#animationTimeline').addEventListener('click', event => {
+      const button = event.target.closest('[data-animation-add-key]'), clip = activeClip();
+      if (!button || !clip) return;
+      event.preventDefault(); event.stopPropagation();
+      const uid = button.closest('[data-animation-bone]')?.dataset.animationBone, channel = button.dataset.animationAddKey;
+      if (state.project.getNode(uid)?.type !== 'group') return;
+      const frame = state.timelineFrame, existing = clip.tracks[uid]?.[channel]?.find(key => Math.abs(key.frame - frame) < 1e-8);
+      if (existing) { selectKey(uid, existing.frame, { channel }); return; }
+      const value = event.shiftKey ? restChannel(channel) : sampledKeyValue(uid, channel, frame);
+      snapshot('core.animation.key');
+      insertAnimationKey(clip, uid, channel, frame, value);
+      selectKeys([{ clipUid: clip.uid, uid, channel, frame }]); changed(true, true);
+    });
+    $('#animationFrameProperties').addEventListener('click', event => {
+      if (!event.target.closest('[data-animation-molang-preview]') || !canPreviewExportedMolang(state.project)
+        || !selectedTransition(state, activeClip())) return;
+      const previous = Boolean(state.project.formatData.animationMolangPreview);
+      if (!previous) {
+        const preview = molangPreview.get(activeClip(), revision);
+        if (preview.error) {
+          toast(String(preview.error.message).startsWith('ui.') ? preview.error.message : 'ui.animation-molang-preview-failed');
+          return;
+        }
+      }
+      state.project.formatData.animationMolangPreview = !previous;
+      persistMolangPreview(!previous, previous);
+      changed(false, false, false, false);
+      $('#animationFrameProperties [data-animation-molang-preview]')?.focus({ preventScroll: true });
+    });
     $('#animationCreate').addEventListener('click', () => {
-      snapshot('core.animation.create'); stopTimeline();
-      let index = 1;
-      while (state.project.animations.some(clip => clip.name === `animation_${index}`)) index++;
-      const clip = { uid: crypto.randomUUID(), name: `animation_${index}`, fps: 24, length: 24, loop: 'loop', tracks: {} };
+      snapshot('core.animation.create');
+      const clip = { uid: crypto.randomUUID(), name: defaultAnimationName(state.project), fps: 24, length: 24, loop: 'loop', tracks: {} };
       state.project.animations.push(clip); state.activeAnimationUid = clip.uid; state.selectedAnimationKeys = []; state.timelineFrame = 0; changed(true, true);
     });
     $('#animationList').addEventListener('click', event => {
-      const remove = event.target.closest('[data-animation-remove]'), select = event.target.closest('[data-animation-select]');
-      if (remove) {
-        snapshot('core.animation.remove'); stopTimeline();
-        state.project.animations = state.project.animations.filter(clip => clip.uid !== remove.dataset.animationRemove);
-        state.selectedAnimationKeys = [];
-        if (!activeClip()) state.activeAnimationUid = state.project.animations[0]?.uid || null;
-        state.timelineFrame = 0; changed(true, true);
-      } else if (select) { stopTimeline(); state.activeAnimationUid = select.dataset.animationSelect; state.selectedAnimationKeys = []; state.timelineFrame = 0; refreshTools(); changed(false, true); }
+      const select = event.target.closest('[data-animation-select]');
+      if (select) { state.activeAnimationUid = select.dataset.animationSelect; state.selectedAnimationKeys = []; state.timelineFrame = 0; refreshTools(); changed(false, true); }
     });
     $('#animationSettings').addEventListener('change', event => {
       const field = event.target.dataset.animationInfo, clip = activeClip();
@@ -328,7 +396,7 @@ export function createAnimationController({ state, $, sceneCanvas, sceneRenderer
         const ratio = setAnimationFps(clip, Number(event.target.value) || 24);
         state.timelineFrame *= ratio;
         state.selectedAnimationKeys = (state.selectedAnimationKeys || []).map(key => key.clipUid === clip.uid ? { ...key, frame: key.frame * ratio } : key);
-      } else if (field === 'loop' && ['once', 'hold', 'loop'].includes(event.target.value)) clip.loop = event.target.value;
+      }
       changed(true, true);
     });
     const writeProperty = event => {
@@ -356,24 +424,37 @@ export function createAnimationController({ state, $, sceneCanvas, sceneRenderer
     $('#animationPlay').addEventListener('click', playTimeline);
     $('#animationStart').addEventListener('click', () => setFrame(0));
     $('#animationEnd').addEventListener('click', () => setFrame(activeClip()?.length || 0));
-    bindAnimationTimeline({ state, $, timeline: view.timeline, activeClip, selectItem, selectKey, clearKeys, setFrame, stopTimeline, moveKey, setEndFrame });
-    $('#animationTimeline').addEventListener('keydown', event => {
-      if (event.key !== 'Delete' || !activeClip()) return;
-      const keys = selectedAnimationKeys(state, activeClip());
-      if (!keys.length) return;
-      event.preventDefault(); event.stopPropagation(); snapshot('core.animation.key_remove');
-      for (const { uid, frame } of keys) for (const channel of ANIMATION_CHANNELS) {
-        const track = activeClip().tracks[uid];
-        if (track?.[channel]) track[channel] = track[channel].filter(key => key.frame !== frame);
+    let transitionEdit = null;
+    const writeTransition = event => {
+      const input = event.target, clip = activeClip(), selected = selectedTransition(state, clip);
+      if (!selected || !input.matches('[data-animation-easing], [data-animation-easing-arg]')) return;
+      const track = clip.tracks[selected.uid], segment = channelTransitions(track, selected.channel)
+        .find(item => item.from === selected.from && item.to === selected.to);
+      let value;
+      if (input.matches('[data-animation-easing]')) value = { type: input.value,
+        args: easingFamily(input.value) === easingFamily(segment.type) ? segment.args : [],
+        ...(input.value === 'custom' && segment.type !== 'custom' ? { curve: createFunctionCurve() } : {}) };
+      else {
+        const argument = animationPropertyValue(input.value), parameter = easingArgument(segment.type);
+        if (argument === undefined || typeof argument === 'number' && parameter?.min !== undefined && argument < parameter.min) return;
+        value = { args: [argument] };
       }
-      for (const { uid } of keys) ensureAnimationStart(activeClip(), uid);
-      state.selectedAnimationKeys = [];
+      if (Object.entries(value).every(([key, entry]) => JSON.stringify(segment[key]) === JSON.stringify(entry))) return;
+      if (transitionEdit !== input) { snapshot('core.animation.information'); transitionEdit = input; }
+      setTransition(track, selected.channel, selected.from, selected.to, value);
       changed(true, true);
-    });
+    };
+    $('#animationFrameProperties').addEventListener('input', writeTransition);
+    $('#animationFrameProperties').addEventListener('change', writeTransition);
+    $('#animationFrameProperties').addEventListener('focusout', () => { transitionEdit = null; });
+    bindAnimationTimeline({ state, $, timeline: view.timeline, activeClip, selectItem, selectKey, selectKeys, selectTransition, selectTransitions, clearKeys, setFrame,
+      onScrubStart: stopTimeline, onScrubEnd: () => { if (state.timelinePlaying) scheduleSceneRender(); }, moveKey, moveKeys, scaleKeys, setEndFrame, getRevision: () => revision });
   }
   bind();
+  const listCommands = createAnimationListCommands({ state, $, activeClip, snapshot, changed, selectKey, selectKeys, selectTransition, showContextMenu });
   sceneRenderer.onAnimationMeshReady = () => { if (state.mode === 'animate') renderScene(); };
-  return { activeClip, prepareScene, commit, applyAction, openPreciseRotation, playTimeline, stopTimeline, setFrame, ...assets,
+  return { activeClip, prepareScene, commit, openPreciseRotation, playTimeline, stopTimeline, setFrame, ...assets,
     startTransform: interaction.start, moveTransform: interaction.move, endTransform: interaction.finish,
+    handleClipboardShortcut: listCommands.handleShortcut,
     updateTimelineUI: () => view.refresh(revision, structureRevision) };
 }

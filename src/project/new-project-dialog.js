@@ -1,7 +1,7 @@
 import { ModelFormatId } from '../common/config/model-formats.js';
 import { bindDialogDrag } from '../utils/dom/dialog-drag.js';
 import { shortcutMatches } from '../screen/shortcuts.js';
-import { availableUvModes, JAVA_BLOCK_VERSIONS, newProjectDefaults,
+import { availableUvModes, JAVA_BLOCK_VERSIONS, newProjectDefaults, geckoProjectOption,
   prepareNewProjectData } from './new-project-options.js';
 
 export function createNewProjectDialog({ $, language, createProject, toast }) {
@@ -71,7 +71,8 @@ export function createNewProjectDialog({ $, language, createProject, toast }) {
         historyLimit: $('#newModelHistoryLimit').value,
         description: $('#newModelDescription').value,
         uvMode, javaBlockVersion: javaVersion,
-        javaBlockBoundsEnabled: !$('#newModelJavaBoundsDisabled').checked
+        javaBlockBoundsEnabled: !$('#newModelJavaBoundsDisabled').checked,
+        geckoLib: $('#newModelGecko').checked
       });
       createProject(format, data);
       dialog.close();
@@ -91,6 +92,8 @@ export function createNewProjectDialog({ $, language, createProject, toast }) {
     $('#newModelSnap').value = defaults.snap;
     $('#newModelHistoryLimit').value = defaults.historyLimit ?? '';
     $('#newModelDescription').value = defaults.description || '';
+    $('#newModelGeckoRow').hidden = !geckoProjectOption(format.id).available;
+    $('#newModelGecko').checked = defaults.geckoLib;
     const javaBlock = format.id === ModelFormatId.JAVA_BLOCK_ITEM;
     $('#newModelJavaVersionRow').hidden = !javaBlock;
     $('#newModelJavaBoundsRow').hidden = !javaBlock;

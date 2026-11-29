@@ -7,6 +7,8 @@ import { tiledFaceReference, tiledFaceRegions } from '../common/core/texture-fea
 import { FACE_TRIANGLE_SLOTS, pushVertex } from './vertex-data.js';
 import { createAtlasFaceUvs, getFaceUv, textureLayoutEntry } from './face-uv.js';
 import { averagePoints, cross, hexToRgb, normalize, subtract } from './viewport-math.js';
+import { boneBoundsPoints } from './bone-mesh.js';
+import { supportsBones } from '../common/core/bone-display.js';
 
 export const GRID_MAJOR_COLOR = Object.freeze([.43, .34, .5, .38]);
 
@@ -107,6 +109,11 @@ export function buildElementGeometry(project, elements, selection, selectionOutl
     const groupChain = project.getGroupChain(subdivisionOwner?.uid || element.uid);
     const selectedByGroup = groupChain.some(group => selectedUids.has(group.uid));
     const selectedForBounds = selectedUids.has(element.uid) || selectedByGroup;
+    if (element.type === 'bone') {
+      if (element.visible && supportsBones(project)) boundsPoints.push(...boneBoundsPoints(element, project));
+      finishRanges();
+      continue;
+    }
     if (element.type === 'locator' || element.type === 'node') {
       const geometry = element.type === 'locator' ? locatorGeometry(element, groupChain) : nodeElementGeometry(element, groupChain);
       if (element.visible) helpers.push(...geometry.lines);

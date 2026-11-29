@@ -1,14 +1,17 @@
 import { molangCompletions, molangTokens } from '../../common/molang/syntax.js';
 import { molangIndentEdit } from './indent.js';
+import { molangBracketEdit } from './brackets.js';
 import { createTextCaretLocator } from './caret.js';
 
 // A transparent native text control owns selection, IME and clipboard behavior;
 // its non-interactive mirror supplies syntax colors without rewriting the caret.
-export function createMolangEditor({ root, escapeHtml, names = () => [] }) {
+export function createMolangEditor({ root, escapeHtml, names = () => [], locals = [], selector = '[data-molang-field]', popupId = 'molang-completions' }) {
+  const localNames = new Set(locals.map(name => name.toLowerCase()));
+  const sizes = new WeakMap();
   let popup = null, field = null, suggestions = [], selected = 0;
   const doc = root.ownerDocument, win = doc.defaultView;
   const locateCaret = createTextCaretLocator(doc);
-  const selector = '[data-molang-field]';
+  const optionId = popupId.replace(/s$/, '');
   function inlineScroll(input) {
     const editor = input.closest('.molang-editor');
     let track = editor.querySelector('[data-molang-scroll]');
@@ -35,9 +38,17 @@ export function createMolangEditor({ root, escapeHtml, names = () => [] }) {
     if (mirror.dataset.source !== source) {
       mirror.dataset.source = source;
       mirror.innerHTML = molangTokens(source).map(token => token.kind === 'space'
-        ? escapeHtml(token.text) : `<span class="molang-${token.kind}">${escapeHtml(token.text)}</span>`).join('') + '\n';
+        ? escapeHtml(token.text) : `<span class="molang-${token.kind === 'name' && localNames.has(token.text.toLowerCase()) ? 'local' : token.kind}">${escapeHtml(token.text)}</span>`).join('') + '\n';
     }
-    if (input.tagName === 'TEXTAREA' && !input.hasAttribute('data-molang-multiline')) {
+    if (input.hasAttribute('data-molang-autosize')) {
+      const style = win.getComputedStyle(input), sizeKey = `${source}:${input.clientWidth}:${style.font}:${style.lineHeight}:${style.padding}`;
+      if (sizes.get(input) !== sizeKey) {
+        sizes.set(input, sizeKey);
+        input.style.height = '0px';
+        input.style.height = `${Math.ceil(input.scrollHeight + parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth))}px`;
+        input.scrollTop = input.scrollLeft = 0;
+      }
+    } else if (input.tagName === 'TEXTAREA' && !input.hasAttribute('data-molang-multiline')) {
       // Wrap long expressions while preserving the channel's one full-width row.
       input.style.height = '27px';
       input.style.height = `${Math.min(160, Math.max(27, input.scrollHeight + 2))}px`;
@@ -60,14 +71,14 @@ export function createMolangEditor({ root, escapeHtml, names = () => [] }) {
   }
   function renderSuggestions() {
     popup.innerHTML = suggestions.map((entry, index) => `<button type="button" role="option" translate="no"
-      id="molang-completion-${index}" data-molang-completion="${index}" aria-selected="${index === selected}"
+      id="${optionId}-${index}" data-molang-completion="${index}" aria-selected="${index === selected}"
       class="molang-${entry.kind}">${escapeHtml(entry.label)}${entry.insert.endsWith('()') ? '()' : ''}</button>`).join('');
-    field.setAttribute('aria-activedescendant', `molang-completion-${selected}`);
+    field.setAttribute('aria-activedescendant', `${optionId}-${selected}`);
     popup.children[selected]?.scrollIntoView({ block: 'nearest' });
   }
   function accept() {
     const entry = suggestions[selected], input = field;
-    if (!entry || !input?.isConnected) { hide(); return; }
+    if (!entry || !input?.isConnected || input.readOnly || input.disabled) { hide(); return; }
     input.setRangeText(entry.insert, entry.start, entry.end, 'end');
     input.setSelectionRange(entry.start + entry.caret, entry.start + entry.caret);
     input.dispatchEvent(new win.InputEvent('input', { bubbles: true, inputType: 'insertReplacementText', data: entry.insert }));
@@ -81,11 +92,11 @@ export function createMolangEditor({ root, escapeHtml, names = () => [] }) {
       ? caret.y + caret.height + 4 : Math.max(8, caret.y - popup.offsetHeight - 4)}px`;
   }
   function complete(input, force = false) {
-    if (input.type === 'number' || input !== doc.activeElement || input.selectionStart !== input.selectionEnd) { hide(); return; }
+    if (input.readOnly || input.disabled || input.type === 'number' || input !== doc.activeElement || input.selectionStart !== input.selectionEnd) { hide(); return; }
     const matches = molangCompletions(input.value, input.selectionStart, names(), force);
     if (!matches.length) { hide(); return; }
     if (!popup) {
-      popup = doc.createElement('div'); popup.id = 'molang-completions';
+      popup = doc.createElement('div'); popup.id = popupId;
       popup.className = 'molang-completions'; popup.setAttribute('role', 'listbox');
       popup.addEventListener('pointerdown', event => {
         const button = event.target.closest('[data-molang-completion]');
@@ -119,6 +130,7 @@ export function createMolangEditor({ root, escapeHtml, names = () => [] }) {
       positionSuggestions();
     } else if (event.target.matches?.('[data-molang-scroll]')) {
       const editor = event.target.closest('.molang-editor'), input = editor.querySelector(selector);
+      if (!input) return;
       if (input.scrollLeft !== event.target.scrollLeft) input.scrollLeft = event.target.scrollLeft;
       editor.querySelector('[data-molang-mirror]').scrollLeft = input.scrollLeft;
       positionSuggestions();
@@ -127,7 +139,7 @@ export function createMolangEditor({ root, escapeHtml, names = () => [] }) {
   root.addEventListener('wheel', event => {
     if (!event.shiftKey) return;
     const editor = event.target.closest?.('.molang-editor'), input = editor?.querySelector('input[type="text"][data-molang-field]');
-    if (!input) return;
+    if (!input?.matches(selector)) return;
     event.preventDefault(); event.stopPropagation();
     const delta = (event.deltaY || event.deltaX) * (event.deltaMode === 1 ? 17 : event.deltaMode === 2 ? input.clientWidth : 1);
     input.scrollLeft += delta;
@@ -135,7 +147,17 @@ export function createMolangEditor({ root, escapeHtml, names = () => [] }) {
     inlineScroll(input);
   }, { passive: false });
   root.addEventListener('keydown', event => {
-    if (!event.target.matches(selector) || event.isComposing) return;
+    if (!event.target.matches(selector) || event.isComposing || event.target.readOnly || event.target.disabled) return;
+    if (event.target.type !== 'number' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      const input = event.target, edit = molangBracketEdit(input.value, input.selectionStart, input.selectionEnd, event.key);
+      if (edit) {
+        event.preventDefault(); event.stopImmediatePropagation(); hide();
+        input.setRangeText(edit.text, edit.start, edit.end, 'end');
+        input.setSelectionRange(edit.selectionStart, edit.selectionEnd);
+        input.dispatchEvent(new win.InputEvent('input', { bubbles: true, inputType: 'insertText', data: edit.text }));
+        return;
+      }
+    }
     if (event.ctrlKey && event.code === 'Space') {
       event.preventDefault(); event.stopImmediatePropagation(); complete(event.target, true); return;
     }
@@ -165,7 +187,7 @@ export function createMolangEditor({ root, escapeHtml, names = () => [] }) {
   doc.addEventListener('pointerdown', event => { if (field && event.target !== field && !popup?.contains(event.target)) hide(); }, true);
   win.addEventListener('resize', hide);
   const resizeObserver = new win.ResizeObserver(() => {
-    for (const input of root.querySelectorAll('input[type="text"][data-molang-field]')) inlineScroll(input);
+    for (const input of root.querySelectorAll(selector)) if (input.tagName === 'INPUT' && input.type === 'text') inlineScroll(input);
   });
   resizeObserver.observe(root);
   return { refresh, hide };

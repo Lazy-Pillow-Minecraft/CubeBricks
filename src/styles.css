@@ -75,8 +75,8 @@ body.keyboard-navigation button:focus-visible, body.keyboard-navigation input:fo
 }
 /* These work areas are focused by pointer handlers for shortcuts. Chromium's
    native focus ring otherwise appears as an unrelated orange frame. */
-:is(#sceneCanvas, #texturePreview, #textureList, #outliner, #paletteRows):focus { outline: none; }
-body.keyboard-navigation :is(#sceneCanvas, #texturePreview, #textureList, #outliner, #paletteRows):focus-visible {
+:is(#sceneCanvas, #texturePreview, #textureList, #outliner, #paletteRows, #animationTimeline, #animationList):focus { outline: none; }
+body.keyboard-navigation :is(#sceneCanvas, #texturePreview, #textureList, #outliner, #paletteRows, #animationTimeline, #animationList):focus-visible {
   outline: 1px solid rgba(var(--accent-rgb), .65);
   outline-offset: -1px;
 }
@@ -2657,11 +2657,11 @@ body[data-editor-mode="paint"] .outliner-create-actions > :not(.outliner-selecti
 }
 .display-settings-placeholder[hidden] { display: none; }
 .viewport[data-background-mode="black"] { background: #000; }
-.texture-preview,.viewport[data-background-mode="grid"],.uv-preview-viewport,.project-history-viewport {
+.texture-preview,.viewport[data-background-mode="grid"],.uv-preview-viewport,.project-history-viewport,.skin-picker-preview {
   --checker-dark: color-mix(in srgb, var(--viewport) 70%, #000);
   --checker-light: color-mix(in srgb, var(--viewport) 84%, #000);
 }
-.viewport[data-background-mode="grid"],.uv-preview-viewport,.project-history-viewport {
+.viewport[data-background-mode="grid"],.uv-preview-viewport,.project-history-viewport,.skin-picker-preview {
   background: conic-gradient(var(--checker-dark) 25%, var(--checker-light) 0 50%, var(--checker-dark) 0 75%, var(--checker-light) 0) 0 0 / 24px 24px;
 }
 .reference-image-layer {
@@ -2941,6 +2941,14 @@ body[data-editor-mode="paint"] .outliner-create-actions > :not(.outliner-selecti
   stroke: rgba(190,198,186,.72);
   stroke-width: 2;
 }
+.transform-gizmo .bone-joint-selection-ring {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
 .transform-gizmo .rotation-pivot {
   fill: #f4f6f1;
   stroke: rgba(18,20,16,.92);
@@ -2974,7 +2982,7 @@ body[data-editor-mode="paint"] .outliner-create-actions > :not(.outliner-selecti
 .transform-gizmo .gizmo-control.depth-hover .rotate-ring,
 .transform-gizmo .gizmo-control.active .rotate-ring { opacity: 1; }
 .transform-gizmo .gizmo-control.depth-hover .rotate-handle,
-.transform-gizmo .gizmo-control.active .rotate-handle { transform: scale(1.28); }
+.transform-gizmo .gizmo-control.active .rotate-handle { transform: scale(var(--rotation-handle-hover-scale, 1.28)); }
 .transform-gizmo .sphere-control.depth-hover .rotation-sphere,
 .transform-gizmo .sphere-control.active .rotation-sphere {
   stroke: rgba(255,255,255,.95);
@@ -3171,6 +3179,16 @@ body[data-editor-mode="paint"] .outliner-create-actions > :not(.outliner-selecti
   top: 22px;
   z-index: 6;
 }
+.bone-render-control { position: absolute; right: 138px; top: 22px; z-index: 6; }
+.bone-render-control[hidden] { display: none; }
+.bone-render-mode-current { width: auto !important; min-width: 100px; padding: 0 8px !important; display: flex !important; gap: 8px; color: var(--text) !important; background: var(--panel) !important; font-size: .68rem; white-space: nowrap; }
+.bone-render-icon { --ui-icon: url("assets/ui-icons/skeleton.svg"); width: 18px; height: 18px; flex: 0 0 18px; }
+.inspector-action-buttons.bone-edit-actions { grid-template-columns: minmax(0, 1fr); }
+.bone-joint-card p { color: var(--muted); font-size: .72rem; }
+.bone-modifier-slot { min-height: 24px; }
+.bone-render-mode-current i { width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 5px solid currentColor; }
+#boneRenderModeMenu { min-width: max-content; }
+#boneRenderModeMenu button { white-space: nowrap; }
 .render-mode-current {
   position: relative;
   width: 32px;
@@ -5340,7 +5358,7 @@ body[data-editor-mode="paint"] .outliner-create-actions > :not(.outliner-selecti
   gap: 5px;
   margin-top: 9px;
 }
-:is(.applied-transform-actions, .inspector-action-buttons) button {
+:is(.applied-transform-actions, .inspector-action-buttons) button, .panel-control-strip .panel-action-button {
   min-height: 27px;
   padding: 3px 6px;
   border: 1px solid var(--line-strong);
@@ -5349,11 +5367,11 @@ body[data-editor-mode="paint"] .outliner-create-actions > :not(.outliner-selecti
   color: var(--text);
   font-size: .62rem;
 }
-:is(.applied-transform-actions, .inspector-action-buttons) button:hover:not(:disabled) {
+:is(.applied-transform-actions, .inspector-action-buttons) button:hover:not(:disabled), .panel-control-strip .panel-action-button:hover:not(:disabled) {
   border-color: var(--accent);
   color: var(--accent);
 }
-:is(.applied-transform-actions, .inspector-action-buttons) button:disabled {
+:is(.applied-transform-actions, .inspector-action-buttons) button:disabled, .panel-control-strip .panel-action-button:disabled {
   opacity: .42;
   cursor: default;
 }
@@ -5715,7 +5733,7 @@ body[data-editor-mode="paint"] .outliner-create-actions > :not(.outliner-selecti
 .skin-picker-detail { display: flex; flex-direction: column; gap: 9px; padding: 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); overflow-y: auto; }
 .skin-picker-fields { display: flex; flex-direction: column; gap: 9px; flex: 1; }
 .skin-picker-fields[hidden] { display: none; }
-.skin-picker-preview { position: relative; flex: 0 0 auto; width: 100%; aspect-ratio: 1; border: 1px solid var(--line); background-color: #232722; background-image: linear-gradient(45deg,#2a2e29 25%,transparent 25%),linear-gradient(-45deg,#2a2e29 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#2a2e29 75%),linear-gradient(-45deg,transparent 75%,#2a2e29 75%); background-size: 24px 24px; background-position: 0 0,0 12px,12px -12px 0; }
+.skin-picker-preview { position: relative; flex: 0 0 auto; width: 100%; aspect-ratio: 1; border: 1px solid var(--line); }
 .skin-picker-preview canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; cursor: grab; touch-action: none; }
 .skin-picker-preview canvas:active { cursor: grabbing; }
 .skin-picker-preview-status { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: .68rem; pointer-events: none; }
@@ -6152,6 +6170,10 @@ body[data-skin-project="true"] .mode-tab:not([data-mode="paint"]) { display: non
 }
 .project-info-grid :is(label,.project-info-version-row).wide { grid-column: 1 / -1; }
 .project-info-grid .config-toggle-label input { justify-self: end; }
+.project-info-grid .project-gecko-option { grid-template-columns: minmax(0, 1fr) auto; min-height: 64px; }
+.project-info-grid .project-gecko-option > .project-gecko-label { display: flex; align-items: center; gap: 12px; }
+.project-gecko-icon { display: block; flex: none; width: 40px; height: 40px; background: var(--text); mask: url('assets/ui-icons/gecko.svg') center / contain no-repeat; }
+.project-gecko-copy { display: grid; gap: 4px; min-width: 0; }
 .project-info-version-row[hidden] { display: none; }
 .project-info-grid :is(label,.project-info-version-row) > span {
   min-width: 0;

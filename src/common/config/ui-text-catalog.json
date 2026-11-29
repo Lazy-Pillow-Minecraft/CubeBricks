@@ -1,6 +1,497 @@
 {
   "generatedBy": "node scripts/extract-ui-text.mjs",
   "entries": [
+    {"key":"ui.animation-fourier-source","zhHant":"擬合 Molang（唯讀）","zhHans":"拟合 Molang（只读）","en":"Fitted Molang (read-only)","locations":[]},
+    {"key":"ui.animation-fourier-source-expand","zhHant":"展開擬合 Molang","zhHans":"展开拟合 Molang","en":"Expand fitted Molang","locations":[]},
+    {"key":"ui.animation-fourier-source-collapse","zhHant":"收起擬合 Molang","zhHans":"收起拟合 Molang","en":"Collapse fitted Molang","locations":[]},
+    {"key":"ui.animation-bezier-joint-symmetry","zhHant":"切換相鄰貝塞爾手柄方向對稱","zhHans":"切换相邻贝塞尔手柄方向对称","en":"Toggle aligned handles across adjacent Bezier segments","locations":[]},
+    {"key":"ui.animation-custom-mode","zhHant":"曲線編輯方式","zhHans":"曲线编辑方式","en":"Curve editing mode","locations":[]},
+    {"key":"ui.animation-custom-mode-function","zhHant":"函數","zhHans":"函数","en":"Function","locations":[]},
+    {"key":"ui.animation-custom-mode-bezier","zhHant":"貝塞爾","zhHans":"贝塞尔","en":"Bezier","locations":[]},
+    {"key":"ui.animation-custom-mode-curve","zhHant":"曲線","zhHans":"曲线","en":"Curve","locations":[]},
+    {"key":"ui.animation-custom-shared-curve","zhHant":"三軸共用曲線","zhHans":"三轴共用曲线","en":"Shared curve","locations":[]},
+    {"key":"ui.animation-fourier-order","zhHant":"最高階數","zhHans":"最高阶数","en":"Maximum order","locations":[]},
+    {"key":"ui.animation-fourier-tolerance","zhHant":"容許誤差","zhHans":"容许误差","en":"Error tolerance","locations":[]},
+    {"key":"ui.animation-fourier-samples","zhHant":"採樣數","zhHans":"采样数","en":"Samples","locations":[]},
+    {"key":"ui.animation-fourier-smoothing","zhHant":"平滑強度","zhHans":"平滑强度","en":"Smoothing","locations":[]},
+    {"key":"ui.animation-fourier-terms","zhHant":"實際階數","zhHans":"实际阶数","en":"Order used","locations":[]},
+    {"key":"ui.animation-fourier-error","zhHant":"最大誤差","zhHans":"最大误差","en":"Maximum error","locations":[]},
+    {"key":"ui.animation-fourier-error-tip","zhHant":"加密採樣測得的最大絕對誤差；未達到容許誤差時高亮。","zhHans":"加密采样测得的最大绝对误差；未达到容许误差时高亮。","en":"Maximum absolute error on a denser validation grid; highlighted when the tolerance is not reached.","locations":[]},
+    {"key":"ui.animation-fourier-molang","zhHant":"此曲線使用擬合後的 Molang 預覽","zhHans":"此曲线使用拟合后的 Molang 预览","en":"This curve previews the fitted Molang","locations":[]},
+    {"key":"ui.molang-constants-extract","zhHant":"提取公共數字","zhHans":"提取公共数字","en":"Extract common numbers","locations":[]},
+    {"key":"ui.molang-constants-extract-tip","zhHant":"將項目動畫中重複的長數字提取為變數。","zhHans":"将项目动画中重复的长数字提取为变量。","en":"Extract repeated long numbers from this project's animation expressions.","locations":[]},
+    {"key":"ui.molang-constants-digits","zhHant":"僅提取超過此位數的數字（不計正負號和小數點）","zhHans":"仅提取超过此位数的数字（不计正负号和小数点）","en":"Extract numbers with more than this many digits (excluding signs and decimal points)","locations":[]},
+    {"key":"ui.molang-constants-none","zhHant":"沒有符合條件的公共數字。","zhHans":"没有符合条件的公共数字。","en":"No matching common numbers found.","locations":[]},
+    {"key":"ui.molang-constants-extracted","zhHant":"已提取公共數字。","zhHans":"已提取公共数字。","en":"Common numbers extracted.","locations":[]},
+    {"key":"ui.animation-custom-shared","zhHant":"三軸共用函數","zhHans":"三轴共用函数","en":"Shared function","locations":[]},
+    {"key":"ui.animation-custom-function","zhHant":"自訂緩動函數","zhHans":"自定义缓动函数","en":"Custom easing function","locations":[]},
+    {"key":"ui.animation-custom-peak-offset","zhHant":"極值映射","zhHans":"极值映射","en":"Peak offset","locations":[]},
+    {"key":"ui.animation-custom-peak-offset-tip","zhHant":"首尾數值相同的軸：極值 = 起點 + 此偏移。","zhHans":"首尾数值相同的轴：极值 = 起点 + 此偏移。","en":"Axes with equal endpoint values: peak = start + this offset.","locations":[]},
+    {"key":"ui.animation-custom-nonfinite","zhHant":"函數必須傳回有限數值。","zhHans":"函数必须返回有限数值。","en":"The function must return finite values.","locations":[]},
+    {"key":"ui.animation-add-key-at-playhead","zhHant":"在播放線位置新增關鍵幀（Shift：預設值）","zhHans":"在播放线位置新建关键帧（Shift：默认值）","en":"Add key at playhead (Shift: default value)","locations":[]},
+    {"key":"ui.animation-easing-custom","zhHant":"自訂曲線","zhHans":"自定义曲线","en":"Custom curve","locations":[]},
+    {"key":"ui.animation-paste-transition","zhHant":"貼上動畫過渡","zhHans":"粘贴动画过渡","en":"Paste animation transitions","locations":[]},
+    {"key":"ui.animation-scale-key-times","zhHant":"縮放動畫關鍵幀時間","zhHans":"缩放动画关键帧时间","en":"Scale animation keyframe times","locations":[]},
+    {"key":"ui.bone-create","zhHant":"新增骨骼","zhHans":"新增骨骼","en":"Add bone","locations":[]},
+    {"key":"ui.bone-created","zhHant":"已新增骨骼","zhHans":"已新增骨骼","en":"Bone added","locations":[]},
+    {"key":"ui.bone-joint-delete","zhHant":"刪除關節","zhHans":"删除关节","en":"Delete joint","locations":[]},
+    { "key": "ui.bone-joint-space", "zhHant": "Bone 局部座標", "zhHans": "Bone 局部坐标", "en": "Bone local space", "locations": [] },
+    { "key": "ui.bone-node-count", "zhHant": "總節點數", "zhHans": "总节点数", "en": "Total joints", "locations": [] },
+    { "key": "ui.bone-segment-count", "zhHant": "骨骼段數", "zhHans": "骨骼段数", "en": "Bone segments", "locations": [] },
+    { "key": "ui.bone-joint", "zhHant": "關節", "zhHans": "关节", "en": "Joint", "locations": [] },
+    { "key": "ui.bone-joint-position", "zhHant": "位置", "zhHans": "位置", "en": "Position", "locations": [] },
+    { "key": "ui.bone-joint-rotation", "zhHant": "旋轉", "zhHans": "旋转", "en": "Rotation", "locations": [] },
+    { "key": "ui.bone-modifiers", "zhHant": "修改器", "zhHans": "修改器", "en": "Modifiers", "locations": [] },
+    { "key": "ui.bone-edit-enter", "zhHant": "進入骨骼編輯", "zhHans": "进入骨骼编辑", "en": "Edit bone", "locations": [] },
+    { "key": "ui.bone-edit-exit", "zhHant": "完成骨骼編輯", "zhHans": "完成骨骼编辑", "en": "Finish bone editing", "locations": [] },
+    { "key": "ui.bone-edit-select-joint", "zhHant": "點擊球形關節以選擇；空白處右鍵新建分支，左鍵雙擊退出編輯。", "zhHans": "点击球形关节以选择；空白处右键新建分支，左键双击退出编辑。", "en": "Click a ball joint to select it; right-click empty space to add a branch, or double-click to finish editing.", "locations": [] },
+    { "key": "ui.bone-edit-branch", "zhHant": "從選中關節新建骨骼", "zhHans": "从选中关节新建骨骼", "en": "Extend bone from selected joint", "locations": [] },
+    { "key": "ui.bone-render-mode", "zhHant": "骨骼渲染", "zhHans": "骨骼渲染", "en": "Bone rendering", "locations": [] },
+    { "key": "ui.bone-render-above", "zhHant": "置頂", "zhHans": "置顶", "en": "On top", "locations": [] },
+    { "key": "ui.bone-render-normal", "zhHant": "深度檢測", "zhHans": "深度检测", "en": "Depth", "locations": [] },
+    { "key": "ui.bone-render-below", "zhHant": "置底", "zhHans": "置底", "en": "Behind", "locations": [] },
+    { "key": "ui.bone-render-above-description", "zhHant": "始終在其他元素之上", "zhHans": "始终在其他元素之上", "en": "Always above other elements", "locations": [] },
+    { "key": "ui.bone-render-normal-description", "zhHant": "正常參與深度檢測", "zhHans": "正常参与深度检测", "en": "Normal depth testing", "locations": [] },
+    { "key": "ui.bone-render-below-description", "zhHant": "始終在其他元素之下", "zhHans": "始终在其他元素之下", "en": "Always below other elements", "locations": [] },
+    { "key": "ui.particles-resources-imported", "zhHant": "已導入粒子資源", "zhHans": "已导入粒子资源", "en": "Particle resources imported", "locations": [] },
+    { "key": "ui.particles-preview-warning", "zhHant": "粒子預覽：{0}", "zhHans": "粒子预览：{0}", "en": "Particle preview: {0}", "locations": [] },
+    { "key": "ui.particles-missing-alias", "zhHant": "找不到粒子別名或定義：{0}", "zhHans": "找不到粒子别名或定义：{0}", "en": "Missing particle alias or definition: {0}", "locations": [] },
+    { "key": "ui.particles-missing-effect", "zhHant": "找不到粒子定義：{0}", "zhHans": "找不到粒子定义：{0}", "en": "Missing particle effect: {0}", "locations": [] },
+    { "key": "ui.particles-missing-locator", "zhHant": "找不到粒子定位器：{0}", "zhHans": "找不到粒子定位器：{0}", "en": "Missing particle locator: {0}", "locations": [] },
+    { "key": "ui.particles-missing-texture", "zhHant": "找不到粒子貼圖：{0}", "zhHans": "找不到粒子贴图：{0}", "en": "Missing particle texture: {0}", "locations": [] },
+    { "key": "ui.particles-unsupported-component", "zhHant": "尚未支援的粒子元件：{0}", "zhHans": "尚未支持的粒子组件：{0}", "en": "Unsupported particle component: {0}", "locations": [] },
+    { "key": "ui.particles-no-terrain", "zhHant": "粒子預覽未接入遊戲世界，暫不執行地形碰撞與方塊檢測。", "zhHans": "粒子预览未接入游戏世界，暂不执行地形碰撞与方块检测。", "en": "Particle preview has no game world; terrain collisions and block checks are not simulated.", "locations": [] },
+    { "key": "ui.particles-dynamic-atlas", "zhHant": "遊戲動態物品／方塊圖集暫以中性貼圖預覽。", "zhHans": "游戏动态物品／方块图集暂以中性贴图预览。", "en": "Dynamic item/block atlases use a neutral preview texture.", "locations": [] },
+    { "key": "ui.particles-parametric-local", "zhHant": "綁定實體的參數化粒子運動需要啟用 emitter_local_space.position。", "zhHans": "绑定实体的参数化粒子运动需要启用 emitter_local_space.position。", "en": "Bound parametric particles require emitter_local_space.position.", "locations": [] },
+    { "key": "ui.particles-emitter-limit", "zhHant": "已達粒子發射器預覽上限。", "zhHans": "已达粒子发射器预览上限。", "en": "Particle emitter preview limit reached.", "locations": [] },
+    { "key": "ui.particles-library-failed", "zhHant": "無法載入內建基岩版粒子資源。", "zhHans": "无法加载内置基岩版粒子资源。", "en": "Could not load bundled Bedrock particles.", "locations": [] },
+    {
+      "key": "ui.animation-paste-in-place",
+      "zhHant": "就地粘貼",
+      "zhHans": "就地粘贴",
+      "en": "Duplicate in place",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-molang-preview",
+      "zhHant": "預覽導出的 Molang 結果",
+      "zhHans": "预览导出的 Molang 结果",
+      "en": "Preview exported Molang results",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-molang-preview-failed",
+      "zhHant": "無法建立 Molang 結果預覽",
+      "zhHans": "无法建立 Molang 结果预览",
+      "en": "Could not build the Molang preview",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-type",
+      "zhHant": "類型",
+      "zhHans": "类型",
+      "en": "Type",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-curve",
+      "zhHant": "目前緩動曲線",
+      "zhHans": "当前缓动曲线",
+      "en": "Current easing curve",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-curve-unavailable",
+      "zhHant": "暫時無法計算曲線",
+      "zhHans": "暂时无法计算曲线",
+      "en": "Curve cannot be evaluated",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-family-sine",
+      "zhHans": "正弦",
+      "zhHant": "正弦",
+      "en": "Sine",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-family-quad",
+      "zhHans": "二次",
+      "zhHant": "二次",
+      "en": "Quadratic",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-family-cubic",
+      "zhHans": "三次",
+      "zhHant": "三次",
+      "en": "Cubic",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-family-quart",
+      "zhHans": "四次",
+      "zhHant": "四次",
+      "en": "Quartic",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-family-quint",
+      "zhHans": "五次",
+      "zhHant": "五次",
+      "en": "Quintic",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-family-expo",
+      "zhHans": "指数",
+      "zhHant": "指數",
+      "en": "Exponential",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-family-circ",
+      "zhHans": "圆弧",
+      "zhHant": "圓弧",
+      "en": "Circular",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-family-back",
+      "zhHans": "回退",
+      "zhHant": "回退",
+      "en": "Back",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-family-elastic",
+      "zhHans": "弹性",
+      "zhHant": "彈性",
+      "en": "Elastic",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-family-bounce",
+      "zhHans": "回弹",
+      "zhHant": "回彈",
+      "en": "Bounce",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-mode-in",
+      "zhHans": "缓入",
+      "zhHant": "緩入",
+      "en": "Ease in",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-mode-out",
+      "zhHans": "缓出",
+      "zhHant": "緩出",
+      "en": "Ease out",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-mode-inout",
+      "zhHans": "缓入缓出",
+      "zhHant": "緩入緩出",
+      "en": "Ease in and out",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-gecko-expression-unsupported",
+      "zhHant": "此表達式包含 GeckoLib 不支持的流程控制，請先改寫後導出。",
+      "zhHans": "此表达式包含 GeckoLib 不支持的流程控制，请先改写后导出。",
+      "en": "This expression uses control flow unsupported by GeckoLib. Rewrite it before exporting.",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-gecko-export-help",
+      "zhHant": "使用 GeckoLib 動畫導出格式",
+      "zhHans": "使用 GeckoLib 动画导出格式",
+      "en": "Export animations for GeckoLib",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-transition",
+      "zhHant": "過渡",
+      "zhHans": "过渡",
+      "en": "Transition",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-linear",
+      "zhHant": "線性",
+      "zhHans": "线性",
+      "en": "Linear",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-hold",
+      "zhHant": "保持到下一幀",
+      "zhHans": "保持到下一帧",
+      "en": "Hold until next key",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-step",
+      "zhHant": "階梯",
+      "zhHans": "阶梯",
+      "en": "Steps",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-catmullrom",
+      "zhHant": "Catmull–Rom 樣條",
+      "zhHans": "Catmull–Rom 样条",
+      "en": "Catmull–Rom spline",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-steps",
+      "zhHant": "階梯數量",
+      "zhHans": "阶梯数量",
+      "en": "Step count",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-overshoot",
+      "zhHant": "超調強度",
+      "zhHans": "超调强度",
+      "en": "Overshoot",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-elasticity",
+      "zhHant": "彈性",
+      "zhHans": "弹性",
+      "en": "Elasticity",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-bounciness",
+      "zhHant": "回彈強度",
+      "zhHans": "回弹强度",
+      "en": "Bounciness",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-curve-export-too-large",
+      "zhHant": "曲線表達式過長，請拆分動畫後導出。",
+      "zhHans": "曲线表达式过长，请拆分动画后导出。",
+      "en": "The curve expression is too long. Split the animation before exporting.",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-easeinsine",
+      "zhHant": "正弦 · 緩入",
+      "zhHans": "正弦 · 缓入",
+      "en": "sine · In",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-easeoutsine",
+      "zhHant": "正弦 · 緩出",
+      "zhHans": "正弦 · 缓出",
+      "en": "sine · Out",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-easeinoutsine",
+      "zhHant": "正弦 · 緩入緩出",
+      "zhHans": "正弦 · 缓入缓出",
+      "en": "sine · InOut",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-easeinquad",
+      "zhHant": "二次 · 緩入",
+      "zhHans": "二次 · 缓入",
+      "en": "quad · In",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-easeoutquad",
+      "zhHant": "二次 · 緩出",
+      "zhHans": "二次 · 缓出",
+      "en": "quad · Out",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-easeinoutquad",
+      "zhHant": "二次 · 緩入緩出",
+      "zhHans": "二次 · 缓入缓出",
+      "en": "quad · InOut",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-easeincubic",
+      "zhHant": "三次 · 緩入",
+      "zhHans": "三次 · 缓入",
+      "en": "cubic · In",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-easeoutcubic",
+      "zhHant": "三次 · 緩出",
+      "zhHans": "三次 · 缓出",
+      "en": "cubic · Out",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-easeinoutcubic",
+      "zhHant": "三次 · 緩入緩出",
+      "zhHans": "三次 · 缓入缓出",
+      "en": "cubic · InOut",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-easeinquart",
+      "zhHant": "四次 · 緩入",
+      "zhHans": "四次 · 缓入",
+      "en": "quart · In",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-easeoutquart",
+      "zhHant": "四次 · 緩出",
+      "zhHans": "四次 · 缓出",
+      "en": "quart · Out",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-easeinoutquart",
+      "zhHant": "四次 · 緩入緩出",
+      "zhHans": "四次 · 缓入缓出",
+      "en": "quart · InOut",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-easeinquint",
+      "zhHant": "五次 · 緩入",
+      "zhHans": "五次 · 缓入",
+      "en": "quint · In",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-easeoutquint",
+      "zhHant": "五次 · 緩出",
+      "zhHans": "五次 · 缓出",
+      "en": "quint · Out",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-easeinoutquint",
+      "zhHant": "五次 · 緩入緩出",
+      "zhHans": "五次 · 缓入缓出",
+      "en": "quint · InOut",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-easeinexpo",
+      "zhHant": "指数 · 緩入",
+      "zhHans": "指数 · 缓入",
+      "en": "expo · In",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-easeoutexpo",
+      "zhHant": "指数 · 緩出",
+      "zhHans": "指数 · 缓出",
+      "en": "expo · Out",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-easeinoutexpo",
+      "zhHant": "指数 · 緩入緩出",
+      "zhHans": "指数 · 缓入缓出",
+      "en": "expo · InOut",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-easeincirc",
+      "zhHant": "圓弧 · 緩入",
+      "zhHans": "圆弧 · 缓入",
+      "en": "circ · In",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-easeoutcirc",
+      "zhHant": "圓弧 · 緩出",
+      "zhHans": "圆弧 · 缓出",
+      "en": "circ · Out",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-easeinoutcirc",
+      "zhHant": "圓弧 · 緩入緩出",
+      "zhHans": "圆弧 · 缓入缓出",
+      "en": "circ · InOut",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-easeinback",
+      "zhHant": "回退 · 緩入",
+      "zhHans": "回退 · 缓入",
+      "en": "back · In",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-easeoutback",
+      "zhHant": "回退 · 緩出",
+      "zhHans": "回退 · 缓出",
+      "en": "back · Out",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-easeinoutback",
+      "zhHant": "回退 · 緩入緩出",
+      "zhHans": "回退 · 缓入缓出",
+      "en": "back · InOut",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-easeinelastic",
+      "zhHant": "彈性 · 緩入",
+      "zhHans": "弹性 · 缓入",
+      "en": "elastic · In",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-easeoutelastic",
+      "zhHant": "彈性 · 緩出",
+      "zhHans": "弹性 · 缓出",
+      "en": "elastic · Out",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-easeinoutelastic",
+      "zhHant": "彈性 · 緩入緩出",
+      "zhHans": "弹性 · 缓入缓出",
+      "en": "elastic · InOut",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-easeinbounce",
+      "zhHant": "回彈 · 緩入",
+      "zhHans": "回弹 · 缓入",
+      "en": "bounce · In",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-easeoutbounce",
+      "zhHant": "回彈 · 緩出",
+      "zhHans": "回弹 · 缓出",
+      "en": "bounce · Out",
+      "locations": []
+    },
+    {
+      "key": "ui.animation-easing-easeinoutbounce",
+      "zhHant": "回彈 · 緩入緩出",
+      "zhHans": "回弹 · 缓入缓出",
+      "en": "bounce · InOut",
+      "locations": []
+    },
     {
       "key": "ui.molang-variables",
       "zhHant": "變量",
@@ -91,9 +582,9 @@
     },
     {
       "key": "ui.molang-variable-invalid-field",
-      "zhHant": "請輸入 query、variable 或 context 字段，可使用 q、v、c 縮寫。",
-      "zhHans": "请输入 query、variable 或 context 字段，可使用 q、v、c 缩写。",
-      "en": "Enter a query, variable or context field; q, v and c aliases are supported.",
+      "zhHant": "請輸入 variable、temp、query 或 context 字段，可使用 v、t、q、c 縮寫。",
+      "zhHans": "请输入 variable、temp、query 或 context 字段，可使用 v、t、q、c 缩写。",
+      "en": "Enter a variable, temp, query or context field; v, t, q and c aliases are supported.",
       "dynamic": false,
       "englishMissing": false,
       "locations": [
@@ -190,9 +681,9 @@
     },
     {
       "key": "ui.animation-unsupported-interpolation",
-      "zhHant": "此插值類型尚不能導出為基岩動畫，請先改用線性或 Catmull-Rom",
-      "zhHans": "此插值类型尚不能导出为基岩动画，请先改用线性或 Catmull-Rom",
-      "en": "This interpolation cannot yet be exported to Bedrock; use linear or Catmull-Rom",
+      "zhHant": "此過渡類型尚不受支持，請改用可用的過渡類型。",
+      "zhHans": "此过渡类型尚不受支持，请改用可用的过渡类型。",
+      "en": "This transition type is not supported. Choose an available transition.",
       "dynamic": false,
       "englishMissing": false,
       "locations": [
@@ -579,6 +1070,17 @@
       ]
     },
     {
+      "key": "ui.animation-expand-all-groups",
+      "zhHant": "展開全部組",
+      "zhHans": "展开全部组",
+      "en": "Expand all groups",
+      "dynamic": false,
+      "englishMissing": false,
+      "locations": [
+        "src/animation/timeline-view.js"
+      ]
+    },
+    {
       "key": "ui.animation-select-group",
       "zhHant": "選擇組以編輯當前幀",
       "zhHans": "选择组以编辑当前帧",
@@ -588,6 +1090,17 @@
       "locations": [
         "src/animation/view.js",
         "src/index.html"
+      ]
+    },
+    {
+      "key": "ui.animation-select-key",
+      "zhHant": "選擇關鍵幀以查看屬性",
+      "zhHans": "选择关键帧以查看属性",
+      "en": "Select a keyframe to view its properties",
+      "dynamic": false,
+      "englishMissing": false,
+      "locations": [
+        "src/animation/view.js"
       ]
     },
     {
@@ -17602,6 +18115,83 @@
       "dynamic": false,
       "englishMissing": false,
       "locations": []
+    },
+    {
+      "key": "ui.molang-variable-disclosure",
+      "zhHant": "展開或折疊變量",
+      "zhHans": "展开或折叠变量",
+      "en": "Expand or collapse variable",
+      "dynamic": false,
+      "englishMissing": false,
+      "locations": [
+        "src/animation/variables-panel.js"
+      ]
+    },
+    {
+      "key": "ui.molang-variable-type-variable",
+      "zhHant": "變量（variable，可寫）",
+      "zhHans": "变量（variable，可写）",
+      "en": "Variable (writable)",
+      "dynamic": false,
+      "englishMissing": false,
+      "locations": [
+        "src/animation/variables-panel.js"
+      ]
+    },
+    {
+      "key": "ui.molang-variable-type-query",
+      "zhHant": "查詢（query，測試值）",
+      "zhHans": "查询（query，测试值）",
+      "en": "Query (test value)",
+      "dynamic": false,
+      "englishMissing": false,
+      "locations": [
+        "src/animation/variables-panel.js"
+      ]
+    },
+    {
+      "key": "ui.molang-variable-type-context",
+      "zhHant": "上下文（context，測試值）",
+      "zhHans": "上下文（context，测试值）",
+      "en": "Context (test value)",
+      "dynamic": false,
+      "englishMissing": false,
+      "locations": [
+        "src/animation/variables-panel.js"
+      ]
+    },
+    {
+      "key": "ui.molang-variable-test-value",
+      "zhHant": "測試值",
+      "zhHans": "测试值",
+      "en": "Test value",
+      "dynamic": false,
+      "englishMissing": false,
+      "locations": [
+        "src/animation/variables-panel.js"
+      ]
+    },
+    {
+      "key": "ui.molang-variable-test-note",
+      "zhHant": "僅作為 CB 預覽的測試參考；只保存在 .cbmodel 內，不隨動畫導出。不支持表達式。",
+      "zhHans": "仅作为 CB 预览的测试参考；只保存在 .cbmodel 内，不随动画导出。不支持表达式。",
+      "en": "Numeric test reference for CB preview only. Saved in .cbmodel, excluded from animation exports. Expressions are not supported.",
+      "dynamic": false,
+      "englishMissing": false,
+      "locations": [
+        "src/animation/variables-panel.js"
+      ]
+    },
+    {
+      "key": "ui.molang-variable-type-temp",
+      "zhHant": "臨時變量（temp）",
+      "zhHans": "临时变量（temp）",
+      "en": "Temporary variable (temp)",
+      "dynamic": false,
+      "englishMissing": false,
+      "locations": [
+        "src/animation/variables-panel.js"
+      ]
     }
   ]
 }

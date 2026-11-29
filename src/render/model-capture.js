@@ -36,7 +36,7 @@ export function createModelCaptureController({ state, $, sceneCanvas, sceneRende
     const camera = {
       ...state, yaw: -Math.PI * 3 / 4, pitch: Math.PI / 6,
       target: [0, 0, 0], panX: 0, panY: 0, zoom: 1,
-      projection: 'perspective', axisView: null, renderMode: 'textured',
+      projection: 'perspective', axisView: null, renderMode: 'textured', mode: 'cover',
       selectedUids: new Set(), selectedUvFaces: new Set(),
       captureModelOnly: true, captureWidth: width, captureHeight: height,
       capturePixelWidth: width, capturePixelHeight: height,
@@ -45,10 +45,13 @@ export function createModelCaptureController({ state, $, sceneCanvas, sceneRende
       lockedDefaultAlpha: 100, lockedHoverFade: false, editorOverlayLines: [],
       cubeBirthMs: 0, cubeDeathMs: 0
     };
-    const fitted = sceneRenderer.fitCameraToVisibleModel(state.project, camera, width / height);
+    // Fitting reads renderer-owned geometry. The main view may still hold the
+    // previous project or an animation batch; build the cover's own bounds.
+    coverRenderer.invalidateGeometry();
+    coverRenderer.render(state.project, null, camera);
+    const fitted = coverRenderer.fitCameraToVisibleModel(state.project, camera, width / height);
     if (!fitted) return null;
     Object.assign(camera, fitted);
-    coverRenderer.invalidateGeometry();
     coverRenderer.render(state.project, null, camera);
     return coverRenderer.captureImageCanvas().toDataURL('image/png');
   }

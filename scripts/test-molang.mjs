@@ -1,11 +1,24 @@
 import assert from 'node:assert/strict';
 import { MolangRuntime } from '../src/common/molang/runtime.js';
+import { Molang } from '../src/vendor/molang/molang.js';
+import { stabilizeMolangTrig } from '../src/common/molang/stable-trig.js';
 
 const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-8, `${actual} != ${expected}`);
 const runtime = new MolangRuntime({ queries: { anim_time: .5, add: (a, b) => a + b },
   variables: { amount: 3 }, context: { enabled: 1, nested: { value: 7 } }, random: () => .25 });
 near(runtime.evaluate('Math.sin(Q.anim_time * 180)'), 1);
 near(runtime.evaluate('math.cos(180)'), -1);
+for (const angle of [-720, -360, -180, 0, 180, 360, 720]) assert.equal(runtime.evaluate(`math.sin(${angle})`), 0, 'exact sine zeros');
+for (const angle of [-270, -90, 90, 270]) assert.equal(runtime.evaluate(`math.cos(${angle})`), 0, 'exact cosine zeros');
+assert.equal(runtime.evaluate('math.sqrt(math.sin(180))'), 0);
+assert.equal(runtime.evaluate('math.sqrt(math.cos(270))'), 0);
+assert.ok(runtime.evaluate('math.sin(0.00000000000000000001)') > 0, 'small angles are not snapped to zero');
+assert.notEqual(runtime.evaluate('math.sin(179.999999999999)'), 0, 'nearby but distinct angles stay distinct');
+const native = new Molang({}, { useOptimizer: false, useCache: false });
+for (const source of ['math.sqrt(math.sin(180))', 'math.pow(math.sin(360),.25)', 'math.sqrt(math.cos(270))'])
+  assert.equal(native.execute(stabilizeMolangTrig(source)), 0, 'native export protects exact trig zeros without patched builtins');
+for (const source of ['math.sin(math.random(0,360))', 'math.sin(q.next_angle())', 'math.sin(v.angle=v.angle+1)'])
+  assert.equal(stabilizeMolangTrig(source), source, 'side-effecting arguments are not duplicated');
 assert.equal(runtime.evaluate('q.add(v.amount, c.nested.value)'), 10);
 assert.equal(runtime.evaluate('c.enabled ? 5 : 9'), 5);
 assert.equal(runtime.evaluate('v.counter = v.counter + 1; return v.counter;'), 1);

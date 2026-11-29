@@ -45,7 +45,7 @@ if (!process.versions.electron) {
       <input id="disabled" type="number" disabled value="5"><input id="readonly" type="number" readonly value="5">
       <select id="select"><option>A</option><option disabled>B</option><optgroup disabled><option>C</option></optgroup><option>D</option></select>
       <div id="rebuild"></div><input id="limit" type="number" data-config-key="application.history-limit" value="60">
-      <div id="space"></div></div><dialog id="modal" class="theme-dialog"><input id="modalNumber" type="number" value="10"></dialog></body></html>`);
+      <div id="space"></div></div><div id="asyncSelect" style="position:fixed;left:300px;top:200px"></div><dialog id="modal" class="theme-dialog"><input id="modalNumber" type="number" value="10"></dialog></body></html>`);
     window = new BrowserWindow({ show: false, width: 900, height: 600 });
     await window.loadFile(fixture);
     const controller = pathToFileURL(path.resolve('src/screen/number-input/controller.js')).href;
@@ -162,6 +162,25 @@ if (!process.versions.electron) {
       enter($('rebuild').firstChild);hoverClock+=200;
       rawWheel($('rebuild').firstChild);rawWheel($('rebuild').firstChild);
       equal($('rebuild').firstChild.value,'5','redraw does not re-arm an already enabled wheel');
+      function rebuildSelect(index){
+        $('asyncSelect').innerHTML='<select data-choice="async"><option>A</option><option>B</option><option>C</option><option>D</option></select>';
+        const input=$('asyncSelect').firstChild;input.selectedIndex=index;
+        input.addEventListener('change',()=>queueMicrotask(()=>rebuildSelect(input.selectedIndex)));
+      }
+      rebuildSelect(0);enter($('asyncSelect').firstChild);hoverClock+=200;
+      rawWheel($('asyncSelect').firstChild,100);await Promise.resolve();
+      const replacedSelect=$('asyncSelect').firstChild, selectBox=replacedSelect.getBoundingClientRect();
+      equal(replacedSelect.selectedIndex,1,'select commits before asynchronous redraw');
+      document.dispatchEvent(new PointerEvent('pointerout',{bubbles:true,relatedTarget:document.body,clientX:selectBox.left+4,clientY:selectBox.top+4}));
+      enter(replacedSelect);rawWheel(replacedSelect,100);await Promise.resolve();
+      equal($('asyncSelect').firstChild.selectedIndex,2,'redraw boundary events do not reset an armed select');
+      hoverClock++;rawWheel($('asyncSelect').firstChild,100);await Promise.resolve();
+      equal($('asyncSelect').firstChild.selectedIndex,3,'continuous select wheel does not require a second 200 ms dwell');
+      $('asyncSelect').firstChild.dispatchEvent(new PointerEvent('pointerout',{bubbles:true,relatedTarget:document.body}));
+      enter($('asyncSelect').firstChild);rawWheel($('asyncSelect').firstChild,-100);
+      equal($('asyncSelect').firstChild.selectedIndex,3,'physically leaving a rebuilt select resets its dwell');
+      hoverClock+=200;rawWheel($('asyncSelect').firstChild,-100);await Promise.resolve();
+      equal($('asyncSelect').firstChild.selectedIndex,2,'rebuilt select unlocks once after returning');
       let commits=0;$('limit').addEventListener('change',()=>commits++);
       down($('limit'));move(8);move(4);equal(commits,0,'history trimming waits for mouse-up');up();equal(commits,1,'history limit committed once');
       $('modal').showModal();down($('modalNumber'));

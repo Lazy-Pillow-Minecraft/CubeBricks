@@ -1,4 +1,5 @@
 import { ANIMATION_CHANNELS } from './channels.js';
+import { curveExpressions } from './custom-curve.js';
 import { createMolangInspector } from '../common/molang/inspect.js';
 import { molangVariableEnvironment } from '../common/molang/variables.js';
 
@@ -11,6 +12,8 @@ export function animationExpressionChanged(before, after) {
 
 export function createAnimationDiagnostics() {
   let cache = new WeakMap(), environmentRows, environmentSignature = '';
+  let lastBase, lastParticles, mergedParticles;
+  let externalExpressions = [];
   let inspect = createMolangInspector({ queries: {
     anim_time: 0, life_time: 0, delta_time: 0, key_frame_lerp_time: 0
   } });
@@ -22,19 +25,30 @@ export function createAnimationDiagnostics() {
       for (const issue of inspect(source)) if (issues.length < 32) issues.push({ ...issue, location: { clip: clip.uid, ...location } });
     }
     for (const field of ['blend_weight', 'anim_time_update']) check(clip.native?.animation?.[field], { field });
+    for (const binding of externalExpressions) check(binding.source, { field: binding.name });
     for (const [bone, track] of Object.entries(clip.tracks)) for (const channel of ANIMATION_CHANNELS) {
       for (const key of track[channel] || []) for (const side of ['value', 'pre'])
         for (const [axis, source] of (key[side] || []).entries()) check(source, { bone, channel, axis, frame: key.frame });
+      for (const segment of track.transitions?.[channel] || []) for (const source of [...segment.args || [], ...curveExpressions(segment.curve)])
+        check(source, { bone, channel, frame: segment.from });
     }
     return Object.freeze(issues);
   }
   return {
+    withParticles(base, particles) {
+      if (!particles?.length) return base;
+      if (lastBase !== base || lastParticles !== particles) {
+        lastBase = base; lastParticles = particles; mergedParticles = [...base, ...particles];
+      }
+      return mergedParticles;
+    },
     setEnvironment(rows) {
       if (environmentRows === rows) return;
       environmentRows = rows;
       const external = molangVariableEnvironment(rows);
       if (environmentSignature === external.signature) return;
       environmentSignature = external.signature;
+      externalExpressions = [...external.expressions, ...external.temporaries];
       inspect = createMolangInspector({ queries: { anim_time: 0, life_time: 0, delta_time: 0, key_frame_lerp_time: 0,
         ...external.queries }, context: external.context });
       cache = new WeakMap();

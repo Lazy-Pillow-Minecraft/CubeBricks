@@ -2,12 +2,13 @@ import { TOOL_REGISTRY, PAINT_TOOLS, PAINT_ERASE_TOOLS } from './tool-registry.j
 import { shapeRegistry } from '../shapes/builtins.js';
 import { formatRules } from '../common/core/format-constraints.js';
 import { configRegistry, TOOL_TRANSFORM_SPACE } from '../common/config/app-config.js';
+import { createBoneRenderControl } from '../screen/bone-render-control.js';
 
 const DEFAULT_TOOLS = { edit: 'move', uv: 'faceSelect', paint: 'brush', animate: 'move' };
 
 export function createToolModeController({
   state, $, $$, inspectorController, exitSubdivisionEdit, renderOutliner,
-  stopTimeline, renderInspector, renderScene, toast, sceneCanvas,
+  renderInspector, renderScene, toast, sceneCanvas,
   cancelKnifeSelection, clearPaintGradientSelection, endPointerDrag,
   getTexturePaintDrag, endTexturePaintPointer, selectedTopLevelNodes,
   paintToolErasing, paintSetting, getKnifePreviewLabel,
@@ -16,7 +17,8 @@ export function createToolModeController({
   getDockManager, finishPaintSelection, saveProjectTools, refreshToolbox = () => {}
 }) {
   let temporaryPaintTool = null;
-  let renderModeBeforePaint = null;
+  const boneRenderControl = createBoneRenderControl({ state, $, renderScene, closeRenderMenu: () => setRenderModeMenu(false) });
+  const renderModesBeforePaint = new WeakMap();
   function toolSupportsMode(tool, mode = state.mode) {
     const registered = TOOL_REGISTRY[tool]?.modes.includes(mode);
     if (!registered) return false;
@@ -35,19 +37,19 @@ export function createToolModeController({
     }
   }
 
-  function setMode(mode) {
+  function setMode(mode, { restoringProject = false } = {}) {
     if (state.project.formatId === 'minecraft_skin') mode = 'paint';
     if (mode === 'display' && state.project.formatId !== 'java_block_item') mode = 'edit';
     if (mode === 'animate' && state.project.formatId === 'java_block_item') mode = 'display';
     if (mode === 'uv' && !state.separateUvMode) mode = 'edit';
-    if (state.mode === 'paint' && mode !== 'paint') finishPaintSelection?.();
+    if (!restoringProject && state.mode === 'paint' && mode !== 'paint') finishPaintSelection?.();
     if (mode === 'paint' && inspectorController.subdivisionSession) exitSubdivisionEdit(false);
-    if (mode === 'paint' && state.mode !== 'paint') {
-      renderModeBeforePaint = state.renderMode;
+    if (mode === 'paint' && (restoringProject || state.mode !== 'paint')) {
+      if (!renderModesBeforePaint.has(state.project)) renderModesBeforePaint.set(state.project, state.renderMode);
       state.renderMode = 'textured';
-    } else if (state.mode === 'paint' && mode !== 'paint' && renderModeBeforePaint) {
-      state.renderMode = renderModeBeforePaint;
-      renderModeBeforePaint = null;
+    } else if (mode !== 'paint' && (restoringProject || state.mode === 'paint') && renderModesBeforePaint.has(state.project)) {
+      state.renderMode = renderModesBeforePaint.get(state.project);
+      renderModesBeforePaint.delete(state.project);
     }
     const previousMode = state.mode;
     state.mode = mode;
@@ -67,25 +69,26 @@ export function createToolModeController({
       $('[data-action="toggleShapeCreate"]').setAttribute('aria-expanded', 'false');
     }
     updateRenderModeControl();
-    renderOutliner();
+    if (!restoringProject) renderOutliner();
     document.body.dataset.editorMode = mode;
+    if (mode !== 'animate') state.timelineScrubbing = false;
     if (mode !== 'paint') {
       $('#textureBrushCursor').hidden = true;
       $('#texturePreview').style.cursor = '';
     }
-    if (mode !== 'animate' && state.timelinePlaying) stopTimeline();
     getDockManager()?.setMode(mode);
     applyModePanelVisibility();
     $$('.mode-tab').forEach(button => button.classList.toggle('active', button.dataset.mode === mode));
     updateToolVisibility();
-    if (mode !== previousMode || !toolSupportsMode(state.tool, mode)) restoreModeTool();
+    if (restoringProject || mode !== previousMode || !toolSupportsMode(state.tool, mode)) restoreModeTool();
     else updateToolOptions();
     $('#viewLabel').textContent = mode === 'paint' ? '三維繪畫' : mode === 'uv' ? 'UV 編輯' : mode === 'animate' ? '動畫編輯' : mode === 'display' ? '顯示設置' : '實體著色';
-    if (mode === 'paint') activateDock('palette', { expand: false });
-    if (mode === 'animate') activateDock('timeline', { expand: false });
-    renderInspector();
-    renderScene();
-    toast({ edit: '編輯模式', uv: 'UV 編輯模式', paint: '繪畫模式', animate: '動畫編輯', display: '顯示設置（開發中）' }[mode]);
+    if (!restoringProject && mode === 'paint') activateDock('palette', { expand: false });
+    if (!restoringProject && mode === 'animate') activateDock('timeline', { expand: false });
+    // Project activation rebuilds texture state and calls renderAll afterwards.
+    // Applying the mode here must not draw once with the previous atlas first.
+    if (!restoringProject) { renderInspector(); renderScene(); }
+    if (!restoringProject) toast({ edit: '編輯模式', uv: 'UV 編輯模式', paint: '繪畫模式', animate: '動畫編輯', display: '顯示設置（開發中）' }[mode]);
   }
 
   function updateToolVisibility() {
@@ -256,7 +259,7 @@ export function createToolModeController({
     $('#paintGradientStartAlpha').disabled = state.paintGradientPalette;
     $('#paintGradientEndAlpha').disabled = state.paintGradientPalette;
     $('#snapButton').hidden = state.mode === 'display' || paintTool || state.tool === 'paintSelection'
-      || state.tool === 'toolbox' && state.toolboxCategory !== 'scale';
+      || state.tool === 'toolbox' && (state.mode !== 'edit' || state.toolboxCategory !== 'scale');
     const knifePreview = getKnifePreviewLabel();
     $('#knifeStatus').textContent = knifePreview ? `預覽：${knifePreview}` : state.knifeSelection ? '選擇橫切或豎切' : '選擇切割點';
     if (!lane.hidden) $('#toolContext').textContent = labels[state.tool];
@@ -291,6 +294,7 @@ export function createToolModeController({
   const renderModeLabels = Object.freeze({ wireframe: '線框', solid: '體塊', textured: '紋理', normal: '法向' });
 
   function updateRenderModeControl() {
+    boneRenderControl.refresh();
     const label = renderModeLabels[state.renderMode] || renderModeLabels.textured;
     const button = $('#renderModeButton');
     button.dataset.mode = state.renderMode;

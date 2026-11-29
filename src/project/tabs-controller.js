@@ -4,12 +4,13 @@ import { normalizeTextureLayers, releaseTextureRasters } from '../common/core/te
 import { isolateTextureLayerIds } from '../common/core/texture-layer-identity.js';
 import { ConfigKey, configRegistry } from '../common/config/app-config.js';
 import { showAppChoice } from '../screen/prompt-dialog.js';
+import { geckoProjectOption } from './new-project-options.js';
 
 export const PROJECT_SESSION_KEYS = Object.freeze([
   'project', 'selectedUid', 'selectedUids', 'selectedGenerated', 'selectionAnchorUid', 'selectedCurveNodeIndex', 'selectedModifierUid', 'filePath', 'dirty', 'history', 'future',
   'knifeSelection', 'knifeHover', 'knifePointer', 'vertexSnapSource', 'zoom', 'panX', 'panY', 'yaw', 'pitch',
   'target', 'axisView', 'axisViewSign', 'axisViewCameras', 'generalCamera', 'referenceImageSelection', 'referenceImageSources', 'collapsedGroups', 'textureAssets', 'textureGroups', 'activeTextureUid', 'paintHistory', 'paintFuture', 'timelineFrame',
-  'selectedUvFaces', 'textureView', 'paintSelection', 'toolsByMode', 'activeAnimationUid', 'selectedAnimationKeys'
+  'selectedUvFaces', 'textureView', 'paintSelection', 'toolsByMode', 'activeAnimationUid', 'selectedAnimationKeys', 'selectedAnimationTransition', 'selectedAnimationTransitions', 'mode', 'tool', 'boneRenderMode', 'timelinePlaying'
 ]);
 
 export function createProjectTabsController({ state, $, escapeHtml, escapeAttribute, projectTabsNode,
@@ -50,7 +51,8 @@ export function createProjectTabsController({ state, $, escapeHtml, escapeAttrib
   }
 
   function createProjectSession(project, options = {}) {
-    const selectedUid = options.selectedUid ?? project.elements[0]?.uid ?? null;
+    const requestedUid = options.selectedUid ?? project.elements.find(element => element.type !== 'bone')?.uid ?? null;
+    const selectedUid = project.getNode(requestedUid)?.type === 'bone' ? null : requestedUid;
     const textureAssets = isolateTextureLayerIds((options.textureAssets || []).map(asset => ({
       ...asset,
       _uid: textureUid(asset),
@@ -60,6 +62,11 @@ export function createProjectTabsController({ state, $, escapeHtml, escapeAttrib
     const preferredTexture = textureAssets.find(asset => asset.useAsDefault) || textureAssets[0] || null;
     return {
       project,
+      // Workspace mode belongs to this open tab only. Native project files and
+      // recovery records never persist it, so reopening starts in edit mode.
+      mode: 'edit',
+      boneRenderMode: 'normal',
+      tool: 'move',
       selectedUid,
       selectedUids: new Set(selectedUid ? [selectedUid] : []),
       selectedGenerated: null,
@@ -96,8 +103,11 @@ export function createProjectTabsController({ state, $, escapeHtml, escapeAttrib
       selectedUvFaces: new Set(),
       textureView: { zoom: 1, panX: 0, panY: 0 },
       timelineFrame: 0,
+      timelinePlaying: false,
       activeAnimationUid: project.animations[0]?.uid || null,
       selectedAnimationKeys: [],
+      selectedAnimationTransition: null,
+      selectedAnimationTransitions: [],
       toolsByMode: {}
     };
   }
@@ -172,7 +182,7 @@ export function createProjectTabsController({ state, $, escapeHtml, escapeAttrib
     activeProjectTabId = tabId;
     if (tab.kind === 'home') {
       if (homeSession) for (const key of PROJECT_SESSION_KEYS) state[key] = homeSession[key];
-      state.dragging = null;
+      state.dragging = null; state.timelineScrubbing = false;
       cancelCameraFocus();
       updateProjectStateLabel();
       renderProjectTabs();
@@ -181,7 +191,7 @@ export function createProjectTabsController({ state, $, escapeHtml, escapeAttrib
     }
     state.projectHomeActive = false;
     for (const key of PROJECT_SESSION_KEYS) state[key] = tab.session[key];
-    state.dragging = null;
+    state.dragging = null; state.timelineScrubbing = false;
     referenceImages.resetInteraction();
     state.hitAreas = [];
     state.lockedHoverPoint = null;
@@ -353,6 +363,9 @@ export function createProjectTabsController({ state, $, escapeHtml, escapeAttrib
     $('#projectInfoFormat').textContent = modelFormatRegistry.get(project.formatId)?.name || project.formatId;
     $('#projectInfoJavaVersionRow').hidden = project.formatId !== 'java_block_item';
     $('#projectInfoJavaBoundsRow').hidden = project.formatId !== 'java_block_item';
+    const gecko = geckoProjectOption(project.formatId, project.formatData);
+    $('#projectInfoGeckoRow').hidden = !gecko.available;
+    $('#projectInfoGecko').checked = gecko.enabled;
     $('#projectInfoJavaBoundsDisabled').checked = project.formatData?.javaBlockBoundsEnabled === false;
     $('#projectInfoJavaVersion').value = project.formatData?.javaBlockVersion || JavaBlockVersion.LEGACY;
     $('#projectInfoJavaVersionButton').textContent = $('#projectInfoJavaVersion').selectedOptions[0]?.textContent || '';
@@ -382,10 +395,13 @@ export function createProjectTabsController({ state, $, escapeHtml, escapeAttrib
     const description = $('#projectInfoDescription').value.trim();
     const javaVersion = $('#projectInfoJavaVersionRow').hidden ? null : $('#projectInfoJavaVersion').value;
     const javaBoundsEnabled = javaVersion === null ? null : !$('#projectInfoJavaBoundsDisabled').checked;
+    const previousGecko = geckoProjectOption(project.formatId, project.formatData).enabled;
+    const geckoLib = $('#projectInfoGeckoRow').hidden ? previousGecko : $('#projectInfoGecko').checked;
     const modelChanged = name !== project.name || width !== (project.textureSize?.[0] || 16) || height !== (project.textureSize?.[1] || 16)
       || snap !== (project.snap?.subdivisions || state.settingsSnap) || description !== (project.formatData?.projectDescription || '')
       || javaVersion !== null && javaVersion !== (project.formatData?.javaBlockVersion || JavaBlockVersion.LEGACY)
-      || javaBoundsEnabled !== null && javaBoundsEnabled !== (project.formatData?.javaBlockBoundsEnabled !== false);
+      || javaBoundsEnabled !== null && javaBoundsEnabled !== (project.formatData?.javaBlockBoundsEnabled !== false)
+      || geckoLib !== previousGecko;
     const historyChanged = historyLimit !== previousHistoryLimit;
     if (modelChanged) {
       if (tab.journalPending) void flushProjectJournal(tab);
@@ -399,7 +415,7 @@ export function createProjectTabsController({ state, $, escapeHtml, escapeAttrib
       project.textureSize = [width, height];
       project.snap = { subdivisions: snap };
       project.formatData = {
-        ...(project.formatData || {}), projectDescription: description,
+        ...(project.formatData || {}), projectDescription: description, geckoLib,
         ...(javaVersion === null ? {} : { javaBlockVersion: javaVersion, javaBlockBoundsEnabled: javaBoundsEnabled })
       };
       constrainProject(project);
@@ -444,6 +460,20 @@ export function createProjectTabsController({ state, $, escapeHtml, escapeAttrib
       if (tab.session.project.historyLimit === historyLimit) tab.session.project.historyLimit = previousHistoryLimit;
       toast(error.message);
     });
+  }
+
+  function persistProjectMolangPreview(value) {
+    const tab = projectTabById(activeProjectTabId);
+    if (!tab || !window.cubeBricksDesktop?.updateProjectJournalSettings) return;
+    void flushProjectJournal(tab);
+    tab.recentModelHistory?.reset(null, null);
+    const save = async () => {
+      await tab.journalReady;
+      await window.cubeBricksDesktop.updateProjectJournalSettings({ journalId: tab.journalId, animationMolangPreview: value });
+    };
+    const saved = (tab.journalWrites || Promise.resolve()).catch(() => {}).then(save);
+    tab.journalWrites = saved;
+    saved.catch(error => toast(error.message));
   }
 
   function initializeProjectTabs() {
@@ -528,6 +558,7 @@ export function createProjectTabsController({ state, $, escapeHtml, escapeAttrib
     get draggingInsertIndex() { return draggingProjectTabInsertIndex; },
     set draggingInsertIndex(value) { draggingProjectTabInsertIndex = value; },
     clearEditingProjectTab,
+    persistProjectMolangPreview,
     projectTabById, projectTabLabel, discardProjectTabJournal,
     createProjectSession, captureProjectSession, syncActiveProjectTab,
     renderProjectTabs, updateProjectStateLabel, activateProjectTab, addProjectTab, addHomeTab, removeProjectTab, deleteWorkspaceProject,

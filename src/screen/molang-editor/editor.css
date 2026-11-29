@@ -20,6 +20,7 @@
 .molang-number { color: color-mix(in srgb, #e7a55d 80%, var(--text)); }
 .molang-query { color: color-mix(in srgb, #55bde0 80%, var(--text)); }
 .molang-variable { color: color-mix(in srgb, #d98ac6 80%, var(--text)); }
+.molang-local { color: color-mix(in srgb, #5edec4 80%, var(--text)); }
 .molang-temp { color: color-mix(in srgb, #a3bc68 80%, var(--text)); }
 .molang-context, .molang-array { color: color-mix(in srgb, #63bdaa 80%, var(--text)); }
 .molang-function { color: color-mix(in srgb, #c6abef 80%, var(--text)); }

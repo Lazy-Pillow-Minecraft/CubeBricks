@@ -14,6 +14,9 @@ import { buildPaintExplodeOffsets, applyPaintExplodeOffsets } from './paint-expl
 import { SELECTION_STRIPE_SIZE, SELECTION_STRIPE_PIXELS, selectionStripePhase } from '../utils/selection-stripes.js';
 import { performanceMonitor } from '../utils/performance-monitor.js';
 import { AnimationMeshCache } from '../animation/mesh-cache.js';
+import { ParticleRenderer } from '../particles/renderer.js';
+import { BoneMeshRenderer } from './bone-mesh.js';
+import { supportsBones, boneRenderMode } from '../common/core/bone-display.js';
 import { projectCullsBackfaces, faceAcceptsInteraction, faceAcceptsCameraInteraction } from './face-culling.js';
 import { applyGroupTransforms, rotatePoint } from '../common/core/geometry-utils.js';
 import { RenderPass, MinecraftRenderType, getMinecraftRenderType, getSurfaceRenderMode } from './render-types.js';
@@ -124,6 +127,7 @@ export class WebGLSceneRenderer {
     this.selectionStripeLocation = this.gl.getUniformLocation(this.program, 'uSelectionStripe');
     this.selectionStripeViewportLocation = this.gl.getUniformLocation(this.program, 'uSelectionStripeViewport');
     this.useLogDepthLocation = this.gl.getUniformLocation(this.program, 'uUseLogDepth');
+    this.tintTextureLocation = this.gl.getUniformLocation(this.program, 'uTintTexture');
     this.logDepthFactorLocation = this.gl.getUniformLocation(this.program, 'uLogDepthFactor');
     this.gl.useProgram(this.program);
     this.currentProgram = this.program;
@@ -506,10 +510,34 @@ export class WebGLSceneRenderer {
     const overlay = this.lastOverlayState;
     if (!overlay || !this.restoreBaseFrame(overlay.outputWidth, overlay.outputHeight)) return false;
     this.compositeLockedLayer(camera, overlay.targetFramebuffer, overlay.outputWidth, overlay.outputHeight);
+    this.restoreBoneSceneDepth(overlay, camera);
     this.drawEditorLines(overlay.project, camera, overlay.dynamicUids, overlay.lockedUids,
       overlay.ownerPoints, overlay.viewProjection);
+    this.drawBoneElements(overlay.project, camera, overlay.viewProjection);
     this.lastCameraInput = { ...this.lastCameraInput, ...camera };
     return true;
+  }
+
+  restoreBoneSceneDepth(overlay, camera) {
+    if (boneRenderMode(camera) !== 'normal' || !this.boneRenderer?.meshes
+      || this.boneElementCache?.project !== overlay.project
+      || !this.boneElementCache.bones.some(bone => bone.visible !== false)) return;
+    const { gl } = this;
+    // preserveDrawingBuffer:false permits the browser to discard depth after
+    // presenting. The cached base image restores colour only, so unlocked
+    // model surfaces must also restore depth before normal bones are replayed.
+    // Reuse the existing GPU batches; no CPU geometry or picking rebuild.
+    gl.depthMask(true); gl.clearDepth(1); gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.colorMask(false, false, false, false);
+    try {
+      this.drawGrid(overlay.project, camera, overlay.viewProjection);
+      this.drawPlayerReference(camera, overlay.viewProjection);
+      this.drawSurfaceGeometry(overlay.project, camera, overlay.minecraftRenderType,
+        overlay.dynamicUids, overlay.lockedUids, overlay.viewProjection, this.lastCameraState);
+      this.drawBoneElements(overlay.project, camera, overlay.viewProjection, 'reference-depth');
+      // drawEditorLines restores locked/generated depth next, using the same
+      // path as a full frame. Above/below bones need none of these depth draws.
+    } finally { gl.colorMask(true, true, true, true); }
   }
 
   drawModifierGhostOverlay(project, camera, minecraftRenderType, dynamicUids, lockedUids,
@@ -1101,9 +1129,20 @@ export class WebGLSceneRenderer {
     this.drawGrid(project, camera, viewProjection);
     this.drawSurfaceGeometry(project, camera, minecraftRenderType, dynamicUids, lockedUids,
       viewProjection, this.lastCameraState);
+    // Normal bones are already in the base image. Keep reference fragments
+    // behind them out of this layer; fragments in front retain their alpha
+    // and blend over the bone instead of hiding it with an opaque depth test.
+    this.drawBoneElements(project, camera, viewProjection, 'reference-depth');
     gl.colorMask(true, true, true, true);
     gl.clear(gl.COLOR_BUFFER_BIT);
     this.drawLockedGeometry(project, camera, minecraftRenderType, dynamicUids, lockedUids, viewProjection, false);
+    if (camera.boneEditOwnerUid) {
+      const others = project.elements.filter(element => element.type === 'bone' && element.uid !== camera.boneEditOwnerUid);
+      if (others.length || this.ghostBoneRenderer) {
+        this.ghostBoneRenderer ||= new BoneMeshRenderer(this);
+        this.ghostBoneRenderer.draw(others, camera, viewProjection, { project });
+      }
+    }
   }
 
   paintExplodeInstanceTranslation(instance, uid) {
@@ -1251,6 +1290,10 @@ export class WebGLSceneRenderer {
 
   // Draw the surface passes from the same batches used for picking.
   drawSurfaceGeometry(project, camera, minecraftRenderType, dynamicUids, lockedUids, viewProjection, cameraState) {
+    // Opaque helpers belong below translucent surface colour, while their
+    // depth keeps any transparent faces behind the helper from bleeding over it.
+    if (camera.renderMode === 'textured' && minecraftRenderType.pass === RenderPass.TRANSLUCENT)
+      this.drawBoneElements(project, camera, viewProjection, 'surface-base');
     const { gl } = this;
     if (camera.renderMode === 'wireframe') return;
     if (camera.faceDistinct && minecraftRenderType.pass !== RenderPass.TRANSLUCENT) {
@@ -1776,6 +1819,8 @@ export class WebGLSceneRenderer {
     this.lastCameraState = cameraState;
     this.lastCameraInput = { ...camera };
 
+    this.drawBoneElements(project, camera, viewProjection, 'underlay');
+
     if (camera.mode === 'animate' && this.animationMeshes?.ready(project, this.staticCache)) {
       this.lastOwnerPoints = new Map(); this.lastHelperPoints = [];
       const animationCamera = camera.captureModelOnly ? { ...camera, selectedUids: EMPTY_FACE_SELECTION } : camera;
@@ -1792,6 +1837,8 @@ export class WebGLSceneRenderer {
         this.compositeLockedLayer({ lockedDefaultAlpha: 75, lockedHoverFade: false },
           useMippedAntialias ? this.postFramebuffer : null, renderWidth, renderHeight);
       }
+      this.drawAnimationParticles(camera, cameraState, viewProjection);
+      this.drawBoneElements(project, camera, viewProjection);
       if (useMippedAntialias) this.presentAntialiased(pixelWidth, pixelHeight, renderWidth, renderHeight);
       return;
     }
@@ -1902,7 +1949,9 @@ export class WebGLSceneRenderer {
     }
     const lockedState = this.getLockedState(project);
     const lockedUids = camera.captureModelOnly ? new Set()
-      : camera.subdivisionEditOwnerUid ? new Set(lockedState.uids) : lockedState.uids;
+      : camera.subdivisionEditOwnerUid || camera.boneEditOwnerUid ? new Set(lockedState.uids) : lockedState.uids;
+    if (!camera.captureModelOnly && camera.boneEditOwnerUid)
+      for (const element of project.elements) if (element.uid !== camera.boneEditOwnerUid) lockedUids.add(element.uid);
     if (!camera.captureModelOnly && camera.subdivisionEditOwnerUid) {
       for (const element of project.elements) {
         if (element.uid !== camera.subdivisionEditOwnerUid
@@ -1910,7 +1959,7 @@ export class WebGLSceneRenderer {
       }
     }
     this.currentLockedKey = camera.captureModelOnly ? ''
-      : camera.subdivisionEditOwnerUid ? [...lockedUids].sort().join('|') : lockedState.key;
+      : camera.subdivisionEditOwnerUid || camera.boneEditOwnerUid ? [...lockedUids].sort().join('|') : lockedState.key;
     this.lastLockedUids = lockedUids;
     this.lastNodeByUid = lockedState.nodes;
     if (this.framePointCache?.static !== this.staticCache
@@ -1968,6 +2017,7 @@ export class WebGLSceneRenderer {
       this.drawGrid(project, camera, viewProjection);
       this.drawModifierGhostOverlay(project, camera, minecraftRenderType, dynamicUids, lockedUids,
         viewProjection, null, pixelWidth, pixelHeight);
+      this.drawBoneElements(project, camera, viewProjection, 'reference-base');
       this.drawLockedOverlay(project, camera, minecraftRenderType, dynamicUids, lockedUids,
         ownerPoints, viewProjection, null, pixelWidth, pixelHeight, renderWidth, renderHeight);
       this.drawFaceLabel(camera, viewProjection);
@@ -1981,6 +2031,7 @@ export class WebGLSceneRenderer {
       this.drawSurfaceGeometry(project, camera, minecraftRenderType, dynamicUids, lockedUids, viewProjection, cameraState);
       this.drawModifierGhostOverlay(project, camera, minecraftRenderType, dynamicUids, lockedUids,
         viewProjection, null, pixelWidth, pixelHeight);
+      this.drawBoneElements(project, camera, viewProjection, 'reference-base');
       this.drawLockedOverlay(project, camera, minecraftRenderType, dynamicUids, lockedUids,
         ownerPoints, viewProjection, null, pixelWidth, pixelHeight, pixelWidth, pixelHeight);
       this.drawFaceLabel(camera, viewProjection);
@@ -1990,6 +2041,40 @@ export class WebGLSceneRenderer {
       this.drawEditorLines(project, camera, dynamicUids, lockedUids, ownerPoints, viewProjection);
     }
 
+    this.drawBoneElements(project, camera, viewProjection);
+  }
+
+  drawBoneElements(project, camera, matrix, phase = 'overlay') {
+    if (camera.captureModelOnly) return;
+    if (phase === 'underlay' && !camera.boneEditOwnerUid && this.ghostBoneRenderer?.buffers.size)
+      this.ghostBoneRenderer.draw([], camera, matrix, { project });
+    const cached = this.boneElementCache;
+    if (cached?.project !== project || cached.elements !== project.elements || cached.count !== project.elements.length
+      || cached.revision !== this.geometryRevision || cached.formatId !== project.formatId) this.boneElementCache = {
+      project, elements: project.elements, count: project.elements.length, revision: this.geometryRevision, formatId: project.formatId,
+      bones: supportsBones(project) ? project.elements.filter(element => element.type === 'bone') : []
+    };
+    const bones = camera.boneEditOwnerUid
+      ? this.boneElementCache.bones.filter(bone => bone.uid === camera.boneEditOwnerUid) : this.boneElementCache.bones;
+    if (!bones.some(bone => bone.visible !== false)) {
+      this.boneRenderer?.draw([], camera, matrix);
+      return;
+    }
+    const mode = boneRenderMode(camera);
+    const referenceBase = mode === 'normal' && camera.mode !== 'animate' && this.lastLockedUids?.size;
+    const surfaceBase = mode === 'normal' && camera.mode !== 'animate' && camera.renderMode === 'textured'
+      && getMinecraftRenderType(project.renderType).pass === RenderPass.TRANSLUCENT;
+    const targetPhase = mode === 'below' ? 'underlay' : surfaceBase ? 'surface-base' : referenceBase ? 'reference-base' : 'overlay';
+    // The surface pass already primed normal-bone depth for translucent scenes.
+    if (phase === 'reference-depth' ? !referenceBase || surfaceBase : phase !== targetPhase) return;
+    this.boneRenderer ||= new BoneMeshRenderer(this);
+    this.boneRenderer.draw(bones, camera, matrix, { layered: mode !== 'normal', project });
+  }
+
+  drawAnimationParticles(camera, cameraState, matrix) {
+    if (camera.mode !== 'animate' || !this.particlePreview?.system) return;
+    this.particleRenderer ||= new ParticleRenderer(this);
+    this.particleRenderer.draw(this.particlePreview, cameraState, matrix);
   }
 
   captureImageCanvas() {
@@ -2667,8 +2752,8 @@ export class WebGLSceneRenderer {
 
   drawBuffer(buffer, vertexCount, primitive, matrix, {
     depthWrite = true, cull = true, renderMode = 1, alphaMode = 0, blend = false, first = 0, opacity = 1,
-    modelTransform = null, depthTest = true, texture = null, flipWinding = false, colorOverride = null,
-    ranges = null, indices = null, animationBatch = null, clipSpaceVertices = false
+    modelTransform = null, depthTest = true, texture = null, flipWinding = false, colorOverride = null, additive = false, tintTexture = false,
+    ranges = null, indices = null, animationBatch = null, clipSpaceVertices = false, shade = null
   } = {}) {
     if (!vertexCount) return;
     const { gl } = this;
@@ -2677,6 +2762,10 @@ export class WebGLSceneRenderer {
       this.currentProgram = this.program;
     }
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    if (this.lastUniformTintTexture !== tintTexture) {
+      gl.uniform1i(this.tintTextureLocation, tintTexture ? 1 : 0);
+      this.lastUniformTintTexture = tintTexture;
+    }
     if (this.lastUniformClipSpaceVertices !== clipSpaceVertices) {
       gl.uniform1i(this.clipSpaceVerticesLocation, clipSpaceVertices ? 1 : 0);
       this.lastUniformClipSpaceVertices = clipSpaceVertices;
@@ -2703,7 +2792,7 @@ export class WebGLSceneRenderer {
       gl.uniformMatrix4fv(this.modelTransformLocation, false, modelMatrix);
       this.lastUploadedModelTransform = [...modelMatrix];
     }
-    const previewShade = this.previewShade ? 1 : 0;
+    const previewShade = (shade ?? this.previewShade) ? 1 : 0;
     if (this.lastUniformPreviewShade !== previewShade) {
       gl.uniform1i(this.previewShadeLocation, previewShade);
       this.lastUniformPreviewShade = previewShade;
@@ -2781,7 +2870,7 @@ export class WebGLSceneRenderer {
     if (blend) {
       gl.enable(gl.BLEND);
       gl.blendEquation(gl.FUNC_ADD);
-      gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.blendFuncSeparate(gl.SRC_ALPHA, additive ? gl.ONE : gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     } else gl.disable(gl.BLEND);
     if (indices) {
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indices.buffer);

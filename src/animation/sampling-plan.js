@@ -1,5 +1,7 @@
 import { ANIMATION_CHANNELS, restChannel } from './channels.js';
 import { sampleChannel } from './keyframes.js';
+import { channelTransitions } from './transitions.js';
+import { curveExpressions } from './custom-curve.js';
 
 export const samePose = (a, b) => a && ANIMATION_CHANNELS.every(channel =>
   a[channel].every((value, axis) => value === b[channel][axis]));
@@ -22,8 +24,11 @@ export function createSamplingPlan(project, clip, revision, runtime, previous = 
       for (const key of keys) for (const value of [...key.value, ...(key.pre || [])]) {
         if (typeof value === 'string') { sources.add(value); expressions = true; }
       }
+      for (const segment of track.transitions?.[channel] || []) for (const value of [...segment.args || [], ...curveExpressions(segment.curve)]) {
+        if (typeof value === 'string') { sources.add(value); expressions = true; }
+      }
       const constant = !expressions && keys.length <= 1 && !keys[0]?.pre;
-      return { channel, keys, cursor: { index: -1 }, constant, expressions,
+      return { channel, keys, transitions: channelTransitions(track, channel), cursor: { index: -1 }, constant, expressions,
         value: constant ? sampleChannel(keys, Infinity, channel) : null };
     });
     entries.push({ uid: group.uid, channels, constant: channels.every(item => item.constant),

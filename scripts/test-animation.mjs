@@ -7,6 +7,19 @@ import { buildFaceBvh } from '../src/render/face-bvh.js';
 import { identity } from '../src/render/viewport-math.js';
 import { createTransformContext } from '../src/editor/transform-context.js';
 import { rotateVector } from '../src/utils/math/rotation.js';
+import { defaultAnimationName } from '../src/animation/naming.js';
+
+for (const [name, stem] of [['My Project', 'my_project'], ['电鳗发电机', 'dian_man_fa_dian_ji'],
+  ['鸚鵡螺', 'ying_wu_luo'], ['Café', 'cafe'], ['Привет', 'privet'], ['', 'untitled'], ['🦊😀', 'untitled'], ['---', 'untitled']]) {
+  assert.equal(defaultAnimationName({ name }), `animation.${stem}.animation_1`, `default name for ${name}`);
+}
+const namedProject = { name: '模型', animations: [
+  { name: 'animation.mo_xing.animation_1' }, { name: 'animation.mo_xing.animation_3' }, { name: 'animation_2' }
+] };
+const beforeNaming = JSON.stringify(namedProject);
+assert.equal(defaultAnimationName(namedProject), 'animation.mo_xing.animation_2', 'avoid existing animation names within the project prefix');
+assert.equal(JSON.stringify(namedProject), beforeNaming, 'generating a default leaves display names and existing animations intact');
+assert.equal(defaultAnimationName({ ...namedProject, name: 'New Model' }), 'animation.new_model.animation_1', 'new animations use the current project name');
 
 const near = (a, b) => a.forEach((value, i) => assert.ok(Math.abs(value - b[i]) < 1e-6, `${a} != ${b}`));
 const cube = new Cube({ uid: 'cube', position: [2, 0, 0], size: [2, 2, 2] });

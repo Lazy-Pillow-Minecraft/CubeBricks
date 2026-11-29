@@ -150,14 +150,37 @@ test('a supplied cbmodel path opens directly and its home cover stays outside th
     assert.equal(opened.journalId, id);
     const { unpackArchive } = require('../electron/archive-codec.cjs');
     assert.ok(![...unpackArchive(await fs.readFile(filePath)).keys()].some(name => name.includes('cover')));
-    await app.call('project:cover-save', { journalId: id, dataUrl: null });
-    assert.equal((await app.call('project:list-workspace')).find(project => project.journalId === id).cover, null);
+    // Empty captures preserve the existing cover; only project deletion removes it.
+    assert.equal(await app.call('project:cover-save', { journalId: id, dataUrl: null }), false);
+    assert.equal((await app.call('project:list-workspace')).find(project => project.journalId === id).cover, `data:image/png;base64,${png}`);
     assert.equal(await app.call('project:journal-discard', { journalId: id }), false);
     await app.call('project:delete-workspace', { journalId: id });
     assert.equal(await app.call('project:cover-save', { journalId: id, dataUrl: `data:image/png;base64,${png}` }), false);
     await assert.rejects(fs.stat(path.join(root, 'profile', 'project-covers', `${id}.png`)), { code: 'ENOENT' });
   } finally {
     await app.release();
+    await fs.rm(root, { recursive: true, force: true });
+  }
+});
+
+test('Molang preview settings survive a desktop save and fresh application instance', async () => {
+  const root = await fs.mkdtemp(path.join(__dirname, '..', '.preview-setting-ipc-test-'));
+  const apps = [], id = 'project_12345678-1234-1234-1234-123456789078';
+  const filePath = path.join(root, 'preview.cbmodel');
+  const content = JSON.stringify({ name: 'preview', elements: [], groups: [], textures: [], formatData: {}, outliner: [] });
+  try {
+    const first = await application(root); apps.push(first);
+    await first.call('project:journal-init', { journalId: id, content });
+    const settings = await first.call('project:journal-settings', { journalId: id, animationMolangPreview: true });
+    assert.equal(settings.animationMolangPreview, true);
+    await first.call('project:save', { journalId: id, filePath, content });
+    await first.release();
+    const second = await application(root); apps.push(second);
+    const opened = await second.call('project:open', { filePath });
+    assert.equal(JSON.parse(opened.content).formatData.animationMolangPreview, true);
+  } finally {
+    await Promise.all(apps.map(app => app.release()));
+    assert.equal(path.dirname(root), path.resolve(__dirname, '..'));
     await fs.rm(root, { recursive: true, force: true });
   }
 });

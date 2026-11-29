@@ -41,7 +41,21 @@ Queries and context are read-only to expressions. Temporary variables clear befo
 
 ## Animation integration
 
-Variables is an independent dock card, stacked with Scene Hierarchy by default and detachable. Each entry has a field, display name, description, and numeric value. Entries can be added or removed, are saved with the project, and support undo/redo. Fields accept `query.custom_speed`, `variable.move_turn`, `context.strength`, or `q`/`v`/`c` aliases; an unqualified name uses `variable`. Names and descriptions are labels; expressions refer to the field.
+Variables is an Animation-only dock card, stacked with Scene Hierarchy by default and detachable. Its card and tab are hidden in Edit, UV and Paint modes. Each entry has a field, display name, description, and value. Entries can be added or removed, are saved with the project, and support undo/redo. Fields accept `query.custom_speed`, `variable.move_turn`, `temp.offset`, `context.strength`, or `q`/`v`/`t`/`c` aliases; an unqualified name uses `variable`. Names and descriptions are labels; expressions refer to the field.
+
+New entries receive a name such as `variable_1` and default to writable `variable` bindings. The type dropdown offers `variable`, `temp`, `query`, and `context`; the field editor accepts the member after the prefix. Variable and temporary values use wrapping multiline Molang editors with highlighting, completion, indentation, and numeric input, without spin buttons or wheel adjustment. Queries and contexts retain numeric controls. Each card can collapse to its name, full field on the left, and current-frame value on the right, with its description as a tooltip over the card. Values reuse the existing animation evaluation rather than executing expressions again. Disclosure changes do not create model history.
+
+Expression variables evaluate in dependency order each animation frame, independently of their list order, and repeated same-frame reads reuse the result. Source text persists with the project. `temp`/`t` bindings are prepared afresh for each expression; mutations do not leak into the next expression. Circular dependencies use a numeric fallback and report a diagnostic instead of hanging preview.
+
+Extract Common Numbers scans Molang in all project animations and replaces repeated numbers whose digit count exceeds the adjacent threshold (5 by default; signs and decimal points do not count). Strings, comments, timestamps, geometry values and inactive XYZ caches are excluded from repetition counts. One undo restores the entire extraction. Extracted numeric variables persist with the project and are written back as numeric values in native JSON and BBmodel exports, including the exported-Molang preview path.
+
+Automatically sliced built-in easing functions precompute fixed endpoints, denominators and coefficients and reuse the interval parameter, removing unnecessary general-purpose compensation and fallback branches from editable formulas. User-written source stays unchanged.
+
+`drawing-curve.js` stores Bezier/control-point geometry and independent per-mode XYZ definitions. `fourier-fit.js` fits a sine series to the departure from the endpoint line. Shared XYZ fits one normalized curve and evaluates each axis as `a + (b - a) * (x + offset)`; independent XYZ adds each axis's fitted offset to its actual-value endpoint line. The first split converts controls by each axis's amplitude. Endpoint offsets are exactly zero. Sampling and export execute the same fitted Molang with the angle convention documented in [Molang Math Functions](https://github.com/MicrosoftDocs/minecraft-creator/blob/main/creator/Reference/Content/MolangReference/Examples/MolangConcepts/MathFunctions.md). Fits, spline solves and generated sources are cached by immutable authoring objects, never refitted during playback or stored in history. History retains only controls and settings. Colored curves show the exact authoring geometry; gray curves show the approximation, with error checked on a denser grid.
+
+Importing `.bbmodel` or Bedrock animations collects referenced custom fields, merging aliases and preserving existing names, descriptions, and values. Official queries, engine-defined variables, contexts, temporaries, comments, and string literals are excluded. The offline filter follows [Microsoft's query list](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/molangreference/examples/molangconcepts/queryfunctions) and the [Molang reference](https://mojang.github.io/bedrock-samples/Molang.html); recognizing an official name does not imply simulating its game data. Reopening `.cbmodel` restores its saved list without reintroducing manually deleted bindings.
+
+`query` and `context` values are numeric test references for CB preview only and do not accept expressions. They persist in `.cbmodel` but are excluded from native animation and `.bbmodel` exports. References in the original expressions still export normally; the actual game environment must supply their values.
 
 These values feed editor previews, the read-only result, completion, and warnings for all animations. Query/context inputs are read-only; variable values initialize preview state and reset when seeking or changing projects. Duplicate checks recognize aliases. Built-in clock fields and query functions cannot be overridden. Entries are retained in `.cbmodel`, not native animation JSON, and do not replace the game's data providers.
 
@@ -51,7 +65,21 @@ Selecting a field opens a linked editor in the space below; either editor can up
 
 Queries, variables, functions, numbers, and operators use different syntax colors. Suggestions appear at the text caret, accounting for indentation, wrapping, and scrolling; use Up/Down to choose, Tab to insert, and Esc to dismiss. Edits update the preview, preserve the original source, and group a continuous text edit into one undo step.
 
-Expressions are evaluated in position, rotation, scale, and pre/post values with linear or Catmull-Rom sampling. Native `blend_weight` affects pose blending; `anim_time_update` controls playback advancement.
+Expressions are evaluated in position, rotation, scale, and pre/post values. Transitions belong to the lines between adjacent keys: select a key to edit its values or Molang, or select a line to edit its easing and parameters. Curve families and In/Out/InOut directions have separate rows of icon buttons, with names in tooltips. Expanded rows show a curve icon in each nonlinear connector; when zoomed out too far to fit the icon, the connector becomes a wave. Linear connectors stay straight, and collapsed rows neither display nor select connectors. All 33 built-in GeckoLib easings and splines are supported, plus hold-until-next-key. InOut curves cover the whole interval, and elastic/bounce/overshoot curves retain their excursions beyond endpoint values. Native `blend_weight` affects pose blending; `anim_time_update` controls playback advancement.
+
+Custom transitions accept Molang easing functions with the local progress parameter `x`, defaulting to `y=x`. The editor normalizes `(f(x)-f(0))/(f(1)-f(0))` before mapping to actual endpoint values; the plot shows actual motion. Equal function endpoints use numerical peak normalization and jump to 1 at the endpoint. Axes with equal keyframe endpoints accept a peak offset relative to their starting value. Constant functions hold at 0 until the endpoint. Common and independent axis formulas are stored separately. Click a plotted curve to select an axis; repeated clicks cycle overlapping curves in X/Y/Z order. Automatically sliced curves expose editable easing formulas too, independently from the complete movement function.
+
+Axes whose keyframe endpoints and function endpoints both match return naturally to the start, without a final jump to 1. This is evaluated per axis and applies to both preview and export.
+
+Closed functions with only downward excursions normalize by the trough magnitude while retaining their negative direction relative to the start. For example, `abs(x-.5)` maps its midpoint to a negative extremum instead of flattening the curve.
+
+Peak mapping follows the sharing switch and displays only the common value or the selected axis's value. Inactive common/XYZ mappings are retained independently. All Molang editors support wrapping selected text in parentheses, square brackets or braces. Evaluation uses exact trig results at exact quadrant angles, and export protects exact zero points before roots can amplify rounding residue; there is no blanket threshold that discards small values.
+
+The Bedrock entity creation dialog and project options share a GeckoLib switch, saved with the project, that affects export only. Animation JSON prefers destination-key `easing/easingArgs` for Gecko. Bedrock exports encode other curves as Molang with separate incoming/outgoing weight compensation to cancel the outer linear interpolation. Mixed splines use their four-point weights without leaking a node's spline setting into another interval. Gecko pre/post cases use time-dependent two-sided expressions without inserting artificial 0.001-second keys.
+
+With GeckoLib disabled, selecting a connector exposes “Preview exported Molang results” at the upper right of its properties. The model uses a temporary animation produced by the actual export/import path, and the chart shows the evaluated X/Y/Z values over that interval. Turn it off to return to built-in easing. The switch is saved per project and restored when switching or reopening projects; it neither rewrites keys nor enters history. The temporary animation is regenerated only after data changes, and playback reuses compiled expressions.
+
+Animation JSON imports read Gecko `vector/easing/easingArgs`; model `.bbmodel` imports read keyframe `easing/easingArgs` and both data points. Legacy node interpolation is migrated to the affected intervals. Projects and `.bbmodel` retain independent segment data. Export preserves dynamic expressions instead of freezing preview values, and replaces interval-progress queries with explicit interval time calculations for Gecko. Bezier and control-point curves export as Fourier-fitted Molang, and editor playback executes that same approximation.
 
 | Query | Preview meaning |
 | --- | --- |
@@ -68,7 +96,7 @@ Rendering, handles, and property reads reuse a frame's cached poses instead of r
 
 Active animation sampling plans retain their compiled programs independently of the general AST cache capacity. Expression rollback and same-frame recomputation record actual variable and array-cell writes, preserving aliases without copying the entire environment for each expression or frame. Sequential playback uses channel cursors; seeking uses binary search.
 
-Original expressions remain in project data and native metadata. Preview values are never written over keys, recorded in history, or baked into exports. Sound/particle and timeline event dispatch, delays, entity-relative rotation, animation controllers, and in-game wiring are not implemented. This is not a complete Minecraft runtime.
+Original expressions remain in project data and native metadata. Preview values are never written over keys, recorded in history, or baked into exports. [Animation particle events](PARTICLES.en.md) now use an independent simulator sharing the common Molang parser/runtime, with separate mutable scopes. Sound and timeline event dispatch, delays, entity-relative rotation, animation controllers, and in-game wiring are not implemented. This is not a complete Minecraft runtime.
 
 ## Updating and validation
 
@@ -76,6 +104,7 @@ See the [vendor README](../src/vendor/molang/README.md) for reproduction and che
 
 ```sh
 npm run test:molang
+npm run test:animation-easing
 npm run test:animation
 npm run check
 ```

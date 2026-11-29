@@ -56,6 +56,7 @@ export function createSelectionController({
     if (!state.selectedUids.size && !state.selectedUid && !state.selectedGenerated) return;
     sceneRenderer.commitSelectionGeometry(state.project, state.selectedUids);
     state.selectedUids = new Set();
+    if (state.mode === 'animate') { state.selectedAnimationKeys = []; state.selectedAnimationTransition = null; state.selectedAnimationTransitions = []; }
     state.selectedUid = null;
     state.selectedGenerated = null;
     state.selectionAnchorUid = null;
@@ -74,6 +75,7 @@ export function createSelectionController({
     if (!uids.length) return;
     sceneRenderer.commitSelectionGeometry(state.project, state.selectedUids);
     state.selectedUids = new Set(uids);
+    if (state.mode === 'animate') { state.selectedAnimationKeys = []; state.selectedAnimationTransition = null; state.selectedAnimationTransitions = []; }
     state.selectedUid = uids.at(-1);
     state.selectedGenerated = null;
     state.selectionAnchorUid = state.selectedUid;
@@ -84,13 +86,17 @@ export function createSelectionController({
     refreshSelectionUi();
   }
 
-  function selectItem(uid, { revealInOutliner = false, toggle = false, range = false, generated = null, preserveSelection = false } = {}) {
+  function selectItem(uid, { revealInOutliner = false, toggle = false, range = false, generated = null, preserveSelection = false, preserveAnimationKeys = false, fromOutliner = false } = {}) {
+    if (state.project.getNode(uid)?.type === 'bone') {
+      if (!fromOutliner || state.mode !== 'edit') return;
+    }
     if (state.mode === 'animate') {
       if (state.project.getNode(uid)?.type !== 'group') uid = state.project.getGroupChain(uid).at(-1)?.uid;
       generated = null;
     }
     const requestedNode = state.project.getNode(uid);
     if (!requestedNode) return;
+    if (state.mode === 'animate' && !preserveAnimationKeys) { state.selectedAnimationKeys = []; state.selectedAnimationTransition = null; state.selectedAnimationTransitions = []; }
     if (inspectorController.subdivisionSession && requestedNode.subdivisionOwnerUid !== inspectorController.subdivisionSession.ownerUid) {
       toast('細分編輯期間只能選擇目前 Shape 內的 Cube');
       return;

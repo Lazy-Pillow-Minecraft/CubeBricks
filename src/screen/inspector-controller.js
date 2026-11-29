@@ -16,7 +16,7 @@ export function createInspectorController({
   snapshot, markDirty, invalidateSelectionRenderGeometry, renderScene, renderOutliner,
   syncInspectorValues, translateModifierAnchors, setCurveHandle,
   bakeCurveNodeTangent, updateSelectionLabels, setMode, schedulePaintSymmetryBuild,
-  deleteSelected, isUvCapable, centerSelectedPivots
+  deleteSelected, isUvCapable, centerSelectedPivots, getBoneEditor = () => null
 }) {
   const subdivision = createSubdivisionController({
     state, sceneRenderer, setTool, renderAll, updateToolVisibility,
@@ -90,14 +90,23 @@ export function createInspectorController({
 
   function renderPaintOperatorInspector() {
     const root = $('#paintOperatorInspector');
-    const item = selected();
+    const selectedItem = selected();
+    const item = selectedItem?.type === 'bone' ? null : selectedItem;
     root.innerHTML = item ? operatorPanelMarkup(item)
       : '<div class="field-section"><p class="modifier-empty">選擇一個物件以設定操作器。</p></div>';
     if (item) bindInspector(root);
   }
 
   function renderInspector() {
-    if (!prepareStackRender(selected())) return;
+    const selectedItem = selected();
+    if (selectedItem?.type === 'bone' && state.mode === 'edit' && getBoneEditor()) {
+      $('#inspectorHeading').textContent = '物件屬性';
+      $('#inspectorMetaStrip').hidden = false;
+      getBoneEditor().inspector(inspector, selectedItem);
+      return;
+    }
+    const item = selectedItem?.type === 'bone' ? null : selectedItem;
+    if (!prepareStackRender(item)) return;
     if (state.mode === 'paint') {
       renderPaintColorPicker();
       renderPaintOperatorInspector();
@@ -105,7 +114,6 @@ export function createInspectorController({
     }
     $('#inspectorHeading').textContent = '物件屬性';
     $('#inspectorMetaStrip').hidden = false;
-    const item = selected();
     if (!item) {
       inspector.innerHTML = '<div class="field-section"><p style="color:var(--muted);font-size:.7rem">選擇一個 Cube、Shape、節點、貝塞爾、Locator 或組來編輯。</p></div>';
       return;

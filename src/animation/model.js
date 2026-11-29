@@ -3,6 +3,10 @@ import { ANIMATION_CHANNELS, restChannel } from './channels.js';
 import { animationVector, sampleChannel, findAnimationKey } from './keyframes.js';
 import { ANIMATION_LOOP_MODES } from './playback.js';
 import { upgradeLegacyMolangSign } from '../common/molang/source.js';
+import { channelTransitions, syncTrackTransitions, simplifyTrackTransitions } from './transitions.js';
+import { captureCurveSource, sliceCurve } from './custom-curve.js';
+import { materializeCurveFunctions } from './curve-function-sources.js';
+import { reconcileBezierJoints } from './bezier-joints.js';
 export { ANIMATION_CHANNELS, restChannel } from './channels.js';
 export { sampleChannel } from './keyframes.js';
 
@@ -53,13 +57,19 @@ export function normalizeAnimations(value) {
         }))
       ]))
     };
-    for (const uid of Object.keys(animation.tracks)) ensureAnimationStart(animation, uid);
+    for (const [uid, track] of Object.entries(animation.tracks)) {
+      if (clip.tracks[uid].transitions) track.transitions = structuredClone(clip.tracks[uid].transitions);
+      ensureAnimationStart(animation, uid);
+      syncTrackTransitions(track);
+    }
     animation.length = constrainAnimationEnd(animation, animation.length);
     return animation;
   });
 }
 export function sampleGroup(clip, uid, frame, evaluate = null) {
-  return Object.fromEntries(ANIMATION_CHANNELS.map(channel => [channel, sampleChannel(clip?.tracks?.[uid]?.[channel], frame, channel, evaluate)]));
+  const track = clip?.tracks?.[uid];
+  return Object.fromEntries(ANIMATION_CHANNELS.map(channel => [channel,
+    sampleChannel(track?.[channel], frame, channel, evaluate, null, channelTransitions(track, channel))]));
 }
 export function setAnimationKey(clip, uid, channel, frame, value) {
   if (!ANIMATION_CHANNELS.includes(channel)) return;
@@ -67,9 +77,24 @@ export function setAnimationKey(clip, uid, channel, frame, value) {
   if (!Number.isFinite(frame)) return;
   const track = clip.tracks[uid] ||= Object.fromEntries(ANIMATION_CHANNELS.map(name => [name, []]));
   const keys = track[channel] ||= [];
-  const key = keys.find(entry => entry.frame === frame);
-  if (key) { key.value = [...value]; delete key.uniform; delete key.uniformFactors; }
+  const key = findAnimationKey(keys, frame);
+  if (key) {
+    key.value = [...value]; delete key.uniform; delete key.uniformFactors;
+    clip.length = Math.max(clip.length, frame);
+    reconcileBezierJoints(clip, uid, channel, [frame]);
+    return;
+  }
   else {
+    const inherited = track.transitions?.[channel]?.find(segment => segment.from < frame && segment.to > frame);
+    if (inherited) {
+      let sides = [{ ...inherited, to: frame }, { ...inherited, from: frame }];
+      if (inherited.type === 'custom') {
+        const segments = channelTransitions(track, channel), index = segments.findIndex(segment => segment.from === inherited.from && segment.to === inherited.to);
+        const source = captureCurveSource(keys, segments, index), u = (frame - inherited.from) / (inherited.to - inherited.from);
+        sides = sides.map((segment, index) => ({ ...segment, curve: sliceCurve(source, index ? u : 0, index ? 1 : u) }));
+      }
+      track.transitions[channel] = track.transitions[channel].filter(segment => segment !== inherited).concat(sides);
+    }
     let low = 0, high = keys.length;
     while (low < high) {
       const middle = (low + high) >>> 1;
@@ -79,26 +104,36 @@ export function setAnimationKey(clip, uid, channel, frame, value) {
     keys.splice(low, 0, { frame, value: [...value] });
   }
   ensureAnimationStart(clip, uid);
+  if (track.transitions?.[channel]?.some(segment => segment.type === 'custom')) simplifyTrackTransitions(track, channel);
+  syncTrackTransitions(track);
+  materializeCurveFunctions(track, channel);
+  reconcileBezierJoints(clip, uid, channel, [frame]);
   clip.length = Math.max(clip.length, frame);
 }
 // A timeline marker carries every channel keyed at that frame. A moved channel
 // replaces its destination key; unrelated destination channels remain intact.
-export function moveAnimationKey(clip, uid, from, to, clampToEnd = false) {
+export function moveAnimationKey(clip, uid, from, to, clampToEnd = false, channel = null) {
   const track = clip.tracks[uid];
   to = Math.max(0, Math.round(to));
   if (clampToEnd) to = Math.min(to, clip.length);
-  if (!track || from === to || !Number.isFinite(to)) return false;
+  if (!track || from === to || !Number.isFinite(to) || channel && !ANIMATION_CHANNELS.includes(channel)) return false;
   let moved = false;
-  for (const channel of ANIMATION_CHANNELS) {
-    const key = track[channel]?.find(entry => entry.frame === from);
+  for (const targetChannel of channel ? [channel] : ANIMATION_CHANNELS) {
+    const key = track[targetChannel]?.find(entry => entry.frame === from);
     if (!key) continue;
-    track[channel] = track[channel].filter(entry => entry.frame !== from && entry.frame !== to);
-    track[channel].push({ ...key, frame: to, value: [...key.value] });
-    track[channel].sort((a, b) => a.frame - b.frame);
+    track[targetChannel] = track[targetChannel].filter(entry => entry.frame !== from && entry.frame !== to);
+    track[targetChannel].push({ ...key, frame: to, value: [...key.value] });
+    track[targetChannel].sort((a, b) => a.frame - b.frame);
+    for (const segment of track.transitions?.[targetChannel] || []) {
+      if (segment.from === from) segment.from = to;
+      if (segment.to === from) segment.to = to;
+    }
     moved = true;
   }
   if (moved) {
     ensureAnimationStart(clip, uid);
+    syncTrackTransitions(track);
+    for (const target of channel ? [channel] : ANIMATION_CHANNELS) reconcileBezierJoints(clip, uid, target, [from, to]);
     if (!clampToEnd) clip.length = Math.max(clip.length, to);
   }
   return moved;

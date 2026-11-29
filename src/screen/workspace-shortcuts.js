@@ -13,7 +13,7 @@ export function bindWorkspaceShortcuts({
   copySelected, cutSelected, pasteElements, deleteSelectedPaletteColor, removeActiveLayer,
   removeTexture, deleteSelected, setTool, addCube, addEmptyGroup, groupSelected, cancelCameraFocus, renderScene,
   resetTextureView, focusSelectedTextureUvs, focusSceneOrigin, focusSelected,
-  refreshKnifeFromModifierEvent
+  refreshKnifeFromModifierEvent, handleAnimationShortcut
 }) {
   // Focus-specific clipboard commands run before the global shortcuts.
   const press = event => {
@@ -52,6 +52,11 @@ export function bindWorkspaceShortcuts({
     if (target instanceof Element
       && (target.closest('input, select, textarea, [contenteditable]') || target.isContentEditable)) return;
     if (state.mode === 'display') return;
+    const animationCommand = state.mode === 'animate' && ['copy', 'cut', 'paste', 'duplicate', 'delete'].find(id => shortcutMatches(event, id));
+    if (animationCommand) {
+      handleAnimationShortcut?.(animationCommand, { event, repeat: event.repeat });
+      event.preventDefault(); return;
+    }
     const animationHierarchy = state.mode === 'animate'
       && (outliner.contains(target) || outliner.contains(document.activeElement));
     if (shortcutMatches(event, 'selectAll')

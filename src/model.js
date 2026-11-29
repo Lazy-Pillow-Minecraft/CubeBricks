@@ -1,6 +1,8 @@
 import { ModelFormatId, modelFormatRegistry, resolveModelFormatId } from './common/config/model-formats.js';
+import { normalizeBoneJoints } from './common/core/bone-tree.js';
 import { normalizeAnimations } from './animation/model.js';
 import { normalizeMolangVariables } from './common/molang/variables.js';
+import { collectAnimationVariables } from './animation/variable-discovery.js';
 import { importBlockbenchAnimations, exportBlockbenchAnimations } from './animation/blockbench.js';
 import { modifierRegistry } from './common/config/modifiers.js';
 import { operatorRegistry } from './common/config/operators.js';
@@ -771,6 +773,24 @@ export class BezierElement {
   }
 }
 
+// Visual prototype only: no owner, targets, skin weights or animation binding.
+export class BoneElement {
+  constructor(data = {}) {
+    this.type = 'bone';
+    this.uid = data.uid || uid('bone');
+    initializeNodeNaming(this, data, 'bone');
+    this.position = vector3(data.position, [0, 0, 0]);
+    this.rotation = vector3(data.rotation, [0, 0, 0]);
+    this.joints = normalizeBoneJoints(data.joints, this.uid);
+    this.visible = booleanProperty(data.visible, true);
+    this.exported = false;
+    this.locked = booleanProperty(data.locked, false);
+    this.modifiers = [];
+    this.operators = [];
+  }
+  toCubes() { return []; }
+}
+
 export class Locator {
   constructor(data = {}) {
     this.type = 'locator';
@@ -940,6 +960,7 @@ export class CubeBricksProject {
       if (unchanged && unchanged.type === item.type && !unchanged.mirrorControllerFor) return unchanged;
       if (item.type === 'shape' || shapeRegistry.has(item.shapeType || item.type) && !['bezier2d', 'bezier3d'].includes(item.type)
         || item.shapeType && !['cube', 'group', 'locator', 'node', 'bezier2d', 'bezier3d'].includes(item.type)) return new Shape(item);
+      if (item.type === 'bone') return new BoneElement(item);
       if (item.type === 'locator') return new Locator(item);
       if (item.type === 'node') return new NodeElement(item);
       if (item.type === 'bezier2d') return new BezierElement(item, 2);
@@ -1505,6 +1526,7 @@ export function importBlockbench(data) {
     formatData.javaBlockBoundsEnabled = booleanProperty(data.java_block_bounds ?? formatData.javaBlockBoundsEnabled, true)
       && javaBlockSizeIsValid({ elements });
   }
+  const animations = importBlockbenchAnimations(data.animations, groups, data.name);
   return new CubeBricksProject({
     name: data.name || 'imported_model',
     formatId,
@@ -1512,7 +1534,8 @@ export function importBlockbench(data) {
     formatData,
     textureSize: data.resolution ? [data.resolution.width, data.resolution.height] : [64, 64],
     renderType: data.render_type,
-    animations: importBlockbenchAnimations(data.animations, groups, data.name),
+    animations,
+    molangVariables: collectAnimationVariables(animations),
     elements,
     groups,
     outliner,
@@ -2216,6 +2239,7 @@ export function exportBlockbench(project, textureAssets = []) {
   const visit = uidValue => {
     const node = project.getNode(uidValue);
     if (!node) return null;
+    if (node.type === 'bone') return null;
     if (node.type === 'group') return {
       name: node.name,
       origin: [...node.pivot],
@@ -2276,10 +2300,11 @@ export function exportBlockbench(project, textureAssets = []) {
   const document = {
     meta: {
       format_version: '4.10',
-      model_format: project.modelType || 'free',
+      model_format: project.formatId === ModelFormatId.BEDROCK_ENTITY && project.formatData.geckoLib === true ? 'geckolib_model' : project.modelType || 'free',
       box_uv: project.uvMode === 'box'
     },
     name: project.name,
+    ...(project.formatData.geckoLib !== undefined ? { _cubebricksFormatData: { geckoLib: project.formatData.geckoLib } } : {}),
     ...(formatRules(project).javaBlock ? {
       java_block_version: blockbenchJavaVersion(project.formatData?.javaBlockVersion),
       java_block_bounds: project.formatData?.javaBlockBoundsEnabled !== false
@@ -2292,7 +2317,7 @@ export function exportBlockbench(project, textureAssets = []) {
     unhandled_root_fields: {},
     resolution: { width: project.textureSize[0], height: project.textureSize[1] },
     render_type: project.renderType,
-    ...(project.animations.length ? { animations: exportBlockbenchAnimations(project.animations, project.groups) } : {}),
+    ...(project.animations.length ? { animations: exportBlockbenchAnimations(project.animations, project.groups, project.molangVariables) } : {}),
     elements,
     outliner: project.outliner.flatMap(uidValue => {
       const node = visit(uidValue);

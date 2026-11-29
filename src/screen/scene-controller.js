@@ -1,4 +1,5 @@
 import { performanceMonitor } from '../utils/performance-monitor.js';
+import { BONE_EDIT_OPACITY } from '../common/core/bone-display.js';
 
 export function createSceneController({
   state, $, $$, sceneCanvas, sceneRenderer, inspectorController,
@@ -6,7 +7,7 @@ export function createSceneController({
   getTransformPivot, updateTransformGizmo, refreshUvPreview,
   currentProjection, activeSnapSubdivisions, buildEditorOverlayLines, updateMirrorGuideOverlay,
   updateAxisWidget, updateReferenceImageLayer, updatePaintSelection = () => {}, prepareAnimationScene = () => {},
-  getBrushPreviewLines = () => [], refreshBrushPreview = () => {}
+  getBrushPreviewLines = () => [], refreshBrushPreview = () => {}, getBoneEditor = () => null
 }) {
   let lockedHoverFrame = null;
   let lockedHoverPickFrame = null;
@@ -19,6 +20,7 @@ export function createSceneController({
   const emptyPaintSelection = new Set();
   let locatorCandidatesCache = null;
   function renderScene(fromFrame = false) {
+    getBoneEditor()?.sync();
     if (state.mode === 'animate' && state.timelinePlaying && !fromFrame) { scheduleSceneRender(); return; }
     if (sceneRenderFrame !== null) cancelAnimationFrame(sceneRenderFrame);
     sceneRenderFrame = null;
@@ -51,8 +53,8 @@ export function createSceneController({
       projection: currentProjection(),
       snap: activeSnapSubdivisions(),
       subdivisionEditOwnerUid: inspectorController.subdivisionSession?.ownerUid || null,
-      lockedDefaultAlpha: inspectorController.subdivisionSession ? 12 : state.lockedDefaultAlpha,
-      lockedHoverFade: inspectorController.subdivisionSession ? false : state.lockedHoverFade,
+      lockedDefaultAlpha: state.boneEditOwnerUid ? BONE_EDIT_OPACITY : inspectorController.subdivisionSession ? 12 : state.lockedDefaultAlpha,
+      lockedHoverFade: inspectorController.subdivisionSession || state.boneEditOwnerUid ? false : state.lockedHoverFade,
       editorOverlayLines: [...buildEditorOverlayLines(), ...getBrushPreviewLines()]
     });
     const sceneEnd = profile ? performance.now() : 0;
@@ -113,6 +115,7 @@ export function createSceneController({
   }
 
   function renderLockedHoverFrame() {
+    if (state.boneEditOwnerUid) return; // The edit session owns whole-scene fade.
     sceneRenderer.redrawLockedOverlay({ ...state, editorOverlayLines: [...buildEditorOverlayLines(), ...getBrushPreviewLines()] });
     updateLocatorHoverOpacity();
   }
@@ -195,9 +198,9 @@ export function createSceneController({
 
   function lockedObjectOpacity(uidValue, screenPoint) {
     if (!isEffectivelyLocked(uidValue)) return 1;
-    const base = inspectorController.subdivisionSession ? .12 : state.lockedDefaultAlpha / 100;
+    const base = state.boneEditOwnerUid ? BONE_EDIT_OPACITY / 100 : inspectorController.subdivisionSession ? .12 : state.lockedDefaultAlpha / 100;
     const hover = state.lockedHoverAlpha / 100;
-    if (inspectorController.subdivisionSession || !state.lockedHoverFade || !state.lockedHoverPoint || !screenPoint || state.lockedHoverStrength <= 0) return base;
+    if (state.boneEditOwnerUid || inspectorController.subdivisionSession || !state.lockedHoverFade || !state.lockedHoverPoint || !screenPoint || state.lockedHoverStrength <= 0) return base;
     const distance = Math.hypot(screenPoint.x - state.lockedHoverPoint[0], screenPoint.y - state.lockedHoverPoint[1]);
     const ratio = Math.min(1, distance / Math.max(1, state.lockedHoverRadius));
     const smooth = ratio * ratio * (3 - 2 * ratio);

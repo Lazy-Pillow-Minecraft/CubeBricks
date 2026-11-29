@@ -33,6 +33,7 @@ import { PROJECT_SESSION_KEYS, createProjectTabsController } from './project/tab
 import { createProjectJournalController } from './project/journal-controller.js';
 import { createInspectorController } from './screen/inspector-controller.js';
 import { createGizmoController } from './screen/gizmo-controller.js';
+import { createBoneEditor } from './screen/bone-editor.js';
 import { createUvPreviewController } from './screen/uv-preview-controller.js';
 import { createUvEditorController } from './texture/uv-editor-controller.js';
 import { createTextureAssetController } from './texture/asset-controller.js';
@@ -175,7 +176,7 @@ const projectTabsController = createProjectTabsController({
   getSubdivisionSession: () => inspectorController.subdivisionSession, exitSubdivisionEdit, referenceImages,
   cancelCameraFocus, sceneRenderer, startProjectJournal, flushProjectJournal, toast,
   compactProjectHistorySnapshot, markDirty, scheduleProjectJournal,
-  restoreProjectTool: () => toolModeController.restoreModeTool(),
+  restoreProjectTool: () => toolModeController.setMode(state.mode, { restoringProject: true }),
   onProjectActivated: tab => {
     setSceneFpsActive(true);
     palette.activateProjectPalettes();
@@ -233,6 +234,7 @@ const playerReferenceProject = createPlayerReferenceProject();
 let dockManager = null;
 let timelineController = null;
 let brushPreviewController = null;
+let boneEditor = null;
 let shapePacksReady = Promise.resolve();
 
 
@@ -293,6 +295,7 @@ function openIconMarkup(...args) { return outlinerViewController.openIconMarkup(
 function scheduleOutlinerWindow(...args) { return outlinerViewController.scheduleOutlinerWindow(...args); }
 
 const inspectorController = createInspectorController({
+  getBoneEditor: () => boneEditor,
   state, $, $$, inspector, sceneRenderer, topLevelSelectedUids, selected, round,
   setTool, invalidateAllRenderGeometry, renderAll, updateToolVisibility, toast,
   openIconMarkup, escapeHtml, escapeAttribute, renderPaintColorPicker,
@@ -349,6 +352,7 @@ function selectCreatedNode(...args) { return elementCommands.selectCreatedNode(.
 function addCube(...args) { return elementCommands.addCube(...args); }
 function addShape(...args) { return elementCommands.addShape(...args); }
 function addLocator(...args) { return elementCommands.addLocator(...args); }
+function addBone(...args) { return elementCommands.addBone(...args); }
 function addBezierElement(...args) { return elementCommands.addBezierElement(...args); }
 function addGroup(...args) { return elementCommands.addGroup(...args); }
 function addEmptyGroup(...args) { return elementCommands.addEmptyGroup(...args); }
@@ -397,6 +401,7 @@ function refreshUvPreview(...args) { return uvPreviewController.refreshUvPreview
 function invalidateUvPreviewGeometry(...args) { return uvPreviewController.invalidateUvPreviewGeometry(...args); }
 
 const sceneController = createSceneController({
+  getBoneEditor: () => boneEditor,
   prepareAnimationScene: () => timelineController?.prepareScene(),
   getBrushPreviewLines: () => brushPreviewController?.getLines() || [],
   refreshBrushPreview: () => brushPreviewController?.refresh(),
@@ -460,6 +465,7 @@ function getCurveNodeTransformAxes(...args) { return transformContext.getCurveNo
 function getModifierAnchorTransformAxes(...args) { return transformContext.getModifierAnchorTransformAxes(...args); }
 
 const gizmoController = createGizmoController({
+  getBoneEditor: () => boneEditor,
   state, $, sceneCanvas, sceneRenderer, selected, isBezierElement,
   isShapeElement, getTransformPivot, selectedMirrorGuideGroup,
   mirrorControllerWorldFrame, activeCurveNodeContext,
@@ -726,13 +732,12 @@ function openLayerPointsDialog(...args) { return textureAssetController.openLaye
 function openTextureResizeDialog(...args) { return textureAssetController.openTextureResizeDialog(...args); }
 
 const toolboxController = createToolboxController({ state, $, sceneCanvas, sceneRenderer, selectedTopLevelNodes,
-  getAnimationController: () => timelineController,
   isEffectivelyLocked, getSnapStep, snapshot, markDirty, renderAll, renderScene,
   invalidateSelectionRenderGeometry, updateToolOptions, discardSubdivisionEdits });
 
 const toolModeController = createToolModeController({
   state, $, $$, inspectorController, exitSubdivisionEdit, renderOutliner,
-  stopTimeline, renderInspector, renderScene, toast, sceneCanvas,
+  renderInspector, renderScene, toast, sceneCanvas,
   cancelKnifeSelection, clearPaintGradientSelection, endPointerDrag,
   getTexturePaintDrag: () => texturePaintPointerController.texturePaintDrag, endTexturePaintPointer, selectedTopLevelNodes,
   paintToolErasing, paintSetting, getKnifePreviewLabel,
@@ -879,7 +884,7 @@ const eventBinder = createEventBinder({
   addPaletteRow, renderPalette, enterAxisView, beginAxisWidgetDrag,
   moveAxisWidgetDrag, endAxisWidgetDrag, restore, cancelCameraFocus,
   deleteSelectedPaletteColor, refreshKnifeFromModifierEvent,
-  activateDock, addBezierElement, addCube, addGroup, addEmptyGroup, groupSelected, addLocator, addShape,
+  activateDock, addBezierElement, addCube, addGroup, addEmptyGroup, groupSelected, addLocator, addBone, addShape,
   animateLockedHoverStrength, applyPreset,
   beginTemporaryEyedropper, bindContextMenus, bindTextureFaceDropSurface,
   cameraController, clamp, clearOutlinerDropState,
@@ -915,13 +920,15 @@ const eventBinder = createEventBinder({
   updateTextureStageTransform, updateTextureBrushCursor, updateToolOptions, useVertexSnapPoint,
   updateTransformGizmo, movePivotToRotationVertex,
   uvFaceKey, uvPreviewElements, uvPreviewIsActive, wheelTextureView,
-  handlePixelShortcut: paintSelectionController.handleShortcut
+  handlePixelShortcut: paintSelectionController.handleShortcut,
+  handleAnimationShortcut: (...args) => timelineController?.handleClipboardShortcut(...args)
 });
 function bindEvents(...args) { return eventBinder.bindEvents(...args); }
 
 timelineController = createTimelineController({ state, $, sceneCanvas, sceneRenderer, snapshot, markDirty, renderScene, scheduleSceneRender,
+  persistMolangPreview: (...args) => projectTabsController.persistProjectMolangPreview(...args),
   refreshTools: () => toolboxController.refresh(),
-  selectItem, clearSelectionTransformContext, escapeHtml, toast, snapValue, getAngleSnapStep, setMode });
+  selectItem, clearSelectionTransformContext, escapeHtml, toast, snapValue, getAngleSnapStep, setMode, showContextMenu });
 function playTimeline(...args) { return timelineController.playTimeline(...args); }
 function stopTimeline(...args) { return timelineController.stopTimeline(...args); }
 function updateTimelineUI(...args) { return timelineController.updateTimelineUI(...args); }
@@ -1060,6 +1067,7 @@ if (window.cubeBricksDesktop?.platform === 'win32' && window.cubeBricksDesktop.w
   void window.cubeBricksDesktop.windowControl('state').then(updateWindowState);
 }
 sceneRenderer.setSelectionOutline(getComputedStyle(document.documentElement).getPropertyValue('--selection-outline').trim());
+sceneRenderer.onBoneMeshReady = scheduleSceneRender;
 initializeProjectTabs();
 bindProjectHistoryProgress();
 if (window.cubeBricksDesktop?.onCloseRequested) {
@@ -1076,6 +1084,8 @@ void palette.loadPersistedPalettes();
 modelFormatPicker.bindProjectHome();
 bindNumberInputs({ getSnapStep, getAngleSnapStep, getProject: () => state.project,
   getShape: selected, edgeLength: polyhedronEdgeLength, radiusFromEdge: radiusFromPolyhedronEdge });
+boneEditor = createBoneEditor({ state, $, sceneCanvas, sceneRenderer, snapshot, markDirty,
+  renderScene, renderInspector, renderAll, setTool, showContextMenu, closeContextMenu, getSnapStep, getAngleSnapStep, startCameraDrag, resolveGizmoHandle });
 bindEvents();
 toolboxController.bind();
 syncCreationIcons($('#shapeCreateMenu'));

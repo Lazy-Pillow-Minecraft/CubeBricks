@@ -29,6 +29,8 @@ function historySignature(manifest) {
   if (record.information) {
     delete record.information.projectUuid;
     delete record.information.historyLimit;
+    if (record.information.formatData) delete record.information.formatData.animationMolangPreview;
+    if (record.information.formatData && !Object.keys(record.information.formatData).length) delete record.information.formatData;
     if (record.information.meta) delete record.information.meta.modifiedAt;
     detachReferenceImages(record.information);
   }
@@ -44,6 +46,8 @@ function textureDigest(asset) {
 function comparableInformation(information) {
   const copy = structuredClone(information);
   delete copy.historyLimit;
+  if (copy.formatData) delete copy.formatData.animationMolangPreview;
+  if (copy.formatData && !Object.keys(copy.formatData).length) delete copy.formatData;
   if (copy.meta) delete copy.meta.modifiedAt;
   return comparable(copy);
 }
@@ -131,13 +135,15 @@ function separate(content) {
   const textureIds = textures.map(textureId);
   if (new Set(textureIds).size !== textureIds.length) throw new Error('貼圖識別器重複，不能安全寫入操作記錄');
   const historyLimit = Number.isInteger(document.historyLimit) && document.historyLimit >= 0 && document.historyLimit <= 10000 ? document.historyLimit : null;
+  const animationMolangPreview = document.formatData?.animationMolangPreview;
+  if (document.formatData) delete document.formatData.animationMolangPreview;
   delete document.elements;
   delete document.groups;
   delete document.textures;
   delete document.historyLimit;
   return {
     information: document, elements, groups, textures,
-    projectSettings: { version: 1, historyLimit },
+    projectSettings: { version: 1, historyLimit, ...(typeof animationMolangPreview === 'boolean' ? { animationMolangPreview } : {}) },
     referenceImageSources: detachReferenceImages(document)
   };
 }
@@ -209,6 +215,10 @@ class ProjectJournal {
     const document = typeof content === 'string' ? JSON.parse(content) : structuredClone(content);
     if (this.projectSettings.historyLimit === null) delete document.historyLimit;
     else document.historyLimit = this.projectSettings.historyLimit;
+    if (typeof this.projectSettings.animationMolangPreview === 'boolean') {
+      document.formatData ||= {};
+      document.formatData.animationMolangPreview = this.projectSettings.animationMolangPreview;
+    }
     const serialized = JSON.stringify({ ...document, projectUuid: this.projectUuid });
     this.recentContents.delete(sequence);
     this.recentContents.set(sequence, serialized);
@@ -311,9 +321,11 @@ class ProjectJournal {
     this.activeManifest = await this.manifest(this.state.activeHead);
     const settings = await this.readRecord('project_settings');
     const historyLimit = settings ? settings.historyLimit : this.activeManifest.information.historyLimit;
+    const animationMolangPreview = settings?.animationMolangPreview ?? this.activeManifest.information.formatData?.animationMolangPreview;
     this.projectSettings = {
       ...(settings || {}), version: 1,
-      historyLimit: Number.isInteger(historyLimit) && historyLimit >= 0 && historyLimit <= 10000 ? historyLimit : null
+      historyLimit: Number.isInteger(historyLimit) && historyLimit >= 0 && historyLimit <= 10000 ? historyLimit : null,
+      ...(typeof animationMolangPreview === 'boolean' ? { animationMolangPreview } : {})
     };
     if (!settings) await writeJson(this.file('project_settings'), this.projectSettings);
     const storedUuid = await readJson(this.file('project_uuid'));
@@ -866,6 +878,15 @@ class ProjectJournal {
     return { ...settings };
   }
   async historyGraph() { return historyGraph(this, await historyRecords(this, { tolerateDamaged: true })); }
+  async setMolangPreview(value) {
+    if (typeof value !== 'boolean') throw Error('Invalid Molang preview setting');
+    await this.ensureReady();
+    const settings = { ...this.projectSettings, animationMolangPreview: value };
+    await writeJson(this.file('project_settings'), settings);
+    this.projectSettings = settings;
+    for (const [sequence, content] of [...this.recentContents]) this.rememberContent(sequence, content);
+    return { ...settings };
+  }
   async uvRemapFile(sequence) { return uvRemapFile(this, sequence); }
   async setHistoryMark(sequence, mark) { return setHistoryMark(this, sequence, mark, writeJson); }
   async pruneHistoryBranch(sequence, { single = false } = {}) { return pruneHistoryBranch(this, sequence, { writeJson, readJson, textureDigest }, single); }

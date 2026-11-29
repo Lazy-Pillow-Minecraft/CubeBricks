@@ -17,8 +17,9 @@ export function createAnimationValueEditor({ root, fields, activeClip, editor, e
   function refresh() {
     const clip = activeClip();
     if (!target || !context || clip?.uid !== target.clipUid || context.multiple
-      || !context.selected.includes(target.uid)) { clear(); return; }
-    const source = keyedChannel(clip, target.uid, target.channel, context.frame)?.[target.axis];
+      || !context.selected.includes(target.uid) || context.channel !== target.channel) { clear(); return; }
+    const source = context.channel && context.channel !== target.channel ? undefined
+      : keyedChannel(clip, target.uid, target.channel, context.frame)?.[target.axis];
     const expression = typeof source === 'string' && Boolean(source.trim()) && !Number.isFinite(Number(source));
     const editing = input === root.ownerDocument.activeElement;
     if (!editing && (detail.hidden || source !== lastSource)) {

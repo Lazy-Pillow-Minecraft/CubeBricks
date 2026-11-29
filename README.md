@@ -31,6 +31,7 @@ npm install
 | `.cbuv` 自动记录、历史菱形与多贴图批量重排 | [UV 重排工具](docs/UV_REMAP.md) |
 | 模块分工、依赖方向与新增代码约定 | [架构概述](ARCHITECTURE.md) |
 | Molang 运行环境、动画查询与后续复用接口 | [Molang 支持库](docs/MOLANG.md) |
+| 动画粒子事件、原版资源与预览边界 | [粒子预览](docs/PARTICLES.md) |
 | 外部包类型与编写文档入口 | [附加包索引](docs/ADDON_PACKS.md) |
 | 自定义 Shape 的配置清单、脚本、图标和 API | [Shape 包编写规范](SHAPE_PACKS.md) |
 | 语言包、字体包与翻译键 | [资源包规范](RESOURCE_PACKS.md) |
@@ -56,6 +57,7 @@ There is no separate download page yet. On Windows, clone this repository, run `
 | `.cbuv` records, history diamonds, and merged batch texture remapping | [UV remap tools](docs/UV_REMAP.en.md) |
 | Modules, dependency boundaries, and code conventions | [Architecture overview](ARCHITECTURE.en.md) |
 | Molang runtime, animation queries, and reusable API | [Molang support](docs/MOLANG.en.md) |
+| Animation particle events, vanilla resources, and preview limits | [Particle preview](docs/PARTICLES.en.md) |
 | Extension types and authoring guides | [Add-on pack index](docs/ADDON_PACKS.en.md) |
 | Shape manifests, scripts, icons, and API | [Shape pack authoring](SHAPE_PACKS.en.md) |
 | Language packs, font packs, and translation keys | [Resource pack authoring](RESOURCE_PACKS.en.md) |

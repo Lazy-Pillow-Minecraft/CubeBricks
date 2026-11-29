@@ -1,0 +1,13 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.particle_demo": {
+      "loop": true,
+      "animation_length": 2,
+      "particle_effects": {
+        "0.0": { "effect": "cubebricks:particle_demo" },
+        "1.0": { "effect": "minecraft:basic_flame_particle" }
+      }
+    }
+  }
+}

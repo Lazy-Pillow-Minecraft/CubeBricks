@@ -1,0 +1,18 @@
+{
+  "formatVersion": 3,
+  "formatId": "bedrock_entity",
+  "name": "bone-preview",
+  "textureSize": [64, 64],
+  "elements": [
+    {
+      "type": "bone",
+      "uid": "bone-preview",
+      "name": "bone",
+      "position": [0, 0, 0],
+      "rotation": [0, 0, 0],
+      "visible": true
+    }
+  ],
+  "groups": [],
+  "outliner": ["bone-preview"]
+}

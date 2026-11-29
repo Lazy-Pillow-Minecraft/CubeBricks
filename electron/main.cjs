@@ -555,10 +555,7 @@ handleIpc('project:cover-save', async (_event, payload) => {
   return queueJournal(id, async () => {
     if (!journals.has(id)) return false;
     const target = coverPath(id);
-    if (!payload?.dataUrl) {
-      await fs.rm(target, { force: true });
-      return true;
-    }
+    if (!payload?.dataUrl) return false;
     const image = capturePngBuffer(payload.dataUrl);
     if (image.length > 2 * 1024 * 1024) throw new Error('項目封面過大');
     await fs.mkdir(path.dirname(target), { recursive: true });
@@ -644,6 +641,7 @@ handleIpc('project:journal-settings', async (_event, payload) => {
   return queueJournal(id, async () => {
     const journal = journals.get(id);
     if (!journal) throw new Error('項目工作目錄尚未建立');
+    if (Object.hasOwn(payload, 'animationMolangPreview')) return journal.setMolangPreview(payload.animationMolangPreview);
     return journal.setHistoryLimit(payload.historyLimit);
   });
 });

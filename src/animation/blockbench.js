@@ -1,5 +1,8 @@
 import { ANIMATION_CHANNELS, normalizeAnimations, restChannel } from './model.js';
 import { animationVector } from './keyframes.js';
+import { channelTransitions } from './transitions.js';
+import { normalizeEasing } from './easing.js';
+import { inlineAnimationConstants } from './numeric-constants.js';
 
 function nativeMetadata(source, projectName, tracks) {
   const definition = { animation_length: Number(source.length) || 0,
@@ -45,8 +48,20 @@ export function importBlockbenchAnimations(animations, groups, projectName) {
         track[key.channel].push({ ...structuredClone(key.cubebricks_key || {}), frame: key.time * fps, value: points.at(-1) || restChannel(key.channel),
           ...(key.uniform ? { uniform: true } : {}),
           ...(points.length > 1 ? { pre: points[0] } : {}),
+          ...(key.easing ? { incomingEasing: normalizeEasing(key.easing), incomingArgs: structuredClone(key.easingArgs || []) } : {}),
           ...(key.interpolation && key.interpolation !== 'linear' ? { lerpMode: key.interpolation } : {}) });
       }
+      for (const channel of ANIMATION_CHANNELS) track[channel].sort((a, b) => a.frame - b.frame);
+      track.transitions = animator.cubebricks_transitions ? structuredClone(animator.cubebricks_transitions)
+        : Object.fromEntries(ANIMATION_CHANNELS.map(channel => [channel, channelTransitions(track, channel).map((segment, index) => {
+          const right = track[channel][index + 1];
+          return right.incomingEasing ? { ...segment, type: right.incomingEasing, args: right.incomingArgs } : segment;
+        })]));
+      if (animator.cubebricks_transition_fps && animator.cubebricks_transition_fps !== fps) {
+        const ratio = fps / animator.cubebricks_transition_fps;
+        for (const segments of Object.values(track.transitions)) for (const segment of segments) { segment.from *= ratio; segment.to *= ratio; }
+      }
+      for (const channel of ANIMATION_CHANNELS) for (const key of track[channel]) { delete key.incomingEasing; delete key.incomingArgs; }
     }
     const raw = structuredClone(source); delete raw.cubebricks_native;
     return normalizeAnimations([{ uid: source.uuid || crypto.randomUUID(), name: source.name || 'animation',
@@ -56,22 +71,29 @@ export function importBlockbenchAnimations(animations, groups, projectName) {
   });
 }
 
-export function exportBlockbenchAnimations(clips, groups) {
+export function exportBlockbenchAnimations(clips, groups, variables = []) {
   const names = new Map(groups.map(group => [group.uid, group.name]));
-  return clips.map(clip => {
+  return inlineAnimationConstants(clips, variables).map(clip => {
     const source = structuredClone(clip.blockbench || {}), animators = { ...(source.animators || {}) };
     for (const [uid, track] of Object.entries(clip.tracks)) {
       if (!names.has(uid)) continue;
-      const keyframes = ANIMATION_CHANNELS.flatMap(channel => (track[channel] || []).map(key => {
+      const keyframes = ANIMATION_CHANNELS.flatMap(channel => (track[channel] || []).map((key, index) => {
+        const segments = track.transitions?.[channel] || channelTransitions(track, channel);
+        const incoming = segments[index - 1], outgoing = segments[index];
         const point = value => Object.fromEntries(['x', 'y', 'z'].map((axis, index) => [axis, value[index]]));
-        return { channel, time: key.frame / clip.fps, interpolation: key.lerpMode || 'linear',
+        return { channel, time: key.frame / clip.fps, interpolation: outgoing?.type === 'hold' ? 'step'
+          : outgoing?.type === 'catmullrom' ? 'catmullrom' : 'linear',
+          ...(incoming && !['hold', 'catmullrom', 'linear'].includes(incoming.type) ? { easing: incoming.type,
+            ...(incoming.args?.length ? { easingArgs: structuredClone(incoming.args) } : {}) } : {}),
           ...(key.uniform && channel === 'scale' ? { uniform: true } : {}),
           ...(['nativeData', 'uniform', 'uniformFactors', 'uniformPre', 'uniformPreFactors'].some(field => key[field] !== undefined)
             ? { cubebricks_key: Object.fromEntries(['nativeData', 'uniform', 'uniformFactors', 'uniformPre', 'uniformPreFactors']
               .filter(field => key[field] !== undefined).map(field => [field, structuredClone(key[field])])) } : {}),
           data_points: [...(key.pre ? [point(key.pre)] : []), point(key.value)] };
       }));
-      animators[uid] = { ...animators[uid], type: 'bone', name: names.get(uid), keyframes };
+      animators[uid] = { ...animators[uid], type: 'bone', name: names.get(uid), keyframes,
+        cubebricks_transition_fps: clip.fps,
+        cubebricks_transitions: structuredClone(track.transitions || Object.fromEntries(ANIMATION_CHANNELS.map(channel => [channel, channelTransitions(track, channel)]))) };
     }
     return { ...source, uuid: clip.uid, name: clip.name, loop: clip.loop || 'loop', length: clip.length / clip.fps,
       snapping: clip.fps, animators, ...(clip.native ? { cubebricks_native: structuredClone(clip.native) } : {}) };

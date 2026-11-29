@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { CubeBricksProject } from '../src/model.js';
 import { ModelFormatId, modelFormatRegistry } from '../src/common/config/model-formats.js';
-import { availableUvModes, newProjectDefaults, prepareNewProjectData } from '../src/project/new-project-options.js';
+import { availableUvModes, newProjectDefaults, prepareNewProjectData, geckoProjectOption } from '../src/project/new-project-options.js';
 
 const java = modelFormatRegistry.get(ModelFormatId.JAVA_BLOCK_ITEM);
 const bedrock = modelFormatRegistry.get(ModelFormatId.BEDROCK_ENTITY);
@@ -33,6 +33,16 @@ const bedrockProject = new CubeBricksProject(prepareNewProjectData(bedrock, 'zh-
 }));
 assert.equal(bedrockProject.uvMode, 'face');
 assert.equal(bedrockProject.snap.subdivisions, 32);
+assert.equal(newProjectDefaults(bedrock, 'zh-Hans').geckoLib, false);
+assert.equal(bedrockProject.formatData.geckoLib, false);
+const geckoProject = new CubeBricksProject(prepareNewProjectData(bedrock, 'zh-Hans', {
+  ...newProjectDefaults(bedrock, 'zh-Hans'), name: 'Gecko entity', geckoLib: true
+}));
+assert.equal(geckoProject.formatData.geckoLib, true);
+assert.deepEqual(geckoProjectOption(geckoProject.formatId, geckoProject.formatData), { available: true, enabled: true });
+assert.equal(new CubeBricksProject(JSON.parse(JSON.stringify(geckoProject))).formatData.geckoLib, true);
+assert.equal(geckoProjectOption(java.id).available, false);
+assert.equal(geckoProjectOption(ModelFormatId.BEDROCK_BLOCK).available, false);
 const unrestrictedRegion = prepareNewProjectData(java, 'zh-Hans', {
   name: 'Large Block', textureWidth: 16, textureHeight: 16, snap: 16, uvMode: 'face', javaBlockBoundsEnabled: false
 });

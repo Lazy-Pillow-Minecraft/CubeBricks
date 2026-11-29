@@ -21,7 +21,7 @@ class WorkerProjectJournal {
   }
 }
 for (const method of ['initialize', 'load', 'ensureReady', 'commit', 'content',
-  'checkout', 'navigate', 'compactHistory', 'setHistoryLimit', 'archive', 'dispose', 'finishHistoryImport', 'historyGraph', 'setHistoryMark', 'pruneHistoryBranch', 'uvRemapFile']) {
+  'checkout', 'navigate', 'compactHistory', 'setHistoryLimit', 'setMolangPreview', 'archive', 'dispose', 'finishHistoryImport', 'historyGraph', 'setHistoryMark', 'pruneHistoryBranch', 'uvRemapFile']) {
   WorkerProjectJournal.prototype[method] = function (...args) { return this.call(method, args); };
 }
 module.exports = {

@@ -4,6 +4,7 @@ import { modelFormatRegistry } from '../common/config/model-formats.js';
 import { bedrockBoneNames } from '../model/formats/bedrock-bones.js';
 import { importBedrockAnimations, exportBedrockAnimations } from './bedrock.js';
 import { showAppChoice } from '../screen/prompt-dialog.js';
+import { collectParticleDocuments, textureResourceKey } from '../particles/resources.js';
 
 function exportedNames(project) {
   const snapshot = JSON.parse(JSON.stringify(project));
@@ -13,23 +14,27 @@ function exportedNames(project) {
   return bedrockBoneNames(exportBlockbench(model)).names;
 }
 
-export function createAnimationAssets({ state, $, activeClip, onImported, toast }) {
+export function createAnimationAssets({ state, $, activeClip, onImported, onResourcesImported = () => {}, toast }) {
   function requireModel() {
     if (state.projectHomeActive || !state.project.groups.length
       || !modelFormatRegistry.resolve(state.project.formatId)?.capabilities.animation) throw Error('ui.animation-requires-model');
   }
-  function importDocuments(documents) {
+  function importDocuments(documents, textures = {}) {
     requireModel();
     const names = exportedNames(state.project);
-    const clips = documents.flatMap(data => importBedrockAnimations(data, state.project, names));
-    if (!clips.length) throw Error('ui.animation-invalid-file');
+    const clips = documents.filter(data => data?.animations).flatMap(data => importBedrockAnimations(data, state.project, names));
+    const dependencies = collectParticleDocuments(documents, state.project.formatData.particleResources);
+    Object.assign(dependencies.resources.textures, textures);
+    if (!clips.length && !dependencies.count && !Object.keys(textures).length) throw Error('ui.animation-invalid-file');
+    const resources = dependencies.count || Object.keys(textures).length ? dependencies.resources : null;
+    if (!clips.length) { onResourcesImported(resources); toast('ui.particles-resources-imported'); return []; }
     const used = new Set(state.project.animations.map(clip => clip.name));
     for (const clip of clips) {
       const base = clip.name; let suffix = 2;
       while (used.has(clip.name)) clip.name = `${base}${suffix++}`;
       used.add(clip.name);
     }
-    onImported(clips); toast('ui.animation-imported');
+    onImported(clips, resources); toast('ui.animation-imported');
     return clips;
   }
   function report(error, fallback) { toast(String(error.message).startsWith('ui.') ? error.message : fallback); }
@@ -45,7 +50,8 @@ export function createAnimationAssets({ state, $, activeClip, onImported, toast 
         if (choice.index === 2 || state.project !== project) return;
         if (choice.index === 1) clips = project.animations;
       }
-      const content = JSON.stringify(exportBedrockAnimations(clips, exportedNames(project), project.name), null, 2);
+      const content = JSON.stringify(exportBedrockAnimations(clips, exportedNames(project), project.name,
+        { gecko: project.formatData?.geckoLib ?? project.formatId === 'geckolib_animated_model', variables: project.molangVariables }), null, 2);
       const name = `${String(project.name || 'model').replace(/[\\/:*?"<>|]/g, '_')}.animation`;
       if (window.cubeBricksDesktop?.exportProject) {
         if (!await window.cubeBricksDesktop.exportProject({ name, extension: 'json', modelContent: content, assetType: 'animation' })) return;
@@ -63,11 +69,23 @@ export function createAnimationAssets({ state, $, activeClip, onImported, toast 
     const project = state.project, files = [...input.files]; input.value = '';
     try {
       const documents = [];
+      const textures = {};
       for (const file of files) {
         if (file.size > 64 * 1024 * 1024) throw Error('ui.animation-file-too-large');
-        documents.push(JSON.parse((await file.text()).replace(/^\uFEFF/, '')));
+        if (/\.(png|jpg|jpeg|webp)$/i.test(file.name)) {
+          const data = await new Promise((resolve, reject) => {
+            const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(file);
+          });
+          textures[textureResourceKey(file.webkitRelativePath || file.name)] = data;
+        } else documents.push(JSON.parse((await file.text()).replace(/^\uFEFF/, '')));
       }
-      if (state.project === project && files.length) importDocuments(documents);
+      const effects = { ...project.formatData.particleResources?.effects, ...collectParticleDocuments(documents).resources.effects };
+      const referenced = [...new Set(Object.values(effects).map(d => d.particle_effect?.description?.basic_render_parameters?.texture).filter(Boolean))];
+      for (const [key, data] of Object.entries(textures)) if (!key.startsWith('textures/')) {
+        const matches = referenced.filter(path => path.split('/').at(-1) === key);
+        if (matches.length === 1) { textures[matches[0]] = data; delete textures[key]; }
+      }
+      if (state.project === project && files.length) importDocuments(documents, textures);
     } catch (error) { report(error, 'ui.animation-import-failed'); }
   });
   $('#animationExport').addEventListener('click', exportAnimations);

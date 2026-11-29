@@ -24,6 +24,18 @@ const vertices = (project, nodes = project.elements) => nodes.flatMap(node => no
 const clone = value => JSON.parse(JSON.stringify(value));
 const noop = () => {};
 
+test('toolbox contents and editing operations are isolated from other modes', () => {
+  for (const mode of ['animate', 'paint', 'uv', 'display']) assert.equal(toolboxMarkup(mode), '');
+  for (const mode of ['animate', 'paint', 'uv', 'display']) {
+    const state = { mode, tool: 'toolbox', toolboxCategory: 'scale' };
+    const unexpected = () => { throw Error('Editing toolbox operation reached an inactive mode'); };
+    const controller = createToolboxController({ state, selectedTopLevelNodes: unexpected, snapshot: unexpected });
+    assert.equal(controller.applyAction('rotate', { axis: 'x', angle: 90 }), false);
+    controller.startScale({ button: 0 }, null);
+    assert.equal(state.dragging, undefined);
+  }
+});
+
 test('all seven compensation buttons follow the quarter turns and use the requested single/plane axis colors', () => {
   const markup = toolboxMarkup();
   assert.equal((markup.match(/data-toolbox-action="compensate"/g) || []).length, 7);

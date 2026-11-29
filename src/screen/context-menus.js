@@ -145,7 +145,7 @@ export function createContextMenuController({
       if (state.project.getNode(uidValue)?.type !== 'group') uidValue = state.project.getGroupChain(uidValue).at(-1)?.uid;
     }
     if (!state.project.getNode(uidValue)) return;
-    if (!state.selectedUids.has(uidValue)) selectItem(uidValue);
+    if (!state.selectedUids.has(uidValue)) selectItem(uidValue, { fromOutliner: Boolean(source?.closest?.('#outliner')) });
     const node = state.project.getNode(uidValue);
     if (state.mode === 'paint' || visibilityOnly) {
       const selectedNodes = selectedNodeUids().map(id => state.project.getNode(id))

@@ -28,6 +28,9 @@ export const state = {
   backgroundMode: configRegistry.get(ConfigKey.BACKGROUND_MODE),
   wire: configRegistry.get(ConfigKey.SHOW_WIREFRAME),
   renderMode: 'textured',
+  boneRenderMode: 'normal',
+  boneEditOwnerUid: null,
+  boneEditJointUid: null,
   transformSpace: configRegistry.get(ConfigKey.MOVE_SPACE),
   multiTransformMode: 'unified',
   rotationMode: 'pose',
@@ -134,8 +137,11 @@ export const state = {
   uvPreviewYaw: -Math.PI / 4,
   uvPreviewPitch: Math.PI / 7,
   timelinePlaying: false,
+  timelineScrubbing: false,
   timelineFrame: 0,
   activeAnimationUid: null,
   selectedAnimationKeys: [],
+  selectedAnimationTransition: null,
+  selectedAnimationTransitions: [],
   layoutResizing: false
 };

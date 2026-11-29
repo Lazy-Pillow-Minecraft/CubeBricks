@@ -12,13 +12,14 @@ export function createAnimationInteraction({ state, $, sceneCanvas, sceneRendere
     return ray.origin.map((value, axis) => value + ray.direction[axis] * distance);
   };
   function start(event, axisIndex, captureTarget, kind = 'free', sign = 1, handleElement = null, axisKey, axisIndices = []) {
+    if (!['move', 'resize', 'rotate'].includes(state.tool)) return;
     if (!activeClip()) { toast('ui.animation-empty'); return; }
     const targets = groups();
     if (!targets.length) return;
     event.preventDefault(); event.stopPropagation();
     sceneCanvas.focus({ preventScroll: true });
     const frame = sceneRenderer.getCameraFrame(), origin = [...state.gizmoOrigin];
-    const tool = state.tool === 'toolbox' ? 'resize' : state.tool;
+    const tool = state.tool;
     const axis = kind === 'rotate-view' ? frame.forward : state.gizmoAxes?.[axisIndex]?.vector || frame.right;
     const normal = kind.startsWith('plane') && axisIndices.length === 2
       ? normalize3(cross3(state.gizmoAxes[axisIndices[0]].vector, state.gizmoAxes[axisIndices[1]].vector))
@@ -37,7 +38,6 @@ export function createAnimationInteraction({ state, $, sceneCanvas, sceneRendere
     };
     drag.start = intersect(event, drag);
     drag.lastVector = drag.start?.map((value, index) => value - origin[index]);
-    state.timelinePlaying = false;
     state.dragging = drag;
     sceneCanvas.classList.add(`is-${tool}`);
     captureTarget.setPointerCapture?.(event.pointerId);

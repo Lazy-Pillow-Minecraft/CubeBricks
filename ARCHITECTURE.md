@@ -21,6 +21,7 @@
 | `src/editor/` | 编辑器共享状态、工具注册与刀具等建模交互。 |
 | `src/paint/` | 笔画、对称关联等绘画领域逻辑。 |
 | `src/animation/` | 关键帧数据和原生格式交换、采样计划、独立姿态缓存、矩阵与网格批次、虚拟时间轴和编辑交互。 |
+| `src/particles/` | 原生粒子资源、独立 Molang 作用域、固定步长模拟、定位器与朝向、WebGL 显示和动画事件桥；不写入模型、历史或网格导出。详见[粒子预览](docs/PARTICLES.md)。 |
 | `src/texture/` | 贴图生成、图层与像素处理。 |
 | `src/render/` | WebGL 场景、预览与渲染资源。 |
 | `src/shapes/` | Shape 注册与各 Shape 的生成实现。 |

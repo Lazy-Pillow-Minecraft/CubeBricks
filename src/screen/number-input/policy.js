@@ -4,7 +4,7 @@ const declaredStep = input => input.dataset.numericStep ?? input.getAttribute('s
 
 export function numericKind(input) {
   const data = input.dataset;
-  const vector = data.vector ?? data.modifierVector ?? data.operatorVector;
+  const vector = data.vector ?? data.modifierVector ?? data.operatorVector ?? data.boneVector;
   if (vector) return /(?:^|[.:])rotation$/.test(vector) ? 'angle' : 'distance';
   if (data.curveNodeRoll !== undefined || /rangeStart|rangeEnd/.test(data.modifierField ?? data.operatorField ?? '')) return 'angle';
   if (data.uvCoordinate !== undefined || data.curveNodeRadius !== undefined || data.field === 'inflate') return 'distance';

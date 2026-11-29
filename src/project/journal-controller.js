@@ -87,6 +87,9 @@ export function createProjectJournalController({ state, projectTabsController, t
       : reconcileAnimationState(data.animations || [], session.project.animations);
     // History retention is project configuration, never an undoable model field.
     restored.project.historyLimit = session.project.historyLimit ?? null;
+    const preview = session.project.formatData.animationMolangPreview;
+    if (preview === undefined) delete restored.project.formatData.animationMolangPreview;
+    else restored.project.formatData.animationMolangPreview = preview;
     restored.selectedUids = new Set([...previousSelectedUids].filter(uidValue => restored.project.getNode(uidValue)));
     restored.selectedUid = previousSelectedUid && restored.selectedUids.has(previousSelectedUid)
       ? previousSelectedUid

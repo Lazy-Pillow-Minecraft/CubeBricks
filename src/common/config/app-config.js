@@ -18,6 +18,7 @@ export const ConfigKey = Object.freeze({
   SHORTCUTS: 'application.shortcuts',
   HISTORY_LIMIT: 'application.history-limit',
   DOCK_HEIGHT_SNAP: 'application.dock-height-snap',
+  ANIMATION_EXPAND_ALL: 'animation.expand-all-groups',
   SEPARATE_UV_MODE: 'editor.separate-uv-mode',
   BLOCKBENCH_CONTROLS: 'editor.blockbench-controls',
   SNAP: 'editor.snap-subdivisions',
@@ -191,6 +192,10 @@ configRegistry.registerMany([
   {
     id: ConfigKey.TOOLBOX_FLIP_NAMES, type: ConfigType.BOOLEAN, scope: ConfigScope.APPLICATION, defaultValue: true,
     description: 'Swap axis direction names when flipping elements with the toolbox.'
+  },
+  {
+    id: ConfigKey.ANIMATION_EXPAND_ALL, type: ConfigType.BOOLEAN, scope: ConfigScope.APPLICATION, defaultValue: false,
+    description: 'Keep all group channels expanded in the animation timeline.'
   },
   {
     id: ConfigKey.PAINT_SELECTION_SAMPLING, type: ConfigType.ENUM, scope: ConfigScope.APPLICATION, defaultValue: 'nearest',

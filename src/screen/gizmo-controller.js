@@ -3,6 +3,8 @@ import { findVertexSnapIntersections } from '../common/core/vertex-intersections
 import { syncSvgMarkup } from '../utils/dom/svg-markup.js';
 import { shapeRegistry } from '../shapes/builtins.js';
 import { generatedSelectionFrame, generatedPoint, generatedVector, sourcePoint, sourceVector } from '../common/core/modifier-selection.js';
+import { rotationHandlePolygon, rotationSphereOutline, ROTATION_HANDLE_HOVER_SCALE } from './gizmo-rotation.js';
+import { jointSelectionRing } from './gizmo-joint-ring.js';
 
 export function createGizmoController({
   state, $, sceneCanvas, sceneRenderer, selected, isBezierElement,
@@ -10,7 +12,7 @@ export function createGizmoController({
   mirrorControllerWorldFrame, activeCurveNodeContext,
   activeModifierAnchorContext, getSelectionTransformContext,
   getModifierAnchorTransformAxes, getCurveNodeTransformAxes,
-  getSelectionTransformAxes, isEffectivelyLocked, finiteWorldGuideMarkup
+  getSelectionTransformAxes, isEffectivelyLocked, finiteWorldGuideMarkup, getBoneEditor = () => null
 }) {
   let vertexSnapIntersectionCache = null;
 
@@ -168,6 +170,74 @@ export function createGizmoController({
   // Rz * Ry * Rx is presented as the Z -> Y -> X Euler hierarchy. Keep that
   // application order legible by nesting the corresponding rings outside-in.
   const EULER_RING_RADIUS_SCALES = Object.freeze([.775, .87, .965]);
+
+  function axisHandle(axis, index, axes, origin, center, distance) {
+    const unitPoint = projectViewportPoint(addScaled3(origin, axis, 1));
+    const pixelsPerUnit = Math.hypot(unitPoint.x - center.x, unitPoint.y - center.y);
+    const screenDelta = [unitPoint.x - center.x, -(unitPoint.y - center.y), 0];
+    const screen = Math.hypot(screenDelta[0], screenDelta[1]) > 1
+      ? normalize3(screenDelta) : index === 1 ? [0, 1, 0] : [1, 0, 0];
+    return { axis: index, vector: axis, screen, screenPerWorld: screenDelta.slice(0, 2),
+      positiveDistance: distance, negativeDistance: distance,
+      basisU: axes[(index + 1) % 3], basisV: axes[(index + 2) % 3],
+      worldPerPixel: 1 / Math.max(pixelsPerUnit, .0001), centerX: center.x, centerY: center.y };
+  }
+
+  function moveGizmoMarkup(handles, origin, axes, pixelWorld) {
+    return GIZMO_PLANES.map(plane => planeMarkup(handles, origin, plane, pixelWorld)).join('')
+      + handles.map(handle => coneMarkup(handle, origin, `axis-${'xyz'[handle.axis]}`, pixelWorld)).join('')
+      + centerCubeMarkup(origin, axes, pixelWorld, { axisKey: 'free', kind: 'free', className: 'center-control' });
+  }
+
+  function rotationGizmoMarkup(handles, gizmoOrigin, center, cameraFrame, pixelWorld, planar = false) {
+    const radius = 87 * pixelWorld;
+    const layeredEulerRings = state.transformSpace === 'self' && state.rotationMode === 'euler';
+    const rotationHandles = planar
+      ? handles.filter(handle => handle.axis === 1)
+      : handles;
+    const ringGeometry = rotationHandles.map(handle => {
+      const ringScale = layeredEulerRings ? EULER_RING_RADIUS_SCALES[handle.axis] : .965;
+      return frontRingGeometry(gizmoOrigin, handle.vector, radius * ringScale, cameraFrame);
+    });
+    const spherePoints = rotationSphereOutline({ origin: gizmoOrigin, radius, camera: cameraFrame, center,
+      worldPerPixel: pixelWorld, rings: ringGeometry, projectPoint: projectViewportPoint });
+    const sphere = { points: spherePoints, path: pointsPath(spherePoints, true) };
+    const rings = rotationHandles.map((handle, index) => {
+      const ring = ringGeometry[index];
+      return `<g class="gizmo-control axis-${'xyz'[handle.axis]}" data-axis="${handle.axis}" data-kind="rotate" ${gizmoDepthAttributes('polyline', ring.groups)}>
+      <path class="gizmo-hit rotate-hit" d="${ring.path}"/>${taperedRingMarkup(ring)}
+    </g>`;
+    }).join('');
+    const viewRing = planar ? '' : `<g class="gizmo-control sphere-control" data-axis="view" data-kind="rotate-view" ${gizmoDepthAttributes('polyline', sphere.points)}>
+    <path class="gizmo-hit rotate-hit" d="${sphere.path}"/><path class="gizmo-visible rotation-sphere" d="${sphere.path}"/>
+  </g>`;
+    return `${viewRing}${rings}<circle class="gizmo-visible rotation-pivot" cx="${center.x}" cy="${center.y}" r="5"/>`;
+  }
+
+  function renderJointGizmo(gizmo, context, rect) {
+    const origin = context.origin, axes = context.axes, center = projectViewportPoint(origin);
+    if (center.behind) { gizmo.setAttribute('hidden', ''); return; }
+    const cameraFrame = sceneRenderer.getCameraFrame();
+    const ring = jointSelectionRing({ origin, radius: context.radius, camera: cameraFrame, projectPoint: projectViewportPoint });
+    const ringMarkup = ring.length ? `<path class="bone-joint-selection-ring" d="${pointsPath(ring, true)}"/>` : '';
+    gizmo.setAttribute('viewBox', `0 0 ${rect.width} ${rect.height}`);
+    if (!['move', 'rotate'].includes(state.tool)) {
+      state.gizmoAxes = state.gizmoOrigin = state.gizmoCenter = null;
+      syncSvgMarkup(gizmo, ringMarkup); gizmo.toggleAttribute('hidden', !ringMarkup);
+      return;
+    }
+    const sample = projectViewportPoint(addScaled3(origin, cameraFrame.right, 1));
+    const pixelWorld = 1 / Math.max(.0001, Math.hypot(sample.x - center.x, sample.y - center.y));
+    const handles = axes.map((axis, index) => axisHandle(axis, index, axes, origin, center, pixelWorld * GIZMO_AXIS_PIXELS));
+    state.gizmoAxes = handles; state.gizmoOrigin = [...origin]; state.gizmoCenter = { x: center.x, y: center.y };
+    const guides = (context.dragAxes || []).map(index => infiniteGuideMarkup(handles[index], rect.width, rect.height, `axis-${'xyz'[index]}`)).join('');
+    const markup = state.tool === 'rotate' ? rotationGizmoMarkup(handles, origin, center, cameraFrame, pixelWorld)
+      : moveGizmoMarkup(handles, origin, axes, pixelWorld);
+    syncSvgMarkup(gizmo, `${guides}${ringMarkup}<g data-gizmo-controls>${markup}</g>`);
+    sortGizmoControlsByDepth(gizmo.querySelector('[data-gizmo-controls]'));
+    if (context.dragKey) gizmo.querySelector(`[data-axis="${context.dragKey}"]`)?.classList.add('active');
+    gizmo.removeAttribute('hidden');
+  }
 
   function coneMarkup(handle, origin, axisClass, pixelWorld) {
     const baseWorld = addScaled3(origin, handle.vector, handle.positiveDistance);
@@ -405,26 +475,9 @@ export function createGizmoController({
   function taperedRingMarkup(ring) {
     const arcs = ring.groups.map(group => `<path class="gizmo-visible rotate-ring" d="${taperedRingPath(group)}"/>`).join('');
     if (!ring.handle) return arcs;
-    const tangent = [ring.handle.tangentX, ring.handle.tangentY];
-    const normal = [-tangent[1], tangent[0]];
-    const diamond = [
-      { x: ring.handle.x - tangent[0] * 15, y: ring.handle.y - tangent[1] * 15 },
-      { x: ring.handle.x + normal[0] * 5, y: ring.handle.y + normal[1] * 5 },
-      { x: ring.handle.x + tangent[0] * 15, y: ring.handle.y + tangent[1] * 15 },
-      { x: ring.handle.x - normal[0] * 5, y: ring.handle.y - normal[1] * 5 }
-    ];
-    return `${arcs}<path class="gizmo-visible rotate-handle" d="${pointsPath(diamond, true)}"/>
+    const diamond = rotationHandlePolygon(ring.handle);
+    return `${arcs}<path class="gizmo-visible rotate-handle" style="--rotation-handle-hover-scale:${ROTATION_HANDLE_HOVER_SCALE}" d="${pointsPath(diamond, true)}"/>
     <circle class="gizmo-hit-point rotate-handle-hit" cx="${ring.handle.x}" cy="${ring.handle.y}" r="18"/>`;
-  }
-
-  function cameraRingGeometry(origin, radius, cameraFrame) {
-    const points = Array.from({ length: 97 }, (_, step) => {
-      const angle = step / 96 * Math.PI * 2;
-      let point = addScaled3(origin, cameraFrame.right, Math.cos(angle) * radius);
-      point = addScaled3(point, cameraFrame.up, Math.sin(angle) * radius);
-      return projectViewportPoint(point);
-    });
-    return { path: pointsPath(points, true), points };
   }
 
   function infiniteGuideMarkup(handle, width, height, axisClass) {
@@ -554,6 +607,11 @@ export function createGizmoController({
   function updateTransformGizmo(cachedCanvasRect = null) {
     const gizmo = $('#transformGizmo');
     state.rotationPivotVertices = [];
+    const jointContext = getBoneEditor()?.gizmoContext();
+    if (jointContext) {
+      renderJointGizmo(gizmo, jointContext, cachedCanvasRect || sceneCanvas.getBoundingClientRect());
+      return;
+    }
     if (state.mode === 'paint') {
       state.gizmoAxes = null;
       state.gizmoCenter = null;
@@ -574,14 +632,14 @@ export function createGizmoController({
     const rect = cachedCanvasRect || sceneCanvas.getBoundingClientRect();
     const width = rect.width, height = rect.height;
     if (state.tool === 'toolbox') {
-      if (state.toolboxCategory !== 'scale' || isEffectivelyLocked(item.uid)) {
+      if (state.mode !== 'edit' || state.toolboxCategory !== 'scale' || isEffectivelyLocked(item.uid)) {
         gizmo.setAttribute('hidden', '');
-        state.gizmoAxes = null;
+        state.gizmoAxes = null; state.gizmoCenter = null; state.gizmoOrigin = null;
+        if (gizmo.childElementCount) gizmo.replaceChildren();
         return;
       }
       const context = getSelectionTransformContext(), frame = generatedSelectionFrame(state, sceneRenderer);
-      const origin = generatedPoint(frame, state.mode === 'animate' ? getTransformPivot(item)
-        : sceneRenderer.getSelectionBounds(state.project, state.selectedUids)?.center || getTransformPivot(item));
+      const origin = generatedPoint(frame, sceneRenderer.getSelectionBounds(state.project, state.selectedUids)?.center || getTransformPivot(item));
       const axes = getSelectionTransformAxes(context, item).map(axis => generatedVector(frame, axis));
       const projected = projectViewportPoint(origin), camera = sceneRenderer.getCameraFrame();
       const sample = projectViewportPoint(addScaled3(origin, camera.right, 1));
@@ -609,7 +667,8 @@ export function createGizmoController({
             ? state.selectedModifierNodeUid : modifier.nodes[0]?.uid), node.uid)))
         .join('') : '';
     const editorOverlay = curveOverlay + modifierAnchorMarker + copyNodeMarkers;
-    if (!item || isEffectivelyLocked(item.uid) || !['move', 'resize', 'rotate', 'pivot', 'vertexSnap'].includes(state.tool)) {
+    if (!item || isEffectivelyLocked(item.uid) || !['move', 'resize', 'rotate', 'pivot', 'vertexSnap'].includes(state.tool)
+      || (item.type === 'bone' && (state.boneEditOwnerUid || !['move', 'rotate'].includes(state.tool)))) {
       state.gizmoAxes = null;
       state.gizmoCenter = null;
       state.gizmoOrigin = null;
@@ -685,12 +744,7 @@ export function createGizmoController({
     const pixelWorld = 1 / Math.max(.0001, Math.hypot(pixelSample.x - center.x, pixelSample.y - center.y));
     const relativeAxisLength = pixelWorld * GIZMO_AXIS_PIXELS;
     const handles = axes.map((axis, index) => {
-      const unitPoint = projectViewportPoint(addScaled3(gizmoOrigin, axis, 1));
-      const pixelsPerUnit = Math.hypot(unitPoint.x - center.x, unitPoint.y - center.y);
-      const screenDelta = [unitPoint.x - center.x, -(unitPoint.y - center.y), 0];
-      const screen = Math.hypot(screenDelta[0], screenDelta[1]) > 1
-        ? normalize3(screenDelta)
-        : index === 1 ? [0, 1, 0] : [1, 0, 0];
+      const handle = axisHandle(axis, index, axes, gizmoOrigin, center, relativeAxisLength);
       let positiveDistance = relativeAxisLength, negativeDistance = relativeAxisLength;
       if (state.tool === 'resize' && state.scaleHandleMode === 'bounds') {
         let extent;
@@ -707,38 +761,15 @@ export function createGizmoController({
         positiveDistance = extent + pixelWorld * GIZMO_HEAD_GAP_PIXELS;
         negativeDistance = positiveDistance;
       }
-      return {
-        axis: index, vector: axis, screen, screenPerWorld: screenDelta.slice(0, 2), positiveDistance, negativeDistance,
-        basisU: axes[(index + 1) % 3], basisV: axes[(index + 2) % 3],
-        worldPerPixel: 1 / Math.max(pixelsPerUnit, .0001)
-      };
+      return { ...handle, positiveDistance, negativeDistance };
     });
     state.gizmoAxes = handles.map(handle => ({ ...handle, centerX: center.x, centerY: center.y }));
     gizmo.setAttribute('viewBox', `0 0 ${width} ${height}`);
     let markup;
     if (state.tool === 'rotate') {
-      const pixelsPerUnit = 1 / pixelWorld;
-      const radius = 87 / pixelsPerUnit;
-      const sphere = cameraRingGeometry(gizmoOrigin, radius, cameraFrame);
-      const layeredEulerRings = state.transformSpace === 'self' && state.rotationMode === 'euler';
-      const rotationHandles = curveNodeContext?.curve.dimension === 2
-        ? handles.filter(handle => handle.axis === 1)
-        : handles;
-      const rings = rotationHandles.map(handle => {
-        const ringScale = layeredEulerRings ? EULER_RING_RADIUS_SCALES[handle.axis] : .965;
-        const ring = frontRingGeometry(gizmoOrigin, handle.vector, radius * ringScale, cameraFrame);
-        return `<g class="gizmo-control axis-${classes[handle.axis]}" data-axis="${handle.axis}" data-kind="rotate" ${gizmoDepthAttributes('polyline', ring.groups)}>
-        <path class="gizmo-hit rotate-hit" d="${ring.path}"/>${taperedRingMarkup(ring)}
-      </g>`;
-      }).join('');
-      const viewRing = curveNodeContext?.curve.dimension === 2 ? '' : `<g class="gizmo-control sphere-control" data-axis="view" data-kind="rotate-view" ${gizmoDepthAttributes('polyline', sphere.points)}>
-      <path class="gizmo-hit rotate-hit" d="${sphere.path}"/><path class="gizmo-visible rotation-sphere" d="${sphere.path}"/>
-    </g>`;
-      markup = `${viewRing}${rings}<circle class="gizmo-visible rotation-pivot" cx="${center.x}" cy="${center.y}" r="5"/>`;
+      markup = rotationGizmoMarkup(handles, gizmoOrigin, center, cameraFrame, pixelWorld, curveNodeContext?.curve.dimension === 2);
     } else if (state.tool === 'move' || state.tool === 'pivot') {
-      const planes = GIZMO_PLANES.map(plane => planeMarkup(handles, gizmoOrigin, plane, pixelWorld)).join('');
-      markup = `${planes}${handles.map(handle => coneMarkup({ ...handle, centerX: center.x, centerY: center.y }, gizmoOrigin, `axis-${classes[handle.axis]}`, pixelWorld)).join('')}
-      ${centerCubeMarkup(gizmoOrigin, axes, pixelWorld, { axisKey: 'free', kind: 'free', className: 'center-control' })}
+      markup = `${moveGizmoMarkup(handles, gizmoOrigin, axes, pixelWorld)}
       ${state.tool === 'pivot' && !curveNodeContext && item.type !== 'node' ? pivotMarkerMarkup(gizmoOrigin) : ''}`;
     } else {
       const toCamera = cameraFrame.projection === 'perspective'

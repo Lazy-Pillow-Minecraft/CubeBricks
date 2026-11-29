@@ -16,6 +16,7 @@ export function bindNumberInputs({ getSnapStep, getAngleSnapStep, getProject,
   const win = doc.defaultView;
   const steps = { getSnapStep, getAngleSnapStep };
   const wheelHover = createWheelHoverGate();
+  let hoveredWheelControl = null, hoveredWheelReference = null;
   let drag = null;
   let hover = null;
   let wheelTarget = null;
@@ -69,6 +70,24 @@ export function bindNumberInputs({ getSnapStep, getAngleSnapStep, getProject,
         attribute => candidate.getAttribute(attribute.name) === attribute.value)) || null;
       return scope.querySelectorAll(selector)[index] || null;
     };
+  }
+
+  function enterWheelControl(next, event) {
+    // Change handlers can replace a select on a later frame. Browser boundary
+    // events from that redraw do not mean the pointer physically left it.
+    if (hoveredWheelControl && !hoveredWheelControl.isConnected) {
+      const replacement = hoveredWheelReference?.();
+      const hit = next || event && wheelControl(doc.elementFromPoint(event.clientX, event.clientY));
+      if (replacement && replacement === hit) {
+        wheelHover.replace(hoveredWheelControl, replacement);
+        hoveredWheelControl = next = replacement;
+      }
+    }
+    if (next !== hoveredWheelControl) {
+      hoveredWheelControl = next;
+      hoveredWheelReference = next ? fieldReference(next, next.tagName === 'SELECT' ? 'select' : NUMBER) : null;
+    }
+    wheelHover.enter(next);
   }
 
   function setHover(input, event) {
@@ -191,11 +210,11 @@ export function bindNumberInputs({ getSnapStep, getAngleSnapStep, getProject,
     // A denied lock must not disable the spin buttons or ordinary text input.
     finishDrag(drag?.pressEvent);
   });
-  on(doc, 'pointerover', event => wheelHover.enter(wheelControl(event.target)), true);
-  on(doc, 'pointerout', event => wheelHover.leave(wheelControl(event.target), wheelControl(event.relatedTarget)), true);
+  on(doc, 'pointerover', event => enterWheelControl(wheelControl(event.target), event), true);
+  on(doc, 'pointerout', event => enterWheelControl(wheelControl(event.relatedTarget), event), true);
   on(doc, 'pointermove', event => {
     if (!drag) {
-      wheelHover.enter(wheelControl(event.target));
+      enterWheelControl(wheelControl(event.target), event);
       setHover(usable(event.target.closest?.(NUMBER)) ? event.target.closest(NUMBER) : null, event); return;
     }
     consume(event);
@@ -220,7 +239,7 @@ export function bindNumberInputs({ getSnapStep, getAngleSnapStep, getProject,
   on(doc, 'pointerup', event => { if (drag) { consume(event); finishDrag(event); } }, true);
   on(doc, 'mouseup', event => { if (drag) { consume(event); finishDrag(event); } }, true);
   on(doc, 'pointercancel', () => finishDrag(null, true), true);
-  on(win, 'blur', () => { wheelHover.clear(); finishDrag(null, true); });
+  on(win, 'blur', () => { wheelHover.clear(); hoveredWheelControl = hoveredWheelReference = null; finishDrag(null, true); });
   on(doc, 'click', event => { if (event.target.matches?.(NUMBER)) event.stopPropagation(); }, true);
   on(win, 'keydown', event => {
     if (drag) {
@@ -236,7 +255,8 @@ export function bindNumberInputs({ getSnapStep, getAngleSnapStep, getProject,
   on(win, 'wheel', event => {
     if (event.target.closest?.('.is-drag-scrolling')) return;
     const target = wheelControl(event.target);
-    if (!target) { wheelHover.clear(); return; }
+    if (!target) return;
+    enterWheelControl(target, event);
     if (!event.deltaY) return;
     consume(event);
     if (drag) return;

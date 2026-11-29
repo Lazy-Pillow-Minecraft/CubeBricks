@@ -7,6 +7,14 @@ export const JAVA_BLOCK_VERSIONS = Object.freeze([
   { value: JavaBlockVersion.UNRESTRICTED, label: '1.21.11+ · 無限制' }
 ]);
 
+// Creation and project information use the same availability/default policy.
+export function geckoProjectOption(formatId, formatData = {}) {
+  return {
+    available: [ModelFormatId.BEDROCK_ENTITY, ModelFormatId.GECKOLIB].includes(formatId),
+    enabled: formatData.geckoLib ?? formatId === ModelFormatId.GECKOLIB
+  };
+}
+
 export function availableUvModes(format) {
   return [
     ...(format.capabilities?.boxUv ? [{ value: 'box', label: '箱型 UV' }] : []),
@@ -20,6 +28,7 @@ export function newProjectDefaults(format, language) {
     name: 'untitled',
     javaBlockVersion: JavaBlockVersion.LEGACY,
     javaBlockBoundsEnabled: true,
+    geckoLib: geckoProjectOption(format.id, data.formatData).enabled,
     uvMode: availableUvModes(format).some(mode => mode.value === data.uvMode)
       ? data.uvMode : availableUvModes(format)[0]?.value || data.uvMode,
     textureWidth: data.textureSize?.[0] || 16,
@@ -51,6 +60,7 @@ export function prepareNewProjectData(format, language, options) {
   data.uvMode = options.uvMode;
   data.historyLimit = historyLimit;
   data.formatData = { ...data.formatData, projectDescription: String(options.description || '').trim().slice(0, 1000) };
+  if (geckoProjectOption(format.id).available) data.formatData.geckoLib = options.geckoLib ?? geckoProjectOption(format.id).enabled;
   if (format.id === ModelFormatId.JAVA_BLOCK_ITEM) {
     data.formatData = { ...data.formatData,
       javaBlockVersion: normalizeJavaBlockVersion(options.javaBlockVersion),

@@ -24,6 +24,7 @@ The [first optimization results (2026-11-06)](docs/OPTIMIZATION_2026-11-06.en.md
 | `src/paint/` | Strokes, selection, paint symmetry relations, and other painting-domain logic. |
 | `src/texture/` | Texture generation, layers, and pixel processing. |
 | `src/render/` | WebGL scene, previews, and rendering resources. |
+| `src/particles/` | Native resources, isolated Molang scopes, fixed-step simulation, attachments/facing, WebGL display and animation-event bridge; see [particle preview](docs/PARTICLES.en.md). Simulation state stays out of model/history/mesh exports. |
 | `src/shapes/` | Shape registry and individual Shape generators. |
 | `src/model.js` | Current model data and Blockbench interchange; independent data algorithms are gradually moving to `src/model/`. |
 | `electron/` | Desktop process, files, and project journal; it does not directly depend on renderer DOM. |

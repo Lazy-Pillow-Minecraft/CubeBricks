@@ -94,6 +94,7 @@ export const VERTEX_SHADER = `
   uniform vec3 uLight1Direction;
   uniform int uPreviewShade;
   uniform int uRenderMode;
+  uniform bool uTintTexture;
   varying vec4 vColor;
   varying vec2 vUv;
   varying float vSelected;
@@ -137,7 +138,7 @@ export const VERTEX_SHADER = `
     vColor = uRenderMode == 4 && normalLength > 0.1
       ? vec4(transformedNormal * 0.5 + 0.5, min(aColor.a, 1.0))
       : uRenderMode == 2 && aUv.x > -999999.0
-        ? vec4(vec3(diffuse), min(aColor.a, 1.0))
+        ? vec4(uTintTexture ? aColor.rgb * diffuse : vec3(diffuse), min(aColor.a, 1.0))
         : vec4(aColor.rgb * diffuse, min(aColor.a, 1.0));
     vUv = aUv;
   }

@@ -32,6 +32,33 @@ const content = x => JSON.stringify({
   ], groups: [], textures: []
 });
 
+test('Molang preview preference persists per project without creating or undoing history', async t => {
+  const store = await workspace(t), journal = store.journal('preview-source'), other = store.journal('preview-other');
+  await journal.initialize(content(0), 'core.project.create');
+  await other.initialize(content(0), 'core.project.create');
+  await journal.commit(content(7), 'core.element.move');
+  const before = { ...journal.state }, nodes = (await journal.historyGraph()).nodes.length;
+  await journal.setMolangPreview(true);
+  assert.deepEqual(journal.state, before);
+  assert.equal((await journal.historyGraph()).nodes.length, nodes);
+  assert.equal(JSON.parse(await journal.content()).formatData.animationMolangPreview, true);
+  assert.notEqual(JSON.parse(await other.content()).formatData?.animationMolangPreview, true);
+  assert.equal(JSON.parse((await journal.navigate('undo')).content).formatData.animationMolangPreview, true);
+  assert.equal(JSON.parse((await journal.navigate('redo')).content).formatData.animationMolangPreview, true);
+  const unchanged = await journal.commit(await journal.content(), 'core.element.property');
+  assert.equal(unchanged.sequence, before.activeHead, 'persisting a preference does not turn the next unchanged model commit into an edit');
+  const archivePath = path.join(store.root, 'preview.cbmodel');
+  await journal.archive(archivePath);
+  const restored = store.track(await WorkerProjectJournal.fromArchive(await fs.readFile(archivePath), path.join(store.root, 'preview-restored')));
+  assert.equal(JSON.parse(await restored.content()).formatData.animationMolangPreview, true);
+  const reopened = store.journal('preview-source'); await reopened.load();
+  assert.equal(JSON.parse(await reopened.content()).formatData.animationMolangPreview, true);
+  await reopened.setMolangPreview(false);
+  assert.equal(JSON.parse(await reopened.content()).formatData.animationMolangPreview, false);
+  assert.equal((await reopened.historyGraph()).nodes.length, nodes);
+  await assert.rejects(reopened.setMolangPreview('true'), /Invalid Molang preview/);
+});
+
 test('journal worker keeps undo, redo, UUID and archive progress across the process boundary', async t => {
   const store = await workspace(t), journal = store.journal('source');
   await journal.initialize(content(0), 'core.project.create');

@@ -18,14 +18,14 @@ export function createAnimationPropertyEditor({ root, activeClip, escapeHtml, ev
   // Discover cross-channel variables once on focus, not by walking an entire
   // clip for each typed character. Current-field names are added by completion.
   root.addEventListener('focusin', event => {
-    if (!event.target.matches('[data-molang-field]')) return;
+    if (!event.target.matches('[data-molang-field]:not([data-animation-curve-function])')) return;
     const sources = [];
     for (const track of Object.values(activeClip()?.tracks || {})) for (const channel of ANIMATION_CHANNELS)
       for (const key of track[channel] || []) for (const value of [...key.value, ...(key.pre || [])])
         if (typeof value === 'string') sources.push(value);
     completionNames = molangNames(sources).concat(externalNames());
   });
-  const editor = createMolangEditor({ root, escapeHtml, names: () => completionNames });
+  const editor = createMolangEditor({ root, escapeHtml, names: () => completionNames, selector: '[data-molang-field]:not([data-animation-curve-function], [data-drawing-molang])' });
   const detail = createAnimationValueEditor({ root, fields, activeClip, editor, evaluateValue });
   const identity = (uid, channel) => `${uid}:${channel}`;
   function fieldMarkup(uid, channel, axis, open) {
@@ -33,8 +33,8 @@ export function createAnimationPropertyEditor({ root, activeClip, escapeHtml, ev
     const control = `<input type="number" step="${channel === 'scale' ? '.01' : channel === 'rotation' ? '1' : '.1'}" ${data} />`;
     return `<label class="axis-${'xyz'[axis]}"><span>${'XYZ'[axis]}</span><div class="molang-editor is-number"><pre data-molang-mirror aria-hidden="true" translate="no"></pre>${control}</div></label>`;
   }
-  function groupMarkup(group) {
-    const rows = ANIMATION_CHANNELS.map(channel => {
+  function groupMarkup(group, selectedChannel) {
+    const rows = [selectedChannel].map(channel => {
       const open = expanded.has(identity(group.uid, channel));
       return `<div class="animation-vector-row${open ? ' is-expanded' : ''}" data-animation-property="${channel}">
         <span class="animation-channel-name">ui.animation-${channel}</span>

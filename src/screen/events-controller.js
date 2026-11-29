@@ -30,8 +30,8 @@ export function createEventBinder({
   endReferenceImageDrag, scaleReferenceImage, createTextureTemplate,
   addPaletteRow, renderPalette, enterAxisView, beginAxisWidgetDrag,
   moveAxisWidgetDrag, endAxisWidgetDrag, restore, cancelCameraFocus,
-  deleteSelectedPaletteColor, refreshKnifeFromModifierEvent,
-  activateDock, addBezierElement, addCube, addGroup, addEmptyGroup, groupSelected, addLocator, addShape,
+  deleteSelectedPaletteColor, refreshKnifeFromModifierEvent, handleAnimationShortcut,
+  activateDock, addBezierElement, addCube, addGroup, addEmptyGroup, groupSelected, addLocator, addBone, addShape,
   animateLockedHoverStrength, applyPreset,
   beginTemporaryEyedropper, bindContextMenus, bindTextureFaceDropSurface,
   cameraController, clamp, clearOutlinerDropState,
@@ -347,6 +347,7 @@ export function createEventBinder({
     });
     document.addEventListener('click', closeShapeCreateMenu);
     $('[data-action="addLocator"]').addEventListener('click', addLocator);
+    $('[data-action="addBone"]').addEventListener('click', addBone);
     $('[data-action="addGroup"]').addEventListener('click', addGroup);
     $('.outliner-create-actions [data-action="deleteSelected"]').addEventListener('click', deleteSelected);
     $('[data-action="open"]').addEventListener('click', openProject);
@@ -767,7 +768,7 @@ export function createEventBinder({
         else {
           state.outlinerWindowStart = -1;
           renderOutlinerWindow();
-          if (key === 'locked') renderScene();
+          if (key === 'locked') { renderScene(); if (node.type === 'bone') renderInspector(); }
         }
         return;
       }
@@ -780,7 +781,7 @@ export function createEventBinder({
         return;
       }
       state.selectedCurveNodeIndex = null;
-      selectItem(button.dataset.uid, { toggle: event.ctrlKey || event.metaKey, range: event.shiftKey });
+      selectItem(button.dataset.uid, { toggle: event.ctrlKey || event.metaKey, range: event.shiftKey, fromOutliner: true });
     });
     // Native HTML drag suppresses wheel input on Windows. Keep hierarchy drags
     // pointer-driven so the list can still scroll beneath a held item.
@@ -964,7 +965,7 @@ export function createEventBinder({
       copySelected, cutSelected, pasteElements, deleteSelectedPaletteColor, removeActiveLayer,
       removeTexture, deleteSelected, setTool, addCube, addEmptyGroup, groupSelected, cancelCameraFocus, renderScene,
       resetTextureView, focusSelectedTextureUvs, focusSceneOrigin, focusSelected,
-      refreshKnifeFromModifierEvent
+      refreshKnifeFromModifierEvent, handleAnimationShortcut
     });
     bindShortcutSettings();
     document.addEventListener('visibilitychange', scheduleTextureAnimation);

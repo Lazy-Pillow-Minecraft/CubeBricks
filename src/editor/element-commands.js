@@ -1,4 +1,5 @@
-import { Cube, Shape, Locator, NodeElement, BezierElement, Group, allocateGroupName, refreshAutomaticNodeName } from '../model.js';
+import { Cube, Shape, Locator, BoneElement, NodeElement, BezierElement, Group, allocateGroupName, refreshAutomaticNodeName } from '../model.js';
+import { supportsBones } from '../common/core/bone-display.js';
 import { shapeRegistry } from '../shapes/builtins.js';
 import { formatRules } from '../common/core/format-constraints.js';
 import { dissolveGroupInPlace } from './group-dissolve.js';
@@ -103,6 +104,19 @@ export function createElementCommands({
     markDirty();
     renderAll();
     toast('已新增 Locator');
+  }
+
+  function addBone() {
+    if (state.mode !== 'edit' || !supportsBones(state.project)) return;
+    snapshot('core.bone.create');
+    const bone = new BoneElement();
+    state.project.elements.push(bone);
+    insertNewNodeUid(bone.uid);
+    alignNewNodeWithParent(bone.uid);
+    selectCreatedNode(bone.uid);
+    markDirty();
+    renderAll();
+    toast('ui.bone-created');
   }
 
   function addBezierElement(dimension, variant = 'standard') {
@@ -270,6 +284,11 @@ export function createElementCommands({
       if (data.type === 'group') node = new Group({ ...data, children: [] });
       else if (data.type === 'shape' || shapeRegistry.has(data.shapeType || data.type) && !['bezier2d', 'bezier3d'].includes(data.type)) node = new Shape(data);
       else if (data.type === 'locator') node = new Locator(data);
+      else if (data.type === 'bone') {
+        const jointUids = new Map(data.joints.map(joint => [joint.uid, `joint_${crypto.randomUUID()}`]));
+        node = new BoneElement({ ...data, joints: data.joints.map(joint => ({ ...joint,
+          uid: jointUids.get(joint.uid), parentUid: jointUids.get(joint.parentUid) || null })) });
+      }
       else if (data.type === 'node') node = new NodeElement(data);
       else if (data.type === 'bezier2d') node = new BezierElement(data, 2);
       else if (data.type === 'bezier3d') node = new BezierElement(data, 3);
@@ -348,6 +367,7 @@ export function createElementCommands({
     addCube,
     addShape,
     addLocator,
+    addBone,
     addBezierElement,
     addGroup,
     addEmptyGroup,

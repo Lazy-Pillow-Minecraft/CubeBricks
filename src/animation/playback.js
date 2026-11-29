@@ -14,6 +14,7 @@ export function setAnimationFps(clip, fps) {
   if (!Number.isFinite(next) || next === clip.fps) return 1;
   for (const track of Object.values(clip.tracks)) for (const channel of ['position', 'rotation', 'scale']) {
     for (const key of track[channel] || []) key.frame *= ratio;
+    for (const segment of track.transitions?.[channel] || []) { segment.from *= ratio; segment.to *= ratio; }
   }
   clip.length *= ratio; clip.fps = next;
   return ratio;

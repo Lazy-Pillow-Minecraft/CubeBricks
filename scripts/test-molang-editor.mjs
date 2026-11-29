@@ -4,9 +4,17 @@ import { animationPropertyValue } from '../src/animation/property-editor.js';
 import { translateUiKey } from '../src/common/config/app-config.js';
 import { formatMolang, inlineMolang } from '../src/common/molang/format.js';
 import { molangIndentEdit } from '../src/screen/molang-editor/indent.js';
+import { molangBracketEdit } from '../src/screen/molang-editor/brackets.js';
 import { MolangRuntime } from '../src/common/molang/runtime.js';
 
 const source = "v.radius = 2.5; return math.sin(q.anim_time * 180) + t.offset + c.value + array.colors[0];";
+for (const [key, opening, closing] of [['(', '(', ')'], [')', '(', ')'], ['[', '[', ']'], [']', '[', ']'], ['{', '{', '}'], ['}', '{', '}']]) {
+  const edit = molangBracketEdit('a + b * c', 4, 9, key);
+  assert.equal(edit.text, opening + 'b * c' + closing);
+  assert.equal(edit.selectionStart, 5); assert.equal(edit.selectionEnd, 10);
+}
+assert.equal(molangBracketEdit('x', 1, 1, '('), null, 'empty selections retain normal typing');
+assert.equal(molangBracketEdit('x', 0, 1, 'a'), null, 'ordinary keys retain replacement behavior');
 const tokens = molangTokens(source);
 assert.equal(tokens.map(token => token.text).join(''), source, 'highlighting preserves every source character');
 for (const kind of ['variable', 'number', 'keyword', 'function', 'query', 'operator', 'temp', 'context', 'array', 'punctuation'])

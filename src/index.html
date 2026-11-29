@@ -212,7 +212,7 @@
           <button type="button" id="animationImport" class="panel-object-action" title="ui.animation-import" aria-label="ui.animation-import"><span class="ui-mask-icon" aria-hidden="true"></span></button>
           <button type="button" id="animationExport" class="panel-object-action" title="ui.animation-export" aria-label="ui.animation-export"><span class="ui-mask-icon" aria-hidden="true"></span></button>
         </div>
-        <input type="file" id="animationImportInput" accept=".json,application/json" multiple hidden />
+        <input type="file" id="animationImportInput" accept=".json,.png,.jpg,.jpeg,.webp,application/json,image/png" multiple hidden />
         <div class="animation-list" id="animationList"></div>
         <div class="animation-settings" id="animationSettings"></div>
       </section>
@@ -367,6 +367,16 @@
               </button>
             </div>
           </div>
+          <div class="bone-render-control" id="boneRenderControl" hidden>
+            <button class="render-mode-current bone-render-mode-current" id="boneRenderModeButton" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="boneRenderModeMenu">
+              <span class="ui-mask-icon bone-render-icon" aria-hidden="true"></span><span id="boneRenderModeLabel">ui.bone-render-normal</span><i aria-hidden="true"></i>
+            </button>
+            <div class="render-mode-popover" id="boneRenderModeMenu" role="menu" hidden>
+              <button type="button" data-bone-render-mode="above" role="menuitemradio">ui.bone-render-above-description</button>
+              <button type="button" data-bone-render-mode="normal" role="menuitemradio">ui.bone-render-normal-description</button>
+              <button type="button" data-bone-render-mode="below" role="menuitemradio">ui.bone-render-below-description</button>
+            </div>
+          </div>
           <div class="axis-widget" aria-label="座標軸">
             <svg viewBox="0 0 66 66" aria-hidden="true">
               <line class="axis-x" data-axis-line="x" data-axis-sign="1" x1="33" y1="33"/>
@@ -397,7 +407,6 @@
               <button type="button" id="animationStart" data-animation-transport title="ui.animation-start"><span class="ui-mask-icon"></span></button>
               <button type="button" id="animationPlay" data-animation-transport aria-pressed="false" title="ui.animation-play"><span class="ui-mask-icon"></span></button>
               <button type="button" id="animationEnd" data-animation-transport title="ui.animation-end"><span class="ui-mask-icon"></span></button>
-              <span id="animationFrameLabel">0</span>
             </div>
             <div class="panel-heading-actions"></div>
           </div>
@@ -424,7 +433,7 @@
       <aside class="dock-zone dock-zone-right" data-dock-zone="right" aria-label="右側停靠區">
         <section class="dock-panel panel-section" data-panel="variables" id="molangVariablesPanel" hidden>
           <div class="panel-heading panel-drag-handle"><strong>ui.molang-variables</strong><div class="panel-heading-actions"></div></div>
-          <div class="panel-control-strip animation-panel-actions"><button type="button" id="molangVariableAdd" class="panel-object-action" title="ui.molang-variable-add" aria-label="ui.molang-variable-add"><span class="ui-mask-icon" aria-hidden="true"></span><span class="panel-action-add" aria-hidden="true">+</span></button></div>
+          <div class="panel-control-strip animation-panel-actions molang-variable-actions"><button type="button" id="molangVariableAdd" class="panel-object-action" title="ui.molang-variable-add" aria-label="ui.molang-variable-add"><span class="ui-mask-icon" aria-hidden="true"></span><span class="panel-action-add" aria-hidden="true">+</span></button><button type="button" id="molangConstantExtract" class="panel-action-button" title="ui.molang-constants-extract-tip">ui.molang-constants-extract</button><input type="number" id="molangConstantDigits" min="0" max="1000" step="1" value="5" aria-label="ui.molang-constants-digits" title="ui.molang-constants-digits" /></div>
           <div class="molang-variables-list" id="molangVariablesList"></div>
         </section>
         <section class="dock-panel panel-section inspector-section" data-panel="inspector">
@@ -466,6 +475,7 @@
               </span>
             </span>
             <button class="panel-object-action" data-action="addLocator" title="新增 Locator"><svg class="panel-action-icon" aria-hidden="true" viewBox="0 0 197.49 189.08"><path d="M98.74,144.52c-38.86,0-72.06-19.5-85.3-46.99-1.11,4.43-1.7,9-1.7,13.69,0,38.28,38.95,69.32,87,69.32s87-31.03,87-69.32c0-4.69-.59-9.26-1.7-13.69-13.24,27.49-46.44,46.99-85.3,46.99Z"/><rect x="81.01" y="56.54" width="35.47" height="96.98"/><rect x="59.53" y="77.83" width="78.43" height="25.75" rx="7.93" ry="7.93"/><path d="M98.74,0c-18.89,0-34.21,15.31-34.21,34.21s15.31,34.21,34.21,34.21,34.21-15.31,34.21-34.21S117.63,0,98.74,0ZM98.74,49.2c-8.28,0-14.99-6.71-14.99-14.99s6.71-14.99,14.99-14.99,14.99,6.71,14.99,14.99-6.71,14.99-14.99,14.99Z"/><path d="M26.73,85.59l17.01,31.01c1.89,3.45-.6,7.66-4.54,7.66H5.18c-3.93,0-6.43-4.22-4.54-7.66l17.01-31.01c1.96-3.58,7.11-3.58,9.07,0Z"/><path d="M179.83,85.59l17.01,31.01c1.89,3.45-.6,7.66-4.54,7.66h-34.03c-3.93,0-6.43-4.22-4.54-7.66l17.01-31.01c1.96-3.58,7.11-3.58,9.07,0Z"/><path d="M97.08,188.46l-18.84-16.15c-1.8-1.55-.71-4.5,1.67-4.5h37.68c2.38,0,3.47,2.96,1.67,4.5l-18.84,16.15c-.96.82-2.37.82-3.33,0Z"/></svg><span class="panel-action-add">+</span></button>
+            <button class="panel-object-action" data-action="addBone" title="ui.bone-create"><span class="ui-mask-icon panel-action-icon object-icon" style="--ui-icon:url(assets/ui-icons/bone.svg)" aria-hidden="true"></span><span class="panel-action-add">+</span></button>
             <button class="panel-object-action" data-action="addGroup" title="新增組"><svg class="panel-action-icon object-icon" aria-hidden="true"><use href="#icon-group"></use></svg><span class="panel-action-add">+</span></button>
             <button data-action="deleteSelected" title="刪除選中項">×</button>
           </div>
@@ -513,6 +523,7 @@
         <label class="wide"><span>項目名稱<small>建立後仍可修改</small></span><input id="newModelProjectName" type="text" maxlength="128" value="untitled" required /></label>
         <div class="wide project-info-version-row" id="newModelJavaVersionRow" hidden><span>Java 方塊／物品版本<small>決定 Cube 的角度與旋轉軸限制</small></span><div class="project-info-version-picker"><button type="button" id="newModelJavaVersionButton" aria-haspopup="listbox" aria-expanded="false"></button><div id="newModelJavaVersionMenu" class="project-info-version-menu" role="listbox" hidden></div></div></div>
         <label class="wide config-toggle-label" id="newModelJavaBoundsRow" hidden><span>ui.java-block-disable-region-limit<small>ui.java-block-region-limit-help</small></span><input id="newModelJavaBoundsDisabled" type="checkbox" /></label>
+        <label class="wide config-toggle-label project-gecko-option" id="newModelGeckoRow" hidden><span class="project-gecko-label"><span class="project-gecko-icon" aria-hidden="true"></span><span class="project-gecko-copy"><span translate="no">GeckoLib</span><small>ui.animation-gecko-export-help</small></span></span><input id="newModelGecko" type="checkbox" /></label>
         <label class="wide" id="newModelUvFixedRow" hidden><span>UV 模式<small>此格式只支援逐面 UV</small></span><output>逐面 UV</output></label>
         <div class="wide project-info-version-row" id="newModelUvPickerRow"><span>UV 模式<small>新建 Cube 與 Shape 的預設展開方式</small></span><div class="project-info-version-picker"><button type="button" id="newModelUvButton" aria-haspopup="listbox" aria-expanded="false"></button><div id="newModelUvMenu" class="project-info-version-menu" role="listbox" hidden></div></div></div>
         <label><span>貼圖寬度<small>UV 坐標參考尺寸</small></span><input id="newModelTextureWidth" type="number" min="1" max="8192" step="1" required /></label>
@@ -534,6 +545,7 @@
         <label class="wide"><span>模型格式<small>project.formatId</small></span><output id="projectInfoFormat"></output></label>
         <div class="wide project-info-version-row" id="projectInfoJavaVersionRow" hidden><span>Java 方塊／物品版本<small>決定 Cube 旋轉限制</small></span><div class="project-info-version-picker"><select id="projectInfoJavaVersion" hidden><option value="1.9-1.21.5">1.9 – 1.21.5 · 22.5°／單軸</option><option value="1.21.6-1.21.10">1.21.6 – 1.21.10 · 自由角度／單軸</option><option value="1.21.11+">1.21.11+ · 無限制</option></select><button type="button" id="projectInfoJavaVersionButton" aria-haspopup="listbox" aria-expanded="false"></button><div id="projectInfoJavaVersionMenu" class="project-info-version-menu" role="listbox" hidden></div></div></div>
         <label class="wide config-toggle-label" id="projectInfoJavaBoundsRow" hidden><span>ui.java-block-disable-region-limit<small>ui.java-block-region-limit-help</small></span><input id="projectInfoJavaBoundsDisabled" type="checkbox" /></label>
+        <label class="wide config-toggle-label project-gecko-option" id="projectInfoGeckoRow" hidden><span class="project-gecko-label"><span class="project-gecko-icon" aria-hidden="true"></span><span class="project-gecko-copy"><span translate="no">GeckoLib</span><small>ui.animation-gecko-export-help</small></span></span><input id="projectInfoGecko" type="checkbox" /></label>
         <label><span>貼圖寬度<small>textureSize[0]</small></span><input id="projectInfoTextureWidth" type="number" min="1" step="1" required /></label>
         <label><span>貼圖高度<small>textureSize[1]</small></span><input id="projectInfoTextureHeight" type="number" min="1" step="1" required /></label>
         <label class="wide"><span>標準吸附精度<small>16 ÷ 精度 = 像素步長</small></span><input id="projectInfoSnap" type="number" min="0.0001" step="any" required /></label>

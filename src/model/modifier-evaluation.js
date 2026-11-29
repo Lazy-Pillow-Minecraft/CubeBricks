@@ -109,7 +109,7 @@ export function rebaseCopyNode(project, oldOwner, newOwner, node, parentChain, b
 }
 
 export function sourceCubeEntries(project, element) {
-  if (element.type === 'locator' || element.type === 'node') return [];
+  if (element.type === 'locator' || element.type === 'node' || element.type === 'bone') return [];
   const cubes = typeof element.toCubes === 'function' ? element.toCubes(project) : element.type === 'cube' ? [constrainElementCube(project, element)] : [];
   const chain = project.getGroupChain(element.uid);
   const chainFrames = [...chain].reverse().map(group => ({ pivot: group.pivot, matrix: rotationMatrix(group.rotation || [0, 0, 0]) }));

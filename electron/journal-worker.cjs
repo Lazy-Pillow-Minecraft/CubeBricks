@@ -10,7 +10,7 @@ const metadata = journal => journal && ({
   lastCheckoutTextureChanged: journal.lastCheckoutTextureChanged
 });
 const methods = new Set(['initialize', 'load', 'ensureReady', 'commit', 'content',
-  'checkout', 'navigate', 'compactHistory', 'setHistoryLimit', 'archive', 'finishHistoryImport', 'historyGraph', 'setHistoryMark', 'pruneHistoryBranch', 'uvRemapFile']);
+  'checkout', 'navigate', 'compactHistory', 'setHistoryLimit', 'setMolangPreview', 'archive', 'finishHistoryImport', 'historyGraph', 'setHistoryMark', 'pruneHistoryBranch', 'uvRemapFile']);
 async function respond({ request, journalId, directory, method, args }) {
   const existing = journals.get(journalId);
   try {

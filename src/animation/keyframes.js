@@ -1,4 +1,7 @@
 import { restChannel } from './channels.js';
+import { easingProgress } from './easing.js';
+import { legacyTransition } from './transitions.js';
+import { sampleCustomCurve } from './custom-curve.js';
 
 export function findAnimationKey(keys, frame) {
   if (!keys?.length) return null;
@@ -39,7 +42,7 @@ function channelVector(value, channel, frame, lerp, evaluate, uniform = false, f
 
 // Sampling stays independent of the expression engine. The animation preview
 // supplies an evaluator; data-only consumers can still sample numeric tracks.
-export function sampleChannel(keys, frame, channel, evaluate = null, cursor = null) {
+export function sampleChannel(keys, frame, channel, evaluate = null, cursor = null, transitions = keys?._transitions) {
   if (!keys?.length) return restChannel(channel);
   const vector = (key, lerp, pre = false) => channelVector(pre && key.pre || key.value,
     channel, frame, lerp, evaluate, pre && key.pre ? key.uniformPre : key.uniform,
@@ -68,9 +71,17 @@ export function sampleChannel(keys, frame, channel, evaluate = null, cursor = nu
     if (frame === left.frame || !right) return vector(left, index > 0 && frame > left.frame ? 1 : 0);
     const mix = (frame - left.frame) / (right.frame - left.frame);
     const a = vector(left, mix);
-    if (left.lerpMode === 'step') return a;
+    const transition = transitions?.[index] || legacyTransition(left, right);
+    if (transition.type === 'hold') return a;
     const b = vector(right, mix, true);
-    if (left.lerpMode !== 'catmullrom') return a.map((value, axis) => value + (b[axis] - value) * mix);
+    if (transition.type === 'custom') return sampleCustomCurve(transition.curve, mix, a, b,
+      (value, axis, lerp) => evaluate ? evaluate(value, restChannel(channel)[axis], { channel, axis, frame, lerp }) : Number(value) || 0);
+    if (transition.type !== 'catmullrom') {
+      const raw = transition.args?.[0];
+      const argument = typeof raw === 'string' && evaluate ? evaluate(raw, undefined, { channel, axis: 0, frame, lerp: mix }) : raw;
+      const eased = easingProgress(transition.type, mix, argument);
+      return a.map((value, axis) => value + (b[axis] - value) * eased);
+    }
     const p0 = index > 0 ? vector(keys[index - 1], mix) : a;
     const p3 = keys[index + 2] ? vector(keys[index + 2], mix, true) : b;
     return a.map((value, axis) => .5 * ((2 * value) + (-p0[axis] + b[axis]) * mix

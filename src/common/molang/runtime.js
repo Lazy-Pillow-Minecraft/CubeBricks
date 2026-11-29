@@ -1,6 +1,7 @@
 import { Molang } from '../../vendor/molang/molang.js';
 import { guardMolangAst, molangName } from './ast.js';
 import { installMolangBuiltins } from './builtins.js';
+import { createMolangBindingPlan, evaluateMolangBindings } from './binding-plan.js';
 
 // Each consumer owns a runtime. No editor, animation, DOM or project dependency
 // belongs here; callers provide only the queries and context they can resolve.
@@ -12,6 +13,7 @@ export class MolangRuntime {
     this.onDiagnostic = onDiagnostic;
     this.cache = new Map(); this.issues = new Map();
     this.variableNames = new Set(); this.temporaryNames = new Set();
+    this.temporaryBindings = [];
     this.stats = { compilations: 0, evaluations: 0 };
     this.interpreter = new Molang({}, { useCache: false, useOptimizer: false, convertUndefined: false, assumeFlatEnvironment: true });
     this.environment = this.interpreter.getParser().executionEnv.get();
@@ -35,6 +37,7 @@ export class MolangRuntime {
           if (typeof value === 'function' && namespace !== 'query') throw Error('Register host functions as Molang queries');
           this.environment[name] = Array.isArray(value) ? structuredClone(value) : value;
           if (name.startsWith('variable.')) this.variableNames.add(name);
+          if (name.startsWith('temp.')) this.temporaryNames.add(name);
         }
       }
     };
@@ -46,6 +49,13 @@ export class MolangRuntime {
   setContext(values) { return this.setValues('context', values); }
   setVariables(values) { return this.setValues('variable', values); }
   setArrays(values) { return this.setValues('array', values); }
+  setTemporaryBindings(bindings) { this.temporaryBindings = createMolangBindingPlan(bindings, this); return this; }
+  prepareTemporaries(location = null) {
+    this.clearTemporaries();
+    this.preparingTemporaries = true;
+    try { evaluateMolangBindings(this.temporaryBindings, this, location?.clip); }
+    finally { this.preparingTemporaries = false; }
+  }
   getVariable(name) { return this.environment[molangName(/^v(?:ariable)?\./i.test(name) ? name : `variable.${name}`)] ?? 0; }
 
   captureVariables() {
@@ -145,11 +155,11 @@ export class MolangRuntime {
     if (typeof value !== 'string' || !value.trim()) return fallback;
     if (Number.isFinite(Number(value))) return Number(value);
     if (this.evaluating) throw Error('Reentrant Molang evaluation is not supported');
+    if (!this.preparingTemporaries) this.prepareTemporaries(location);
     this.source = value; this.location = location; this.operations = 0;
     const compiled = program || this.compile(value);
     if (compiled.error) { this.report('syntax', compiled.error); return fallback; }
     this.environment.this = thisValue;
-    this.clearTemporaries();
     const transaction = this.transaction = compiled.ast.molangWrites ? new Map() : null;
     const arrays = this.arrayTransaction = transaction ? new Map() : null;
     this.evaluating = true; this.stats.evaluations++;
@@ -160,7 +170,7 @@ export class MolangRuntime {
     } catch (error) { this.report('evaluation', error.message); }
     finally { this.evaluating = false; this.transaction = this.arrayTransaction = null; }
     this.restoreWrites(transaction, arrays);
-    this.clearTemporaries();
+    if (!this.preparingTemporaries) this.clearTemporaries();
     return fallback;
   }
 }

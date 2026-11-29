@@ -2,6 +2,7 @@ import { modelFormatRegistry } from '../common/config/model-formats.js';
 import { shapeRegistry } from '../shapes/builtins.js';
 import { objectAssetMarkup } from './object-icons.js';
 import { animationOutlinerRows } from './outliner/animation-tree.js';
+import { supportsBones } from '../common/core/bone-display.js';
 
 export function createOutlinerViewController({
   state, $, outliner, LOCATOR_ICON_SHAPES, selected, selectedElementUids,
@@ -53,6 +54,7 @@ export function createOutlinerViewController({
   function renderOutliner() {
     const animation = state.mode === 'animate';
     $('.outliner-create-actions')?.querySelectorAll?.('button').forEach(button => { button.disabled = animation; });
+    $('[data-action="addBone"]')?.toggleAttribute('hidden', !supportsBones(state.project));
     const filter = $('#outlinerSearch').value.trim().toLowerCase();
     const matchCache = new Map();
     const matches = uidValue => {
@@ -229,7 +231,7 @@ export function createOutlinerViewController({
         ? `<img class="outliner-kind-icon object-icon" alt="" src="${escapeAttribute(icon)}" />`
         : objectAssetMarkup(node.shapeType, null, 'outliner-kind-icon object-icon', icon);
     }
-    if (node.type === 'cube') return objectAssetMarkup('cube', null, 'outliner-kind-icon object-icon');
+    if (node.type === 'cube' || node.type === 'bone') return objectAssetMarkup(node.type, null, 'outliner-kind-icon object-icon');
     if (node.type !== 'locator') return `<svg class="outliner-kind-icon object-icon" aria-hidden="true"><use href="#icon-${node.type}"></use></svg>`;
     return `<svg class="outliner-kind-icon" aria-hidden="true" viewBox="0 0 197.49 189.08">${LOCATOR_ICON_SHAPES}</svg>`;
   }

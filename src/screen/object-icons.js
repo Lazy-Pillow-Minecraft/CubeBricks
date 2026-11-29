@@ -1,5 +1,5 @@
 // One asset mapping for built-in creation menus and scene hierarchy entries.
-const ASSETS = Object.freeze({ cube: 'cube', shape: 'shape', polygon_prism: 'polygon-prism',
+const ASSETS = Object.freeze({ cube: 'cube', bone: 'bone', shape: 'shape', polygon_prism: 'polygon-prism',
   dodecahedron: 'dodecahedron', truncated_icosahedron: 'soccer-ball', bezier2d: 'bezier2d', bezier3d: 'bezier3d',
   'bezier2d-envelope': 'bezier2d-envelope', 'bezier3d-envelope': 'bezier3d-envelope' });
 
