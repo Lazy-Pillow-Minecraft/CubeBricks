@@ -1,6 +1,6 @@
 # CubeBricks 文档中心
 
-[English](README.en.md) · [项目首页](../README.md) · [0.2.4-beta 更新日志](RELEASE_0.2.4-beta.md)
+[在线图文教程](https://lazy-pillow-minecraft.github.io/CubeBricks/) · [English](README.en.md) · [项目首页](../README.md) · [0.2.4-beta 更新日志](RELEASE_0.2.4-beta.md)
 
 当前使用说明以 **0.2.4-beta** 为基准。先按用途选择入口；旧版本日志和性能审查放在后面的历史区域，不作为当前功能状态。
 

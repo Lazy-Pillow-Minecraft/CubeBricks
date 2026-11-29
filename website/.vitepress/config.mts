@@ -1,0 +1,98 @@
+import { defineConfig } from 'vitepress'
+import { readFileSync } from 'node:fs'
+
+const { version } = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'))
+
+export default defineConfig({
+  lang: 'zh-CN',
+  title: 'CubeBricks 教程',
+  description: '从第一个 Cube 到绘画、UV 与动画：CubeBricks 官方中文操作教程。',
+  base: '/CubeBricks/',
+  cleanUrls: true,
+  srcExclude: ['README.md'],
+  lastUpdated: true,
+  head: [
+    ['link', { rel: 'icon', type: 'image/png', href: '/CubeBricks/icon.png' }],
+    ['meta', { name: 'theme-color', content: '#9061c9' }],
+    ['meta', { property: 'og:site_name', content: 'CubeBricks 教程' }]
+  ],
+  themeConfig: {
+    logo: '/icon.png',
+    siteTitle: 'CubeBricks',
+    outline: { level: [2, 3], label: '本页内容' },
+    nav: [
+      { text: '开始使用', link: '/guide/start' },
+      { text: '操作教程', link: '/guide/workspace' },
+      { text: '深入参考', link: '/reference/' },
+      { text: version, link: 'https://github.com/Lazy-Pillow-Minecraft/CubeBricks/releases' }
+    ],
+    sidebar: {
+      '/guide/': [
+        { text: '入门', items: [
+          { text: '安装与第一个项目', link: '/guide/start' },
+          { text: '认识工作区', link: '/guide/workspace' },
+          { text: '吸附与快捷键速查', link: '/guide/shortcuts' },
+          { text: '完成第一个小模型', link: '/guide/first-model' }
+        ] },
+        { text: '制作模型与贴图', items: [
+          { text: '建模、分组与修改器', link: '/guide/modeling' },
+          { text: '修改器连续图解', link: '/guide/modifiers' },
+          { text: 'UV、模板与平铺', link: '/guide/uv' },
+          { text: '画笔与浮动像素', link: '/guide/painting' },
+          { text: '图层、色卡与手翻书', link: '/guide/layers' },
+          { text: 'Minecraft 皮肤绘画', link: '/guide/skin' }
+        ] },
+        { text: '制作动画', items: [
+          { text: '组动画与时间轴', link: '/guide/animation' },
+          { text: '缓动与自定义曲线', link: '/guide/curves' },
+          { text: 'Molang 与变量', link: '/guide/molang' },
+          { text: '动画粒子事件', link: '/guide/particles' }
+        ] },
+        { text: '完成与排障', items: [
+          { text: '保存、历史与导出', link: '/guide/save-export' },
+          { text: '设置与资源包', link: '/guide/settings' },
+          { text: '常见问题与当前边界', link: '/guide/faq' }
+        ] }
+      ],
+      '/reference/': [
+        { text: '深入参考', items: [
+          { text: '参考文档索引', link: '/reference/' },
+          { text: '完整操作手册', link: '/reference/user-guide' },
+          { text: '功能与格式速查', link: '/reference/features' },
+          { text: '文件格式与恢复', link: '/reference/formats' },
+          { text: 'UV 批量重排', link: '/reference/uv-remap' },
+          { text: 'Molang 支持范围', link: '/reference/molang' },
+          { text: '粒子事件预览', link: '/reference/particles' }
+        ] },
+        { text: '扩展与开发', collapsed: true, items: [
+          { text: '启动与构建', link: '/reference/getting-started' },
+          { text: '资源包管理', link: '/reference/addons' },
+          { text: '语言与字体包', link: '/reference/resource-packs' },
+          { text: 'Shape 包', link: '/reference/shape-packs' },
+          { text: '代码架构', link: '/reference/architecture' }
+        ] }
+      ]
+    },
+    socialLinks: [{ icon: 'github', link: 'https://github.com/Lazy-Pillow-Minecraft/CubeBricks' }],
+    search: { provider: 'local', options: {
+      miniSearch: { options: { tokenize: (text: string) => Array.from(
+        new Intl.Segmenter('zh-CN', { granularity: 'word' }).segment(text.toLowerCase())
+      ).filter(part => part.isWordLike).map(part => part.segment) } },
+      locales: { root: { translations: {
+      button: { buttonText: '搜索教程', buttonAriaLabel: '搜索教程' },
+      modal: { noResultsText: '没有找到相关内容', resetButtonTitle: '清空',
+        displayDetails: '显示摘要', footer: { selectText: '选择', navigateText: '切换', closeText: '关闭' } }
+    } } } } },
+    editLink: {
+      pattern: ({ filePath }) => filePath.startsWith('reference/')
+        ? 'https://github.com/Lazy-Pillow-Minecraft/CubeBricks/tree/master/docs'
+        : `https://github.com/Lazy-Pillow-Minecraft/CubeBricks/edit/master/website/${filePath}`,
+      text: '在 GitHub 上改进此页'
+    },
+    lastUpdated: { text: '最后更新', formatOptions: { dateStyle: 'medium' } },
+    docFooter: { prev: '上一页', next: '下一页' },
+    darkModeSwitchLabel: '外观', lightModeSwitchTitle: '切换到浅色', darkModeSwitchTitle: '切换到深色',
+    sidebarMenuLabel: '目录', returnToTopLabel: '返回顶部',
+    footer: { message: 'CubeBricks · 仍在迭代的 Minecraft 建模与绘画工作台', copyright: '教程对应 0.2.4-beta · 界面配图为实机截图' }
+  }
+})

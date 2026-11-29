@@ -1,6 +1,6 @@
 # CubeBricks documentation
 
-[简体中文](README.md) · [Project home](../README.md#english) · [0.2.4-beta changes](RELEASE_0.2.4-beta.en.md)
+[Online illustrated tutorial (Chinese)](https://lazy-pillow-minecraft.github.io/CubeBricks/) · [简体中文](README.md) · [Project home](../README.md#english) · [0.2.4-beta changes](RELEASE_0.2.4-beta.en.md)
 
 Current guides describe **0.2.4-beta**. Choose by task below; older release notes and performance reports are historical snapshots.
 
