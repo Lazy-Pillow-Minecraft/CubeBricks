@@ -37,7 +37,8 @@ if(!process.versions.electron){
   const search=await window.webContents.executeJavaScript(`(async()=>{
    const wait=ms=>new Promise(r=>setTimeout(r,ms));document.querySelector('.VPNavBarSearch button').click();
    const deadline=performance.now()+10000;while(!document.querySelector('#localsearch-input')){if(performance.now()>deadline)throw Error('Search input missing');await wait(50);}
-   const input=document.querySelector('#localsearch-input');input.value='对称';input.dispatchEvent(new Event('input',{bubbles:true}));await wait(700);
+   const input=document.querySelector('#localsearch-input');input.value='对称';input.dispatchEvent(new Event('input',{bubbles:true}));
+   const resultDeadline=performance.now()+15000;while(!document.querySelector('.VPLocalSearchBox a')){if(performance.now()>resultDeadline)throw Error('Search failed: '+document.querySelector('.VPLocalSearchBox')?.textContent);await wait(100);}
    const links=[...document.querySelectorAll('.VPLocalSearchBox a')].map(a=>({text:a.textContent,href:a.getAttribute('href')}));
    window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));return links;
   })()`);
