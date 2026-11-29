@@ -9,6 +9,7 @@ import { timelineSegmentAppearance, timelineSegmentMask } from './timeline-segme
 import { previewTimelineKeyMove } from './timeline-key-preview.js';
 import { selectedAnimationTransitions, transitionSelectionId, timelineTransitionRange, timelineTransitionsInBox } from './transition-selection.js';
 import { ConfigKey, configRegistry } from '../common/config/app-config.js';
+import { animationUsesMolang } from '../common/core/animation-format.js';
 
 const LABEL_WIDTH = 180;
 const LEAD_IN = 24;
@@ -32,6 +33,7 @@ export function createAnimationTimeline({ state, $, escapeHtml }) {
     expressionCache.clear(); lastWindow = '';
   }
   function hasExpression(uid, channel, frame) {
+    if (!animationUsesMolang(state.project)) return false;
     const id = `${uid}:${channel || 'all'}:${frame}`;
     if (!expressionCache.has(id)) {
       const track = (expressionClip || clip)?.tracks[uid];
@@ -231,7 +233,7 @@ export function createAnimationTimeline({ state, $, escapeHtml }) {
           : appearance.kind === 'wave' ? '<svg class="animation-segment-wave" viewBox="0 0 40 16" preserveAspectRatio="none" aria-hidden="true"><path d="M0 8C7 3 13 3 20 8S33 13 40 8" /></svg>' : '';
         line.dataset.segmentAppearance = appearance.kind;
         if (appearance.kind === 'icon') {
-          line.style.setProperty('--easing-icon', `url(${JSON.stringify(timelineEasingIconUrl(segment))})`);
+          line.style.setProperty('--easing-icon', `url(${JSON.stringify(timelineEasingIconUrl(segment, animationUsesMolang(state.project)))})`);
           const badge = easingBadge(segment.type);
           let mark = line.querySelector('.animation-segment-badge');
           if (badge) {
@@ -271,7 +273,9 @@ export function createAnimationTimeline({ state, $, escapeHtml }) {
         key.classList.toggle('active', Boolean(selected && (!channel || selected.has('all') || selected.has(channel))));
         const projected = projectedGroup || (keyMovePreview?.uid === node.uid ? keyMovePreview.group : null);
         const iconFrame = !projectedGroup && keyMovePreview?.uid === node.uid && frame === keyMovePreview.from ? keyMovePreview.to : frame;
-        key.classList.toggle('has-molang', projected ? projected.molang[channel || 'all'].has(iconFrame) : hasExpression(node.uid, channel, frame));
+        key.classList.toggle('has-molang', animationUsesMolang(state.project)
+          && (projected ? projected.molang[channel || 'all'].has(iconFrame) : hasExpression(node.uid, channel, frame)));
+        key.classList.toggle('has-difference', (projected || group).difference[channel || 'all'].has(iconFrame));
       }
       for (const [frame, key] of pair.keys) if (!visible.has(frame) && !key.classList.contains('is-dragging')) { key.remove(); pair.keys.delete(frame); }
     }

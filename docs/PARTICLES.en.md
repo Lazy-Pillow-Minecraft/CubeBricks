@@ -1,5 +1,7 @@
 # Animation particle preview
 
+[Documentation](README.en.md) · [简体中文](PARTICLES.md) · [Project home](../README.md#english)
+
 Particles are driven by animation JSON `particle_effects` events. There is no new
 particle management UI. The existing **Import animation** button accepts animation
 JSON, particle JSON, client-entity JSON and PNG textures together or separately.

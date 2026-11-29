@@ -180,8 +180,10 @@ export function scaleToolboxSelection(project, capture, factor, { center = captu
         const projection = axes.map(axis => [0, 1, 2].map(column => Math.abs(dot(axis, entry.worldRotation.map(row => row[column])))));
         const inflate = entry.sources[0]?.groupInflate || 0;
         const totalInflate = inflate + (Number(data.inflate) || 0);
-        const original = data.size.map(value => Math.abs(value) + totalInflate * 2);
-        const desired = projection.map((row, index) => dot(row, original) * factors[index] - row.reduce((sum, value) => sum + value * totalInflate * factor * 2, 0));
+        // Ancestors outside this selection keep their inflation unchanged.
+        const nextInflate = parentChain.reduce((sum, group) => sum + (Number(group.inflate) || 0), 0) + (Number(data.inflate) || 0) * factor;
+        const original = data.size.map(value => Math.abs(value + totalInflate * 2));
+        const desired = projection.map((row, index) => dot(row, original) * factors[index] - row.reduce((sum, value, axis) => sum + value * (data.size[axis] < 0 ? -1 : 1) * nextInflate * 2, 0));
         lengths = fitBoxDimensions(projection, desired, lengths);
       }
       node.size = lengths.map((value, axis) => value * (data.size[axis] < 0 ? -1 : 1));

@@ -1,8 +1,19 @@
 # Feature Overview
 
-[简体中文](FEATURES.md) · [README](../README.md) · [User guide](USER_GUIDE.en.md) · [Formats and recovery](FORMATS_AND_RECOVERY.en.md)
+[Documentation](README.en.md) · [简体中文](FEATURES.md) · [README](../README.md) · [User guide](USER_GUIDE.en.md) · [Formats and recovery](FORMATS_AND_RECOVERY.en.md)
 
-CubeBricks is still a prototype. This page describes the current workflows and boundaries, rather than serving as a changelog. Features that are only placeholders are identified explicitly.
+This page describes **0.2.4-beta** workflows and limits. CubeBricks remains in beta; version-to-version changes live in the [release history](RELEASES.md).
+
+## Format support at a glance
+
+| Project | Current workflow | Native files and animation |
+| --- | --- | --- |
+| Java Block/Item | Version-constrained modeling, per-face UVs and painting | Model JSON; no group animation |
+| Bedrock Entity | Group hierarchy, modeling, painting and animation | Geometry/animation JSON; optional GeckoLib export |
+| Bedrock Block | Range-constrained modeling and painting | Geometry JSON; no group animation |
+| Java Modded Entity | Box UVs, integer Cube dimensions, group rotation and animation | Java model layers and animation source; animation JSON import |
+| Minecraft Skin | Painting on entity templates | Original UVs, texture export; no geometry editing or group animation |
+| Generic Model / standalone Image | Placeholder home entries | Complete workflows not available |
 
 ## Modeling and scene hierarchy
 
@@ -21,6 +32,7 @@ CubeBricks is still a prototype. This page describes the current workflows and b
 - The main viewport supports reference images, a visual-only player reference, transparent-background model capture, and separate faded rendering for locked objects or modifier results.
 - Model capture preview offers optional automatic cropping with a visible crop outline. Saving or copying uses the crop only while enabled; the full image remains available.
 - Multiple projects can stay open as tabs. Dock panels on the left, right, and bottom can detach, snap back, merge into tabbed panels, collapse, and resize.
+- Twelve themes support light/dark/system variants. Eleven bundled UI languages work offline and remember the manual choice. Styled selects scroll their selected labels only when they actually overflow.
 
 ## UVs, textures, and layers
 
@@ -41,18 +53,27 @@ CubeBricks is still a prototype. This page describes the current workflows and b
 
 - Paint on a 2D texture or directly on 3D model faces with Brush, Shape Drawing, Fill, Gradient, Eyedropper, and Selection. Brushes support square or round tips, antialiasing, opacity, continuous cross-face strokes, and brush depth. Faces without an assigned texture do not silently acquire one.
 - Hold `Ctrl` while painting in 3D to project virtual screen pixels onto visible faces. The virtual pixel height is configurable in Settings. Live previews update layer composites and the texture atlas in affected regions.
-- Paint Selection supports rectangle, brush, and freehand lasso modes. Shift adds and Ctrl subtracts. Selections constrain painting and can be moved, copied, or rotated in the 2D texture view.
+- Selections support rectangle, brush and lasso, with Shift adding and Ctrl subtracting. Floating pixels can move, scale, flip or rotate and commit on placement; 3D pixels remain on their original face even when handles extend beyond it. See the [user guide](USER_GUIDE.en.md).
+- White outlines preview brush coverage. Shift connects the preceding endpoint, requiring the same face in 3D. Even-size symmetry, tiled seams and antialiasing use the corresponding coverage rules.
 - Palettes support discrete colors, gradients, and 3D color-space curves. A single palette can be imported or exported as `.cbcmap`. The color picker offers square, circular, and triangular HSV interfaces.
 - In Paint mode, the hierarchy still supports finding, selecting, focusing, and toggling visibility/lock state. Model geometry changes require Edit mode.
 
 ## Bone animation
 
 - Animation-capable formats provide Animation Manager, Frame Properties, and a bottom keyframe timeline. Animation selects groups; move, rotation, and matrix scale write keys, while pivot edits still change the base model.
-- Multiple clips, multiple-key selection, row-locked retiming, draggable end frames, Ctrl-wheel timeline zoom, and unsnapped Ctrl playhead dragging are supported. Key selection is independent of playback position.
+- A selected group expands position/scale/rotation tracks. Marquee/range selection, grouped key movement and Ctrl-proportional time scaling are available. Selection is independent of playback position; scrubbing pauses, while other edits retain playback.
 - Playback can return to the start, hold the last frame, or loop. Fractional times and full rotation turns are retained, and editing FPS changes preserve seconds.
-- Import/export Bedrock `.animation.json` using actual exported bone names. `.bbmodel` carries bone animation; `.cbmodel` and working history retain clips and native metadata.
-- Numeric and Molang channels support linear/Catmull-Rom interpolation and `pre/post`, including preview evaluation of `blend_weight` and `anim_time_update`. Missing game queries are reported; expressions and unknown fields remain intact. Game events, controllers, and in-game wiring are not implemented. See [Molang support](MOLANG.en.md).
+- Edit keys separately from transition segments. Keys offer incoming/outgoing values and Alt editing of the outgoing side; disabling differences retains its data. Segments support GeckoLib easings and function/Bézier/control-point curves, independent axes, splitting and copying.
+- Bedrock Entity imports/exports `.animation.json`, with GeckoLib as a project export option. Java Modded Entity imports animation JSON and exports Java animation source. `.bbmodel` carries executable standard animation fields plus CB curve-editing metadata.
+- Molang provides coloring, caret completion, multiline editing, variables and evaluated results, including `blend_weight` and `anim_time_update`. Bedrock drawn curves use configurable Fourier fitting; Java entities evaluate original curves and translate expressions to Java. See [Molang support](MOLANG.en.md).
+- The animation toolbox mirrors selected keys to matching left/right groups. `.cbmodel` and history retain editable source data.
 - Per-group mesh caches update matrices during playback and retain separate Edit-mode caches.
+
+## Independent bones and particles
+
+- Bone elements contain branching joint trees with position/rotation properties, branch creation/deletion, standard gizmos, axis snapping and perspective selection rings. Above/depth/below display modes are available; other geometry uses combined 65%-alpha rendering during bone editing.
+- These bones do not yet bind to or drive geometry. Bone editing is not skinning or rig binding.
+- Bedrock animation particle events use bundled or imported resources, locator attachment and common motion/facing rules. There is no separate particle manager. Sound, animation controllers and game entity integration remain unfinished. See [particle preview](PARTICLES.en.md).
 
 ## Projects and extension points
 
@@ -60,6 +81,6 @@ CubeBricks is still a prototype. This page describes the current workflows and b
 - The radial history viewer shows all retained branches, with equal sectors for terminal nodes, hover details, state checkout, and separate node/branch deletion. History limits clear the oldest global sequence numbers; surviving detached branches use dashed links to a virtual center.
 - History nodes support six geometric marks, custom colors, and name labels with fixed screen sizes. `R` focuses the selected point and `Shift+R` resets the view. History and UV Preview share a low-contrast checkerboard background.
 - A registry defines model formats. Java Block/Item has three version-specific rotation rules, forced back-face culling, and element-coordinate bounds. Bedrock Block has a dynamic 30 px size constraint. Both show a complete boundary guide in the viewport. Modded Entity requires box UVs, integer cube dimensions, and group rotation rather than cube rotation.
-- Minecraft Skin projects include 330 Java 26.3 and Bedrock 1.26.63.1 entity templates; humanoid armor variants sharing the player's armor textures are omitted. Models have localized names, and every in-game texture variant plus the UV-preserving six-face template has its own preview. Skin projects are paint-only; new GeckoLib projects remain unavailable.
+- Bundled Skin templates preserve Java/Bedrock version variants and omit humanoid armor variants sharing player armor textures. Choose game textures or UV-preserving six-face templates with live model previews. The library is a bundled version snapshot, not a feed that automatically tracks new game releases.
 - Java Block/Item has no Animation mode; its Display Settings page is currently a placeholder. Skin projects are paint-only.
 - External [Shape packs](../SHAPE_PACKS.en.md) and [language/font packs](../RESOURCE_PACKS.en.md) load through the pack manager. External modifier or operator packs are not available yet.

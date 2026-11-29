@@ -1,14 +1,16 @@
 # CubeBricks Resource Packs
 
-[简体中文](RESOURCE_PACKS.md) · [README](README.md) · [Add-on pack index](docs/ADDON_PACKS.en.md) · [Shape pack authoring](SHAPE_PACKS.en.md)
+[Documentation](docs/README.en.md) · [简体中文](RESOURCE_PACKS.md) · [README](README.md) · [Add-on pack index](docs/ADDON_PACKS.en.md) · [Shape pack authoring](SHAPE_PACKS.en.md)
 
-The desktop app manages packs under **Settings → General → Manage Resource Packs**. **Open folder** opens the workspace directory for the selected pack category. Choose the interface language under Settings → General and the font under Settings → Appearance. System fonts and the three built-in languages need no installation.
+This guide describes **0.2.4-beta**. Manage packs under **Settings → General → Manage Resource Packs**. **Open folder** opens the selected category. Choose language under General and font under Appearance.
+
+Eleven languages are bundled offline: Simplified/Traditional Chinese, English, `ja`, `ko`, `es`, `pt-BR`, `fr`, `de`, `ru`, `it`. The default follows the system; manual choice persists. Bundled languages and system fonts need no extra pack.
 
 Shape, language, and font packs share a management window but live in separate workspace folders: `shapepacks/`, `languagepacks/`, and `fontpacks/`. Removing a pack moves its files to `removed-packs/`, from which they can be restored manually. Ordering controls load priority within a pack category; if language codes conflict, the higher-priority pack registers first. Packs may show a hot-reload `↻` button. Their `hotReload` setting controls whether it appears, defaulting to enabled.
 
 ## Language packs
 
-The simplest pack is one JSON file:
+A language pack can be a single JSON file. This example overrides part of the bundled French translation; French itself needs no pack installation:
 
 ```json
 {
@@ -24,11 +26,13 @@ The simplest pack is one JSON file:
 }
 ```
 
-`code` is a language tag. Translation keys use stable semantic `ui.*` IDs, not UI source strings. The available IDs, source strings, and built-in translations are listed in `src/common/config/ui-text-catalog.json`. Missing translations fall back to the built-in source text. Dynamic entries may contain `{0}`, `{1}`, and so on, as in the face-count example. Older packs keyed by source strings remain readable, but new packs should use IDs only.
+`code` is a language tag and translations use stable `ui.*` IDs. The catalog contains IDs and Traditional/Simplified Chinese/English source strings; `src/common/i18n/locales/` holds the additional translations. Preserve numbered slots such as `{0}` and `{1}`. Legacy source-key packs remain readable; use IDs for new packs.
+
+Same-code packs can override selected entries in the eight newly bundled languages, leaving other entries built-in. Completely new external languages fall back to source text for missing entries. Each code appears once; removing an override restores the bundled version.
 
 ZIP language packs are also accepted. Put `language.json` at the root, or use `package.json` with `code`, `label`, and optional `translationsFile`, plus a `translations.json` file. One enclosing folder inside the ZIP is allowed.
 
-Built-in strings are assembled by `node scripts/extract-ui-text.mjs` into `src/common/i18n/messages.js`. Once assigned, their IDs remain stable. `english.js` and `simplified.js` also handle fallback translation for dynamically assembled text. New UI copy can call `translateUiKey('ui.settings')` by ID.
+`npm run i18n:extract` maintains source entries and stable IDs. Local tables in `scripts/i18n/` compile with `npm run i18n:build` to `src/common/i18n/locales/`; `npm run test:i18n` checks coverage, slots and switching. Extraction retains existing key references after literal source text is removed. See [translation authoring](scripts/i18n/README.md).
 
 ## Font packs
 

@@ -1,6 +1,6 @@
 # Formats and Working-Journal Recovery
 
-[简体中文](FORMATS_AND_RECOVERY.md) · [README](../README.md) · [User guide](USER_GUIDE.en.md) · [Architecture](../ARCHITECTURE.en.md)
+[Documentation](README.en.md) · [简体中文](FORMATS_AND_RECOVERY.md) · [README](../README.md) · [User guide](USER_GUIDE.en.md) · [Architecture](../ARCHITECTURE.en.md)
 
 ## Model and palette formats
 
@@ -8,11 +8,12 @@
 
 | Format | Purpose |
 | --- | --- |
-| `.cbmodel` | A complete CubeBricks project archive. It stores model data and textures and can optionally include operation history. Export can instead retain only the current complete state. |
+| `.cbmodel` | Complete project: model, layered textures, animation, independent bones, project palettes and UV records. History is optional; current-state-only export is supported. |
 | `.bbmodel` | Blockbench interchange. Export expands shapes and modifiers into compatible cubes and groups; native procedural shape parameters are not preserved as shapes in this format. |
 | `.json` | Native Java Block/Item models and Bedrock geometry only. Coordinates, bones, rotations, and UVs follow their format; external textures are saved first. |
-| `.java` | A Mojang-mapped modded entity model layer with integrity metadata; only unchanged files produced by CubeBricks can be reimported. |
-| `.animation.json` | Bedrock bone animation attached to the current model. Export the current clip or all clips using actual exported bone names. Untouched native fields, events, and unmatched bones are retained; Molang uses the editor preview environment, with diagnostics for missing game queries. Event playback, controllers, and in-game wiring are not implemented. |
+| Model `.java` | Mojang-mapped modded entity model layer with integrity data; only unchanged CubeBricks-generated model files can be reimported. |
+| Animation `.java` | Java Modded Entity animation source using original drawn curves and translated Molang, connected through generated pose/environment interfaces. Distinct from reimportable model-layer files. |
+| `.animation.json` | Bedrock/GeckoLib animation attached to an entity model; Java Modded Entity can import it too. Bedrock exports current/all clips and preserves untouched fields/unmatched bones. Particle preview is available; sound/controllers/game integration are unfinished. |
 | `.png` / `.png.mcmeta` | Independently saved composite images; animation uses a vertical frame strip and companion metadata. |
 | `.cbtextures.json` | A native model's companion relative texture-path/material index. It is not a model format and must not be opened as a model on its own. |
 | `.cbcmap` | Portable JSON for one palette's colors, gradient spacing, and color-space curve. It does not contain the palette's local name or ID. |
@@ -20,13 +21,13 @@
 
 ## Modeling-format boundaries
 
-Native JSON follows [Minecraft Java 1.21.11 rotation fields](https://www.minecraft.net/en-us/article/minecraft-java-edition-1-21-11) and the [Bedrock geometry documentation](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/visualreference/geometry.v1.19.30). Java's unsupported group hierarchy is composed into element poses; rotations the selected version cannot represent fail explicitly. Modded Entity has no JSON option. Its Java output is a model layer, without game registration or animation code.
+Native model JSON follows its target format. Unsupported Java group hierarchy composes into element poses; unrepresentable rotations fail explicitly. Modded Entity has no native model JSON. Model Java produces a layer; animation Java comes from animation export. Neither replaces game registration or integration.
+
+BBModel animation writes executable standard keys, incoming/outgoing values and formulas, plus editable CB curve data. Bedrock without GeckoLib converts unsupported transitions to two-sided compensated Molang; GeckoLib uses corresponding native fields. See [Molang and animation exchange](MOLANG.en.md).
 
 In `.bbmodel`, tiling becomes ordinary UVs and flipbooks become embedded vertical PNG strips with Blockbench animation fields. Single-texture formats merge images using the least common multiple of frame counts and the mean FPS, with interpolation off; multi-texture formats remain separate. Java `.mcmeta` timing uses integral game ticks, so compatible durations are rounded to at least one tick while the exact FPS is also recorded. See the [Blockbench texture implementation](https://github.com/JannisX11/blockbench/blob/master/js/texturing/textures.js). Baking leaves the source project intact and reuses overlapping tiled regions. Results exceeding 16384px on either axis or 64M pixels fail explicitly rather than silently shortening sequences or reducing resolution.
 
-In `.bbmodel`, tiling becomes ordinary UVs and flipbooks become embedded vertical PNG strips with Blockbench animation fields. Single-texture formats merge images using the least common multiple of frame counts and the mean FPS, with interpolation off; multi-texture formats remain separate. Java `.mcmeta` timing uses integral game ticks, so compatible durations are rounded to at least one tick while the exact FPS is also recorded. See the [Blockbench texture implementation](https://github.com/JannisX11/blockbench/blob/master/js/texturing/textures.js). Baking leaves the source project intact and reuses overlapping tiled regions. Results exceeding 16384px on either axis or 64M pixels fail explicitly rather than silently shortening sequences or reducing resolution.
-
-Java Block/Item projects force back-face culling and per-face UVs. The version classes are 1.9–1.21.5 (one rotation axis, 22.5° steps within ±45°), 1.21.6–1.21.10 (one axis, unrestricted angle), and 1.21.11+ (unrestricted axes and angles). Raw element `from/to` coordinates must stay within −16 to 32 on each axis; the rotated visual bounding box does not replace that check. The ground reference grid shifts +8, 0, +8 relative to the modeling origin, while the red and blue axes still start at the origin.
+Java Block/Item forces back-face culling and per-face UVs. Rules are 1.9–1.21.5 (one axis, 22.5° steps within ±45°), 1.21.6–1.21.10 (one axis, unrestricted angle) and 1.21.11+ (unrestricted axes/angles). Enabled region limits constrain raw `from/to` to −16…32 per axis, not the rotated visual box. Project options can disable the region limit; out-of-range BBModel imports disable it automatically while retaining rotation rules. Ground grid offset is +8, 0, +8; red/blue axes still start at the origin.
 
 Bedrock Block checks the actual model bounds against a dynamic 30 px size limit, rather than applying one fixed box to each cube. Its boundary guide moves with the model, which must retain a valid overlap with the central base region. Both formats show a complete twelve-edge guide using the same color and depth behavior as the main ground-grid lines. These guides are visual references, not model geometry. An edit that worsens an existing boundary violation is rejected.
 

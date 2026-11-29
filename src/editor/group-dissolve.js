@@ -2,6 +2,7 @@ import { Group, refreshAutomaticNodeName } from '../model.js';
 import { formatRules } from '../common/core/format-constraints.js';
 import { transformPosition } from '../common/core/applied-transform.js';
 import { rescaleRotationPoint } from '../common/core/geometry-utils.js';
+import { inflatedCubeEndpoints } from '../common/core/cube-inflate.js';
 import { materializeFormatCubeRotations } from '../model/format-materialization.js';
 import { affineIdentity, groupChainMatrix, matrixEuler, matrixMultiply, matrixTranspose, matrixVector, rotationMatrix } from '../model/transform-math.js';
 import { captureToolboxSelection, transformToolboxSelection } from './toolbox/model-transforms.js';
@@ -28,11 +29,11 @@ export function dissolveGroupInPlace(project, groupUid, { compensateRotation = t
     // Java's format adapter materializes the Cube's own rescale before
     // applying inherited inflation; use the same order as its live preview.
     const inflate = (Number(data.inflate) || 0) + (rules.javaBlock ? 0 : sources[0]?.groupInflate || 0);
-    const signs = data.size.map(value => value < 0 ? -1 : 1), previousPosition = data.position;
-    const from = rescaleRotationPoint(data.position.map((value, axis) => value - signs[axis] * inflate), data.pivot, data.rotation, true);
-    const to = rescaleRotationPoint(data.position.map((value, axis) => value + data.size[axis] + signs[axis] * inflate), data.pivot, data.rotation, true);
-    data.position = from.map((value, axis) => value + signs[axis] * inflate);
-    data.size = to.map((value, axis) => value - from[axis] - 2 * signs[axis] * inflate);
+    const previousPosition = data.position, endpoints = inflatedCubeEndpoints(data.position, data.size, inflate);
+    const from = rescaleRotationPoint(endpoints.from, data.pivot, data.rotation, true);
+    const to = rescaleRotationPoint(endpoints.to, data.pivot, data.rotation, true);
+    data.position = from.map(value => value + inflate);
+    data.size = to.map((value, axis) => value - from[axis] - 2 * inflate);
     if (data.appliedTransform?.position) data.appliedTransform.position = data.appliedTransform.position
       .map((value, axis) => value + data.position[axis] - previousPosition[axis]);
     data.rescale = node.rescale = false;

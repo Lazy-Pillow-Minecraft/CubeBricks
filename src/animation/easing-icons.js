@@ -25,8 +25,8 @@ const customTimelineIcons = {
   bezier: new URL('../assets/ui-icons/easing-bezier.svg', import.meta.url).href,
   curve: new URL('../assets/ui-icons/easing-curve.svg', import.meta.url).href
 };
-export const timelineEasingIconUrl = segment => segment.type === 'custom'
-  ? customTimelineIcons[segment.curve?.editorMode] || customTimelineIcons.function : easingIconUrl(segment.type);
+export const timelineEasingIconUrl = (segment, molang = true) => segment.type === 'custom'
+  ? customTimelineIcons[segment.curve?.editorMode] || (molang ? customTimelineIcons.function : urls.custom) : easingIconUrl(segment.type);
 // Family badges decorate timeline symbols only; selector buttons use the
 // original full-size icon without a badge.
 export const easingBadge = type => badges[easingFamily(type)] || null;

@@ -4,6 +4,7 @@ import { rotateVector, inverseRotateVector, quaternionFromEuler, quaternionMulti
 import { getBlockbenchBoxUv, rescaleRotationPoint } from './geometry-utils.js';
 import { foldJavaCubeRotation } from '../../utils/math/cube-quarter-turn.js';
 import { fitLimitedCurveCubes } from '../../utils/shape/java-curve-fit.js';
+import { inflatedCubeEndpoints } from './cube-inflate.js';
 
 const clean = value => Math.abs(value) < 1e-7 ? 0 : Math.round(value * 1e9) / 1e9;
 export function proceduralFormatContext(owner, project = null) {
@@ -46,9 +47,9 @@ export function proceduralCubeWorld(owner, cube, project = null) {
   // Even an identity outer frame can canonicalize an Euler pose onto different
   // axes. Materialize only when needed, preserving native rescale otherwise.
   if (materializeRescale) {
-    const sign = cube.size.map(value => value < 0 ? -1 : 1), inflate = Number(cube.inflate) || 0;
-    const from = rescaleRotationPoint(cube.position.map((value, axis) => value - sign[axis] * inflate), cube.pivot, cube.rotation, true);
-    const to = rescaleRotationPoint(cube.position.map((value, axis) => value + cube.size[axis] + sign[axis] * inflate), cube.pivot, cube.rotation, true);
+    const endpoints = inflatedCubeEndpoints(cube.position, cube.size, Number(cube.inflate) || 0);
+    const from = rescaleRotationPoint(endpoints.from, cube.pivot, cube.rotation, true);
+    const to = rescaleRotationPoint(endpoints.to, cube.pivot, cube.rotation, true);
     const faces = Object.fromEntries(['north', 'south', 'east', 'west', 'up', 'down'].map(name => [name,
       cube.faces?.[name] === null ? null : { ...cube.faces?.[name], uv: cube.faces?.[name]?.uv || getBlockbenchBoxUv(cube, name) }]));
     cube = {
@@ -83,8 +84,9 @@ export function proceduralCubeLocal(owner, world, project = null) {
 
 function rotatedCorners(cube, includeInflate = false) {
   const inflate = includeInflate || cube.rescale ? Number(cube.inflate) || 0 : 0;
-  return Array.from({ length: 8 }, (_, mask) => rotateVector(rescaleRotationPoint(cube.position.map((value, axis) =>
-    value + ((mask >> axis) & 1) * cube.size[axis] + (cube.size[axis] < 0 ? -1 : 1) * (((mask >> axis) & 1) ? inflate : -inflate)),
+  const { from, to } = inflatedCubeEndpoints(cube.position, cube.size, inflate);
+  return Array.from({ length: 8 }, (_, mask) => rotateVector(rescaleRotationPoint(from.map((value, axis) =>
+    (mask >> axis) & 1 ? to[axis] : value),
     cube.pivot, cube.rotation, cube.rescale).map((value, axis) => value - cube.pivot[axis]), cube.rotation)
     .map((value, axis) => value + cube.pivot[axis]));
 }

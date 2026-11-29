@@ -4,7 +4,12 @@ import { createAnimationInteraction } from './interaction.js';
 import { animationGroupRotation, animationPoseRotation } from './model.js';
 import { normalize3 } from '../utils/math/vector3.js';
 import { bindAnimationTimeline } from './timeline-interaction.js';
-import { animationKeyChannels, matchesAnimationKey, selectedAnimationKeys } from './selection.js';
+import { animationKeyChannels, matchesAnimationKey, selectedAnimationKeys, expandAnimationKeySelection } from './selection.js';
+import { canMirrorAnimationKeys, planMirrorAnimationKeys } from './mirror.js';
+import { pasteAnimationKeys } from './clipboard.js';
+import { setAnimationKeyDifference } from './key-sides.js';
+import { recordAnimationKey } from './record-key.js';
+import { findAnimationKey } from './keyframes.js';
 import { combineTimelineSelection } from './timeline-selection.js';
 import { setAnimationFps } from './playback.js';
 import { rotateAnimationEuler } from './rotation.js';
@@ -30,6 +35,8 @@ import { insertAnimationKey } from './insert-key.js';
 import { restChannel } from './channels.js';
 import { createFunctionCurve } from './function-curve.js';
 import { defaultAnimationName } from './naming.js';
+import { animationUsesMolang, animationHasVariables, animationCurveOptions } from '../common/core/animation-format.js';
+import { setDrawingMode } from './drawing-curve.js';
 
 export function createAnimationController({ state, $, sceneCanvas, sceneRenderer, snapshot, markDirty,
   renderScene, scheduleSceneRender, selectItem, clearSelectionTransformContext, escapeHtml, toast, snapValue, getAngleSnapStep, setMode, showContextMenu, persistMolangPreview = () => {}, refreshTools = () => {} }) {
@@ -56,8 +63,27 @@ export function createAnimationController({ state, $, sceneCanvas, sceneRenderer
   }
   const particlePreview = new AnimationParticlePreview({ onReady: scheduleSceneRender });
   sceneRenderer.particlePreview = particlePreview;
+  let selectedKeySide = 'pre', sidePreviewCache = null;
+  function previewKeySides(playing = state.timelinePlaying) {
+    const drag = state.dragging?.type === 'animation-transform' ? state.dragging : null;
+    const clip = activeClip();
+    if (!clip || playing && !drag) return undefined;
+    const source = drag?.targets || state.selectedAnimationKeys, side = drag?.keySide || selectedKeySide;
+    const channel = drag && ({ move: 'position', resize: 'scale', rotate: 'rotation' })[drag.tool], frame = drag?.frame;
+    if (sidePreviewCache?.source === source && sidePreviewCache.side === side && sidePreviewCache.channel === channel
+      && sidePreviewCache.frame === frame && sidePreviewCache.clip === clip) return sidePreviewCache.map;
+    const map = new Map();
+    if (drag) for (const group of drag.targets) map.set(group.uid, { [channel]: { frame, side } });
+    else for (const key of expandAnimationKeySelection(selectedAnimationKeys(state, clip), clip)) {
+      if (!map.has(key.uid)) map.set(key.uid, {});
+      const channels = map.get(key.uid);
+      channels[key.channel] ||= { frames: new Set(), side };
+      channels[key.channel].frames.add(key.frame);
+    }
+    sidePreviewCache = { source, side, channel, frame, clip, map }; return map;
+  }
   const samplePose = (uid, frame = state.timelineFrame) => poseSampler.sample(state.project, samplingClip(), uid, frame, revision,
-    { deltaTime: previewDelta, lifeTime: previewLifeTime, serial: previewSerial, playing: state.timelinePlaying });
+    { deltaTime: previewDelta, lifeTime: previewLifeTime, serial: previewSerial, playing: state.timelinePlaying, keySides: previewKeySides() });
   const sampledKeyValue = (uid, channel, frame) => poseSampler.keyValue(uid, channel, samplePose(uid, frame)[channel]);
   const selectWrittenKeys = (entries, frame) => {
     state.selectedAnimationTransition = null; state.selectedAnimationTransitions = [];
@@ -72,6 +98,7 @@ export function createAnimationController({ state, $, sceneCanvas, sceneRenderer
     evaluateValue: (uid, channel, axis) => sampledKeyValue(uid, channel, state.timelineFrame)[axis],
     externalNames: () => molangVariableEnvironment(state.project.molangVariables).names,
     expressionDiagnostics: clip => {
+      if (!animationUsesMolang(state.project)) return [];
       diagnostics.setEnvironment(state.project.molangVariables);
       const base = diagnostics.get(clip, clip === activeClip() ? poseSampler.diagnostics() : undefined);
       return clip === activeClip() ? diagnostics.withParticles(base, particlePreview.diagnostics()) : base;
@@ -88,7 +115,7 @@ export function createAnimationController({ state, $, sceneCanvas, sceneRenderer
     snapshot('core.animation.import');
     if (resources) state.project.formatData.particleResources = resources;
     state.project.animations.push(...clips); state.activeAnimationUid = clips[0].uid;
-    state.project.molangVariables = collectAnimationVariables(clips, state.project.molangVariables);
+    if (animationHasVariables(state.project)) state.project.molangVariables = collectAnimationVariables(clips, state.project.molangVariables);
     state.selectedAnimationKeys = []; state.timelineFrame = 0;
     if (state.mode !== 'animate') setMode?.('animate');
     const uid = Object.keys(clips[0].tracks)[0];
@@ -125,13 +152,15 @@ export function createAnimationController({ state, $, sceneCanvas, sceneRenderer
     const clip = activeClip();
     if (!clip || !entries.length) return false;
     const newKey = entries.some(({ uid, channel }) => !clip.tracks[uid]?.[channel]?.some(key => key.frame === frame));
-    const expressionsChanged = entries.some(({ uid, channel, value }) =>
-      animationExpressionChanged(keyedChannel(clip, uid, channel, frame), value));
+    const expressionsChanged = entries.some(({ uid, channel, value, side = selectedKeySide }) =>
+      animationExpressionChanged(keyedChannel(clip, uid, channel, frame, side), value));
     if (!edit?.recording) {
       snapshot('core.animation.key');
       if (edit) edit.recording = true;
     }
-    for (const { uid, channel, value } of entries) if (state.project.getNode(uid)?.type === 'group') setAnimationKey(clip, uid, channel, frame, value);
+    const prepared = entries.map(entry => ({ ...entry, baseline: sampledKeyValue(entry.uid, entry.channel, frame) }));
+    for (const { uid, channel, value, baseline, side = selectedKeySide } of prepared) if (state.project.getNode(uid)?.type === 'group')
+      recordAnimationKey(clip, uid, channel, frame, value, { baseline, side, curveOptions: animationCurveOptions(state.project) });
     selectWrittenKeys(entries, frame);
     changed(true, newKey, true, expressionsChanged); return true;
   }
@@ -140,7 +169,7 @@ export function createAnimationController({ state, $, sceneCanvas, sceneRenderer
     const updates = entries.filter(({ uid, value }) => {
       const baseline = drag.base.get(uid)[channel];
       if (!drag.keyedUids.has(uid) && !value.some((number, axis) => Math.abs(number - baseline[axis]) > 1e-9)) return false;
-      const key = keyedChannel(drag.clip, uid, channel, drag.frame);
+      const key = keyedChannel(drag.clip, uid, channel, drag.frame, drag.keySide);
       const current = samplePose(uid, drag.frame)[channel];
       return !key || value.some((number, axis) => typeof key[axis] !== 'number' || Math.abs(number - current[axis]) > 1e-9);
     });
@@ -148,15 +177,20 @@ export function createAnimationController({ state, $, sceneCanvas, sceneRenderer
     const firstWrite = !drag.recording;
     if (firstWrite) { snapshot('core.animation.key'); drag.recording = true; }
     const newKey = updates.some(({ uid }) => !keyedChannel(drag.clip, uid, channel, drag.frame));
+    const newDifference = drag.keySide === 'post' && updates.some(({ uid }) => !findAnimationKey(drag.clip.tracks[uid]?.[channel], drag.frame)?.pre);
     const expressionsChanged = updates.some(({ uid, value }) =>
-      animationExpressionChanged(keyedChannel(drag.clip, uid, channel, drag.frame), value));
-    for (const { uid, value } of updates) {
-      setAnimationKey(drag.clip, uid, channel, drag.frame, poseSampler.keyValue(uid, channel, value));
+      animationExpressionChanged(keyedChannel(drag.clip, uid, channel, drag.frame, drag.keySide), value));
+    const prepared = updates.map(({ uid, value }) => ({ uid, value: poseSampler.keyValue(uid, channel, value),
+      baseline: poseSampler.keyValue(uid, channel, drag.base.get(uid)[channel]) }));
+    for (const { uid, value, baseline } of prepared) {
+      recordAnimationKey(drag.clip, uid, channel, drag.frame, value, { baseline, side: drag.keySide,
+        separate: drag.keySide === 'post', curveOptions: animationCurveOptions(state.project) });
       drag.keyedUids.add(uid);
     }
+    selectedKeySide = drag.keySide;
     selectWrittenKeys([...drag.keyedUids].map(uid => ({ uid, channel })), drag.frame);
     if (firstWrite) markDirty();
-    changed(false, newKey, true, expressionsChanged);
+    changed(false, newKey || newDifference, true, expressionsChanged);
     return true;
   }
   const interaction = createAnimationInteraction({ state, $, sceneCanvas, sceneRenderer, activeClip, samplePose, groups, writeLive, changed, toast, snapValue, getAngleSnapStep });
@@ -203,12 +237,28 @@ export function createAnimationController({ state, $, sceneCanvas, sceneRenderer
     changed(true, true);
   }
   function selectKeys(keys) {
+    selectedKeySide = 'pre';
     state.selectedAnimationTransition = null; state.selectedAnimationTransitions = [];
     state.selectedAnimationKeys = keys;
     const uid = keys[0]?.uid;
     if (uid && (state.selectedUid !== uid || state.selectedUids.size !== 1 || !state.selectedUids.has(uid)))
       selectItem(uid, { revealInOutliner: true, preserveAnimationKeys: true });
     view.refresh(revision, structureRevision);
+    refreshTools();
+    poseRevision++; renderScene();
+  }
+  function canMirrorSelectedKeys() {
+    const clip = activeClip();
+    return state.mode === 'animate' && canMirrorAnimationKeys(state.project, clip, selectedAnimationKeys(state, clip));
+  }
+  function mirrorSelectedKeys() {
+    if (state.mode !== 'animate') return false;
+    const clip = activeClip(), plan = planMirrorAnimationKeys(state.project, clip, selectedAnimationKeys(state, clip));
+    if (!plan.keys.length) return false;
+    snapshot('core.animation.key_mirror');
+    const keys = pasteAnimationKeys(clip, plan);
+    selectKeys(keys); changed(true, true);
+    return true;
   }
   function scaleKeys(plan, target, clampToEnd) {
     const clip = activeClip();
@@ -240,14 +290,18 @@ export function createAnimationController({ state, $, sceneCanvas, sceneRenderer
       activeClip(), toggle ? 'toggle' : add ? 'add' : 'replace'));
   }
   function clearKeys() {
+    selectedKeySide = 'pre';
     state.selectedAnimationKeys = [];
     state.selectedAnimationTransition = null; state.selectedAnimationTransitions = [];
     view.refresh(revision, structureRevision);
+    refreshTools();
+    poseRevision++; renderScene();
   }
   function selectTransition(uid, channel, from, to) {
     selectTransitions([{ clipUid: activeClip().uid, uid, channel, from, to }]);
   }
   function selectTransitions(items) {
+    selectedKeySide = 'pre';
     state.selectedAnimationKeys = [];
     const uid = items[0]?.uid;
     if (uid && (state.selectedUid !== uid || state.selectedUids.size !== 1 || !state.selectedUids.has(uid)))
@@ -257,6 +311,8 @@ export function createAnimationController({ state, $, sceneCanvas, sceneRenderer
     state.selectedAnimationTransitions = selectedAnimationTransitions(state, activeClip());
     state.selectedAnimationTransition = state.selectedAnimationTransitions[0] || null;
     view.refresh(revision, structureRevision);
+    refreshTools();
+    poseRevision++; renderScene();
   }
   function prepareScene() {
     poseSampler.setProjectEnvironment(state.project);
@@ -301,15 +357,16 @@ export function createAnimationController({ state, $, sceneCanvas, sceneRenderer
       // playback so fractional cursor times cannot change pose on pointer-up.
       const started = performanceMonitor.enabled ? performance.now() : 0;
       const poses = clip ? poseSampler.sampleAll(state.project, sampledClip, state.timelineFrame, revision,
-        { deltaTime: previewDelta, lifeTime: previewLifeTime, serial: previewSerial, playing: state.timelinePlaying || playback.advanced }) : null;
+        { deltaTime: previewDelta, lifeTime: previewLifeTime, serial: previewSerial, playing: state.timelinePlaying || playback.advanced,
+          keySides: previewKeySides(state.timelinePlaying || playback.advanced) }) : null;
       for (const group of state.project.groups) setGroupAnimationPose(group, poses?.get(group.uid) || null);
       if (performanceMonitor.enabled) performanceMonitor.record('animation.sample', performance.now() - started);
       clearSelectionTransformContext();
     }
-    particlePreview.update({ project: state.project, clip: sampledClip, frame: state.timelineFrame,
+    particlePreview.update({ project: state.project, clip: animationUsesMolang(state.project) ? sampledClip : null, frame: state.timelineFrame,
       revision, playing: playback.running, delta: previewDelta });
     if (particlePreview.pending) scheduleSceneRender();
-    variablesPanel.refresh();
+    if (animationHasVariables(state.project)) variablesPanel.refresh();
     const started = performanceMonitor.enabled ? performance.now() : 0;
     view.refresh(revision, structureRevision);
     if (performanceMonitor.enabled) performanceMonitor.record('animation.ui', performance.now() - started);
@@ -358,7 +415,7 @@ export function createAnimationController({ state, $, sceneCanvas, sceneRenderer
       if (existing) { selectKey(uid, existing.frame, { channel }); return; }
       const value = event.shiftKey ? restChannel(channel) : sampledKeyValue(uid, channel, frame);
       snapshot('core.animation.key');
-      insertAnimationKey(clip, uid, channel, frame, value);
+      insertAnimationKey(clip, uid, channel, frame, value, animationCurveOptions(state.project));
       selectKeys([{ clipUid: clip.uid, uid, channel, frame }]); changed(true, true);
     });
     $('#animationFrameProperties').addEventListener('click', event => {
@@ -406,8 +463,9 @@ export function createAnimationController({ state, $, sceneCanvas, sceneRenderer
       if (entry === undefined) return;
       const frame = Number(input.dataset.animationFrame);
       if (!Number.isFinite(frame)) return;
-      const value = keyedChannel(activeClip(), uid, channel, frame) || sampledKeyValue(uid, channel, frame);
-      if (value[Number(input.dataset.axis)] === entry && keyedChannel(activeClip(), uid, channel, frame)) return;
+      const side = input.dataset.animationSide || 'post';
+      const value = keyedChannel(activeClip(), uid, channel, frame, side) || sampledKeyValue(uid, channel, frame);
+      if (value[Number(input.dataset.axis)] === entry && keyedChannel(activeClip(), uid, channel, frame, side)) return;
       // One focused expression edit is one undo step, even while incomplete
       // source is being typed. Never replace the other axes with preview values.
       const textEditing = input === document.activeElement && input.type !== 'number';
@@ -416,10 +474,22 @@ export function createAnimationController({ state, $, sceneCanvas, sceneRenderer
         propertyEdit = { input, project: state.project, clip: activeClip(), frame, recording: false };
       }
       value[Number(input.dataset.axis)] = entry;
-      commit([{ uid, channel, value }], frame, textEditing ? propertyEdit : null);
+      commit([{ uid, channel, value, side }], frame, textEditing ? propertyEdit : null);
     };
     $('#animationFrameProperties').addEventListener('input', writeProperty);
     $('#animationFrameProperties').addEventListener('compositionend', writeProperty);
+    $('#animationFrameProperties').addEventListener('focusin', event => {
+      const field = event.target;
+      if (!field.matches('[data-animation-channel][data-animation-side]') || selectedKeySide === field.dataset.animationSide) return;
+      selectedKeySide = field.dataset.animationSide; poseRevision++; renderScene();
+    });
+    $('#animationFrameProperties').addEventListener('click', event => {
+      const button = event.target.closest('[data-animation-difference]'), clip = activeClip();
+      if (!button || !clip) return;
+      snapshot('core.animation.key_difference');
+      setAnimationKeyDifference(clip, button.dataset.groupUid, button.dataset.channel, Number(button.dataset.animationFrame), button.getAttribute('aria-pressed') !== 'true');
+      selectedKeySide = 'pre'; changed(true, true);
+    });
     $('#animationFrameProperties').addEventListener('focusout', () => { propertyEdit = null; });
     $('#animationPlay').addEventListener('click', playTimeline);
     $('#animationStart').addEventListener('click', () => setFrame(0));
@@ -433,7 +503,8 @@ export function createAnimationController({ state, $, sceneCanvas, sceneRenderer
       let value;
       if (input.matches('[data-animation-easing]')) value = { type: input.value,
         args: easingFamily(input.value) === easingFamily(segment.type) ? segment.args : [],
-        ...(input.value === 'custom' && segment.type !== 'custom' ? { curve: createFunctionCurve() } : {}) };
+        ...(input.value === 'custom' && segment.type !== 'custom' ? { curve: animationUsesMolang(state.project)
+          ? createFunctionCurve() : setDrawingMode({ version: 2 }, 'bezier') } : {}) };
       else {
         const argument = animationPropertyValue(input.value), parameter = easingArgument(segment.type);
         if (argument === undefined || typeof argument === 'number' && parameter?.min !== undefined && argument < parameter.min) return;
@@ -454,6 +525,7 @@ export function createAnimationController({ state, $, sceneCanvas, sceneRenderer
   const listCommands = createAnimationListCommands({ state, $, activeClip, snapshot, changed, selectKey, selectKeys, selectTransition, showContextMenu });
   sceneRenderer.onAnimationMeshReady = () => { if (state.mode === 'animate') renderScene(); };
   return { activeClip, prepareScene, commit, openPreciseRotation, playTimeline, stopTimeline, setFrame, ...assets,
+    canMirrorSelectedKeys, mirrorSelectedKeys,
     startTransform: interaction.start, moveTransform: interaction.move, endTransform: interaction.finish,
     handleClipboardShortcut: listCommands.handleShortcut,
     updateTimelineUI: () => view.refresh(revision, structureRevision) };

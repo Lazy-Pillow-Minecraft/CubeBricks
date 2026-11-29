@@ -1,5 +1,6 @@
 import { getBlockbenchBoxUv, isCubeFaceCulled, rotatePoint, rescaleRotationPoint } from '../../common/core/geometry-utils.js';
 import { quaternionFromEuler, quaternionMultiply, eulerFromQuaternion } from '../../utils/math/rotation.js';
+import { inflatedCubeEndpoints } from '../../common/core/cube-inflate.js';
 
 export const DIRECTIONS = ['north', 'south', 'east', 'west', 'up', 'down'];
 export const vector = (value, fallback = [0, 0, 0]) => fallback.map((n, i) => Number.isFinite(Number(value?.[i])) ? Number(value[i]) : n);
@@ -52,9 +53,9 @@ export function flattenedCube(cube, parents) {
   }
   const offset = pivot.map((n, i) => n - vector(cube.origin)[i]), inflate = Number(cube.inflate) || 0;
   const rescaleBaked = cube.rescale === true && parents.some(group => vector(group.rotation).some(n => Math.abs(n) > 1e-7));
-  const signs = cube.to.map((value, axis) => value < cube.from[axis] ? -1 : 1);
-  const from = rescaleRotationPoint(cube.from.map((n, axis) => n - signs[axis] * inflate), vector(cube.origin), vector(cube.rotation), rescaleBaked);
-  const to = rescaleRotationPoint(cube.to.map((n, axis) => n + signs[axis] * inflate), vector(cube.origin), vector(cube.rotation), rescaleBaked);
+  const endpoints = inflatedCubeEndpoints(cube.from, cube.to.map((value, axis) => value - cube.from[axis]), inflate);
+  const from = rescaleRotationPoint(endpoints.from, vector(cube.origin), vector(cube.rotation), rescaleBaked);
+  const to = rescaleRotationPoint(endpoints.to, vector(cube.origin), vector(cube.rotation), rescaleBaked);
   return {
     from: cleanVector(from.map((n, i) => n + offset[i])),
     to: cleanVector(to.map((n, i) => n + offset[i])), pivot: cleanVector(pivot), rotation: cleanVector(eulerFromQuaternion(q)), rescaleBaked

@@ -1,4 +1,4 @@
-import { CUSTOM_CURVE_MODES, isDrawingCurve, setDrawingMode, drawingProfile, drawingDefinition, drawingShared,
+import { isDrawingCurve, setDrawingMode, drawingProfile, drawingDefinition, drawingShared,
   setDrawingDefinition, setDrawingSettings, drawingFit, resetDrawing } from './drawing-curve.js';
 import { fourierSettings } from './fourier-fit.js';
 import { transitionPlot, transitionCurveData, curvePlotPoint, curvePlotValue, curvePlotCoordinates, curveBaseline, hitTransitionCurves, renderTransitionCurve } from './easing-curve.js';
@@ -8,6 +8,7 @@ import { snapBezierHandle } from './bezier-handle-snap.js';
 import { drawingCurveSource } from './drawing-curve-source.js';
 import { createMolangEditor } from '../screen/molang-editor/controller.js';
 import { formatMolang } from '../common/molang/format.js';
+import { animationCurveOptions, animationCurveModes } from '../common/core/animation-format.js';
 
 export function createDrawingCurveEditor({ root, escapeHtml, getContext, getAxis, selectAxis, onChange, onEnd, showContextMenu = () => {} }) {
   const win = root.ownerDocument.defaultView;
@@ -18,7 +19,7 @@ export function createDrawingCurveEditor({ root, escapeHtml, getContext, getAxis
   function refreshSource() {
     const context = getContext(), wrapper = root.querySelector('[data-drawing-source]');
     if (!wrapper) return;
-    const active = isDrawingCurve(context?.curve); wrapper.hidden = !active;
+    const active = isDrawingCurve(context?.curve) && !animationCurveOptions(context.project)?.nativeCurves; wrapper.hidden = !active;
     if (!active) return;
     const expanded = expandedSources.has(sourceKey(context)), host = wrapper.querySelector('[data-drawing-source-editor]');
     const tag = expanded ? 'TEXTAREA' : 'INPUT';
@@ -128,13 +129,14 @@ export function createDrawingCurveEditor({ root, escapeHtml, getContext, getAxis
     if (pendingPoint && (!valid(pendingPoint) || context?.curve !== pendingPoint.context.curve)) cancelPendingPoint();
     if (!context || !modes) { if (drag) finish(true); return; }
     const mode = context.curve.editorMode || 'function';
-    modes.style.setProperty('--curve-mode-index', String(Math.max(0, CUSTOM_CURVE_MODES.indexOf(mode))));
+    const availableModes = animationCurveModes(context.project), molang = !animationCurveOptions(context.project)?.nativeCurves;
+    modes.style.setProperty('--curve-mode-index', String(Math.max(0, availableModes.indexOf(mode))));
     for (const button of modes.querySelectorAll('[data-curve-mode]')) {
       const selected = button.dataset.curveMode === mode;
       button.setAttribute('aria-selected', String(selected)); button.tabIndex = selected ? 0 : -1;
     }
     const active = isDrawingCurve(context.curve), options = root.querySelector('[data-fourier-options]');
-    options.hidden = !active; graph().classList.toggle('is-drawing-editable', active);
+    options.hidden = !active || !molang; graph().classList.toggle('is-drawing-editable', active);
     const preview = root.querySelector('[data-animation-molang-preview]');
     if (preview) {
       preview.disabled = active;
@@ -143,14 +145,16 @@ export function createDrawingCurveEditor({ root, escapeHtml, getContext, getAxis
     }
     refreshSource();
     if (!active) return;
-    const settings = fourierSettings(drawingProfile(context.curve).settings);
-    for (const input of options.querySelectorAll('[data-fourier-setting]')) if (input !== root.ownerDocument.activeElement)
-      input.value = String(settings[input.dataset.fourierSetting]);
-    const fits = [0, 1, 2].map(axis => drawingFit(context.curve, axis));
-    options.querySelector('[data-fourier-terms]').textContent = String(Math.max(...fits.map(fit => fit.order)));
-    const output = options.querySelector('[data-fourier-error]');
-    output.textContent = String(Number(Math.max(...fits.map(fit => fit.error)).toPrecision(5)));
-    output.classList.toggle('is-over-tolerance', fits.some(fit => !fit.converged));
+    if (molang) {
+      const settings = fourierSettings(drawingProfile(context.curve).settings);
+      for (const input of options.querySelectorAll('[data-fourier-setting]')) if (input !== root.ownerDocument.activeElement)
+        input.value = String(settings[input.dataset.fourierSetting]);
+      const fits = [0, 1, 2].map(axis => drawingFit(context.curve, axis));
+      options.querySelector('[data-fourier-terms]').textContent = String(Math.max(...fits.map(fit => fit.order)));
+      const output = options.querySelector('[data-fourier-error]');
+      output.textContent = String(Number(Math.max(...fits.map(fit => fit.error)).toPrecision(5)));
+      output.classList.toggle('is-over-tolerance', fits.some(fit => !fit.converged));
+    }
     const axis = getAxis(), data = transitionPlot(svg());
     for (const line of graph().querySelectorAll('[data-curve-series]')) {
       line.classList.toggle('is-muted', !drawingShared(context.curve) && line.dataset.curveSeries !== 'xyz'[axis]);
@@ -163,15 +167,15 @@ export function createDrawingCurveEditor({ root, escapeHtml, getContext, getAxis
   }
   function chooseMode(mode, target) {
     const context = getContext();
-    if (!context || (context.curve.editorMode || 'function') === mode) return;
+    if (!context || !animationCurveModes(context.project).includes(mode) || (context.curve.editorMode || 'function') === mode) return;
     if (drag) finish(false);
     onEnd(); previousHits = '';
     const result = linkedChange(setDrawingMode(context.curve, mode), null, true, true);
     onChange(result.curve, target, result.neighbors); onEnd();
   }
   function cycleMode(delta, target) {
-    const current = CUSTOM_CURVE_MODES.indexOf(getContext()?.curve.editorMode || 'function');
-    chooseMode(CUSTOM_CURVE_MODES[(current + delta + CUSTOM_CURVE_MODES.length) % CUSTOM_CURVE_MODES.length], target);
+    const modes = animationCurveModes(getContext()?.project), current = modes.indexOf(getContext()?.curve.editorMode || 'function');
+    chooseMode(modes[(Math.max(0, current) + delta + modes.length) % modes.length], target);
   }
   root.addEventListener('click', event => {
     if (event.target.closest('[data-drawing-source-toggle]')) {

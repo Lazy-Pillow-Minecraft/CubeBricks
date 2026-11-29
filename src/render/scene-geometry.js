@@ -9,6 +9,7 @@ import { createAtlasFaceUvs, getFaceUv, textureLayoutEntry } from './face-uv.js'
 import { averagePoints, cross, hexToRgb, normalize, subtract } from './viewport-math.js';
 import { boneBoundsPoints } from './bone-mesh.js';
 import { supportsBones } from '../common/core/bone-display.js';
+import { inflatedCubeEndpoints } from '../common/core/cube-inflate.js';
 
 export const GRID_MAJOR_COLOR = Object.freeze([.43, .34, .5, .38]);
 
@@ -301,9 +302,7 @@ export function mergeOwnerPoints(staticPoints, dynamicPoints) {
 }
 
 export function createSignedCubeCorners(position, size, inflate = 0) {
-  const direction = size.map(value => value < 0 ? -1 : 1);
-  const from = position.map((value, axis) => value - direction[axis] * inflate);
-  const to = position.map((value, axis) => value + size[axis] + direction[axis] * inflate);
+  const { from, to } = inflatedCubeEndpoints(position, size, inflate);
   return [
     [from[0], from[1], from[2]], [to[0], from[1], from[2]], [to[0], to[1], from[2]], [from[0], to[1], from[2]],
     [from[0], from[1], to[2]], [to[0], from[1], to[2]], [to[0], to[1], to[2]], [from[0], to[1], to[2]]

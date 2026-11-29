@@ -3,6 +3,8 @@ import { constrainProject } from '../common/core/format-constraints.js';
 import { modelFormatRegistry } from '../common/config/model-formats.js';
 import { bedrockBoneNames } from '../model/formats/bedrock-bones.js';
 import { importBedrockAnimations, exportBedrockAnimations } from './bedrock.js';
+import { exportJavaAnimations } from './java-export.js';
+import { javaClassName } from '../model/formats/modded-java.js';
 import { showAppChoice } from '../screen/prompt-dialog.js';
 import { collectParticleDocuments, textureResourceKey } from '../particles/resources.js';
 
@@ -50,14 +52,17 @@ export function createAnimationAssets({ state, $, activeClip, onImported, onReso
         if (choice.index === 2 || state.project !== project) return;
         if (choice.index === 1) clips = project.animations;
       }
-      const content = JSON.stringify(exportBedrockAnimations(clips, exportedNames(project), project.name,
-        { gecko: project.formatData?.geckoLib ?? project.formatId === 'geckolib_animated_model', variables: project.molangVariables }), null, 2);
-      const name = `${String(project.name || 'model').replace(/[\\/:*?"<>|]/g, '_')}.animation`;
+      const java = project.formatId === 'modded_entity';
+      const name = java ? `${javaClassName(project.name)}Animations` : `${String(project.name || 'model').replace(/[\\/:*?"<>|]/g, '_')}.animation`;
+      const extension = java ? 'java' : 'json';
+      const content = java ? exportJavaAnimations(clips, project.groups, name, project.molangVariables)
+        : JSON.stringify(exportBedrockAnimations(clips, exportedNames(project), project.name,
+          { gecko: project.formatData?.geckoLib ?? project.formatId === 'geckolib_animated_model', variables: project.molangVariables }), null, 2);
       if (window.cubeBricksDesktop?.exportProject) {
-        if (!await window.cubeBricksDesktop.exportProject({ name, extension: 'json', modelContent: content, assetType: 'animation' })) return;
+        if (!await window.cubeBricksDesktop.exportProject({ name, extension, modelContent: content, assetType: 'animation' })) return;
       } else {
-        const url = URL.createObjectURL(new Blob([content], { type: 'application/json' }));
-        const link = document.createElement('a'); link.href = url; link.download = `${name}.json`; link.click();
+        const url = URL.createObjectURL(new Blob([content], { type: java ? 'text/x-java-source' : 'application/json' }));
+        const link = document.createElement('a'); link.href = url; link.download = `${name}.${extension}`; link.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       }
       toast('ui.animation-exported');

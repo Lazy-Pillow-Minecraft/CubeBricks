@@ -36,11 +36,12 @@ export class DockPanelObject {
 }
 
 export class DockManager {
-  constructor({ root, definitions, heightSnapping = true, onLayoutChange = () => {}, onInteraction = () => {}, onStorageError = () => {} }) {
+  constructor({ root, definitions, heightSnapping = true, isPanelAvailable = () => true, onLayoutChange = () => {}, onInteraction = () => {}, onStorageError = () => {} }) {
     this.root = root;
     this.onLayoutChange = onLayoutChange;
     this.onInteraction = onInteraction;
     this.heightSnapping = heightSnapping;
+    this.isPanelAvailable = isPanelAvailable;
     this.definitions = definitions;
     this.layoutStorage = new DockLayoutStorage();
     this.layoutRevision = 0;
@@ -155,10 +156,14 @@ export class DockManager {
   setMode(mode) {
     this.mode = mode;
     this.cornerLayout?.setMode(mode);
-    for (const panel of this.panels.values()) panel.element.hidden = !panel.modes.includes(mode);
+    for (const panel of this.panels.values()) panel.element.hidden = !this.panelAvailable(panel, mode);
     this.syncStacks();
     this.refreshZones();
     this.onLayoutChange();
+  }
+
+  panelAvailable(panel, mode = this.mode) {
+    return panel.modes.includes(mode) && (!this.isPanelAvailable || this.isPanelAvailable(panel.id));
   }
 
   expand(id) {
@@ -347,7 +352,7 @@ export class DockManager {
     }
     for (const [id] of groups) {
       const members = this.stackMembers(id);
-      const available = members.filter(panel => panel.modes.includes(this.mode));
+      const available = members.filter(panel => this.panelAvailable(panel));
       // A fallback for this mode must not overwrite the saved tab.
       const active = this.activeStackMember(members);
       for (const panel of members) {
@@ -398,13 +403,13 @@ export class DockManager {
   }
 
   activeStackMember(members) {
-    const available = members.filter(panel => panel.modes.includes(this.mode));
+    const available = members.filter(panel => this.panelAvailable(panel));
     return available.find(panel => panel.state.stackActive) || available[0];
   }
 
   setStackActive(id, panelId) {
     const members = this.stackMembers(id);
-    const next = members.find(panel => panel.id === panelId && panel.modes.includes(this.mode));
+    const next = members.find(panel => panel.id === panelId && this.panelAvailable(panel));
     if (!next) return;
     const current = this.activeStackMember(members);
     if (current) this.copyStackGeometry(current, members);

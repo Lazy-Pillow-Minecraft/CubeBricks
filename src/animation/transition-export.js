@@ -89,12 +89,12 @@ function checkLength(source) {
   return source;
 }
 
-function segmentSides(keys, segment, index, fps) {
+function segmentSides(keys, segment, index, fps, curveOptions) {
   const left = keys[index], right = keys[index + 1], u = progress(left, right, fps);
   const a = left.value.map(value => replaceLerpTime(value, u));
   const b = (right.pre || right.value).map(value => replaceLerpTime(value, u));
   if (segment.type === 'custom') {
-    const values = customCurveFormula(segment.curve, u, a, b);
+    const values = customCurveFormula(segment.curve, u, a, b, curveOptions);
     return { start: values, end: values };
   }
   if (segment.type === 'linear') return { start: a, end: b };
@@ -115,10 +115,10 @@ function segmentSides(keys, segment, index, fps) {
   return { start: a.map(value => weightedValue(value, startWeight)), end: b.map(value => weightedValue(value, endWeight)) };
 }
 
-export function writeTransitionChannel(track, channel, fps, encode, gecko = false) {
+export function writeTransitionChannel(track, channel, fps, encode, gecko = false, { explicitTime = false, linearOnly = false, curveOptions } = {}) {
   const keys = track[channel], segments = channelTransitions(track, channel);
   validate(segments);
-  const splineOnly = segments.length && segments.every(segment => segment.type === 'catmullrom') && keys.every(key => !key.pre);
+  const splineOnly = !linearOnly && segments.length && segments.every(segment => segment.type === 'catmullrom') && keys.every(key => !key.pre);
   if (gecko && (keys.some(key => key.pre || JSON.stringify(key.value).toLowerCase().includes('key_frame_lerp_time'))
     || segments.some(segment => ['hold', 'custom'].includes(segment.type) || JSON.stringify(segment.args || []).toLowerCase().includes('key_frame_lerp_time')))) {
     const sides = segments.map((segment, index) => segmentSides(keys, segment, index, fps));
@@ -141,10 +141,10 @@ export function writeTransitionChannel(track, channel, fps, encode, gecko = fals
   const result = keys.map(key => ({ pre: encode(key.pre || key.value), post: encode(key.value) }));
   for (let index = 0; index < segments.length; index++) {
     const segment = segments[index];
-    if (segment.type === 'linear') continue;
-    if (segment.type === 'hold') { result[index + 1].pre = encode(keys[index].value); continue; }
+    if (segment.type === 'linear' && !explicitTime) continue;
+    if (segment.type === 'hold' && !explicitTime) { result[index + 1].pre = encode(keys[index].value); continue; }
     if (splineOnly) { result[index].lerp_mode = 'catmullrom'; continue; }
-    const sides = segmentSides(keys, segment, index, fps);
+    const sides = segmentSides(keys, segment, index, fps, curveOptions);
     result[index].post = encode(sides.start.map(value => typeof value === 'string' ? checkLength(value) : value));
     result[index + 1].pre = encode(sides.end.map(value => typeof value === 'string' ? checkLength(value) : value));
   }

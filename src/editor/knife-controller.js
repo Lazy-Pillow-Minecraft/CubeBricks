@@ -1,5 +1,6 @@
 import { BezierElement, CurveNode, chooseKnifeCutAxis, getKnifeFaceAxes, splitCubeAt } from '../model.js';
 import { getEffectiveInflate } from '../common/core/geometry-utils.js';
+import { inflatedCubeEndpoints } from '../common/core/cube-inflate.js';
 
 export function createKnifeController({ state, sceneCanvas, sceneRenderer, worldPointToCubeLocal,
   cubeLocalPointToWorld, snapValue, clamp, updateToolOptions, renderScene, renderAll,
@@ -185,9 +186,7 @@ export function createKnifeController({ state, sceneCanvas, sceneRenderer, world
   function pushKnifeCutLoop(lines, cube, cutAxis, coordinate, color) {
     const [firstAxis, secondAxis] = [0, 1, 2].filter(axis => axis !== cutAxis);
     const inflate = getEffectiveInflate(cube, state.project.getGroupChain(cube.uid));
-    const direction = cube.size.map(value => value < 0 ? -1 : 1);
-    const surfaceStart = cube.position.map((value, axis) => value - direction[axis] * inflate);
-    const surfaceEnd = cube.position.map((value, axis) => value + cube.size[axis] + direction[axis] * inflate);
+    const { from: surfaceStart, to: surfaceEnd } = inflatedCubeEndpoints(cube.position, cube.size, inflate);
     const minimum = surfaceStart.map((value, axis) => Math.min(value, surfaceEnd[axis]));
     const maximum = surfaceStart.map((value, axis) => Math.max(value, surfaceEnd[axis]));
     const point = (first, second) => {

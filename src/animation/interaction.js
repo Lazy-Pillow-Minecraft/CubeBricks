@@ -28,17 +28,22 @@ export function createAnimationInteraction({ state, $, sceneCanvas, sceneRendere
           : normalize3(frame.forward.map((value, index) => value - axis[index] * dot3(frame.forward, axis)));
     const drag = {
       type: 'animation-transform', tool, kind, axisIndex, axisIndices, axis, sign, normal, origin,
+      keySide: event.altKey ? 'post' : 'pre',
       project: state.project, clip: activeClip(), frame: state.timelineFrame,
       x: event.clientX, y: event.clientY, rect: sceneCanvas.getBoundingClientRect(),
       center: { ...state.gizmoCenter }, targets, captureTarget, handleElement, pointerId: event.pointerId,
-      base: new Map(targets.map(group => [group.uid, structuredClone(samplePose(group.uid))])),
+      base: new Map(),
       keyedUids: new Set(), recording: false,
-      lastRotations: new Map(targets.map(group => [group.uid, [...samplePose(group.uid).rotation]])),
+      lastRotations: new Map(),
       angle: 0, lastAngle: Math.atan2(event.clientY - sceneCanvas.getBoundingClientRect().top - state.gizmoCenter.y, event.clientX - sceneCanvas.getBoundingClientRect().left - state.gizmoCenter.x)
     };
     drag.start = intersect(event, drag);
     drag.lastVector = drag.start?.map((value, index) => value - origin[index]);
     state.dragging = drag;
+    for (const group of targets) {
+      const pose = structuredClone(samplePose(group.uid));
+      drag.base.set(group.uid, pose); drag.lastRotations.set(group.uid, [...pose.rotation]);
+    }
     sceneCanvas.classList.add(`is-${tool}`);
     captureTarget.setPointerCapture?.(event.pointerId);
     handleElement?.classList.add('active');

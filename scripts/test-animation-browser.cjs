@@ -224,14 +224,14 @@ if (!process.versions.electron) {
       dragAxis('rotate', 0, 25); await wait(70);
       result.rotationDragWritesKey = JSON.stringify(state.project.animations[0].tracks[child.uid].rotation[0].value) !== beforeRotate;
       $('.tool[data-tool="toolbox"]').click();
-      result.animationToolboxStartsEmpty = !$('#toolboxOptions').childElementCount && $('#snapButton').hidden
+      result.animationToolboxHasOnlyMirror = Boolean($('[data-toolbox-action="mirror-animation"]')) && !$('#toolboxOptions [data-toolbox-picker]') && $('#snapButton').hidden
         && gizmo.hasAttribute('hidden') && !gizmo.childElementCount;
       $('.mode-tab[data-mode="edit"]').click(); $('.tool[data-tool="toolbox"]').click();
       $('[data-toolbox-choice="category"][data-value="rotate"]').click();
       result.editToolboxRetainsExistingTools = Boolean($('[data-toolbox-action="rotate"][data-base="pivot"][data-axis="y"][data-angle="90"]'));
       const beforeToolbox = JSON.stringify(state.project.animations);
       $('.mode-tab[data-mode="animate"]').click(); $('.tool[data-tool="toolbox"]').click();
-      result.animationToolboxStaysEmptyAfterCategoryChange = !$('#toolboxOptions').childElementCount && gizmo.hasAttribute('hidden')
+      result.animationToolboxKeepsAnimationToolsAfterCategoryChange = Boolean($('[data-toolbox-action="mirror-animation"]')) && !$('#toolboxOptions [data-toolbox-picker]') && gizmo.hasAttribute('hidden')
         && JSON.stringify(state.project.animations) === beforeToolbox;
       $('.mode-tab[data-mode="edit"]').click(); $('.tool[data-tool="toolbox"]').click();
       result.editToolboxRestoresCategory = state.toolboxCategory === 'rotate' && !$('[data-toolbox-category="rotate"]').hidden;

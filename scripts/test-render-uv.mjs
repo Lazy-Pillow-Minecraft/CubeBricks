@@ -103,6 +103,7 @@ import {
   renderer.drawBuffer = (_buffer, count) => draws.push(count);
   renderer.drawMirrorInstances = () => {};
   renderer.drawCubeTransitions = () => {};
+  renderer.drawBoneElements = () => {};
   const project = { formatId: 'generic_model', cullFaces: false };
   const paint = cameraState => renderer.drawSurfaceGeometry(project, {
     faceDistinct: false, renderMode: 'textured', yaw: cameraState.forward[2] < 0 ? Math.PI : 0, pitch: 0
@@ -285,9 +286,9 @@ assert.deepEqual(getBlockbenchBoxUv(mirrored, 'north'), [8, 44, 4, 60]);
 const negative = { uv: [0, 0], size: [-8, 10, -8], mirrorUv: false };
 assert.deepEqual(getBlockbenchBoxUv(negative, 'north'), [8, 8, 16, 18], 'negative sizes keep positive box-UV spans');
 assert.deepEqual(createSignedCubeCorners([4, 5, 6], [-2, 3, -4], .5), [
-  [4.5, 4.5, 6.5], [1.5, 4.5, 6.5], [1.5, 8.5, 6.5], [4.5, 8.5, 6.5],
-  [4.5, 4.5, 1.5], [1.5, 4.5, 1.5], [1.5, 8.5, 1.5], [4.5, 8.5, 1.5]
-], 'negative cube axes retain their signed corner orientation');
+  [3.5, 4.5, 5.5], [2.5, 4.5, 5.5], [2.5, 8.5, 5.5], [3.5, 8.5, 5.5],
+  [3.5, 4.5, 2.5], [2.5, 4.5, 2.5], [2.5, 8.5, 2.5], [3.5, 8.5, 2.5]
+], 'positive inflation shrinks negative X/Z and expands positive Y without changing corner orientation');
 assert.equal(getEffectiveInflate({ inflate: .25 }, [{ inflate: .5 }, { inflate: 1.25 }]), 2,
   'nested group inflation adds to the element inflation');
 
@@ -577,7 +578,7 @@ assert.deepEqual(getMinecraftRenderType('translucent'), {
 
 {
   const renderer = Object.create(WebGLSceneRenderer.prototype);
-  const project = { renderType: 'translucent' };
+  const project = { renderType: 'translucent', elements: [] };
   let depthReads = 0;
   const faces = Array.from({ length: 64 }, (_, index) => ({
     uid: `face_${index}`, get center() {

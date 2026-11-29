@@ -1,6 +1,6 @@
 # CubeBricks 程序结构
 
-[English](ARCHITECTURE.en.md) · [返回 README](README.md) · [操作教程](docs/USER_GUIDE.md) · [附加包索引](docs/ADDON_PACKS.md)
+[文档中心](docs/README.md) · [English](ARCHITECTURE.en.md) · [返回 README](README.md) · [操作教程](docs/USER_GUIDE.md) · [附加包索引](docs/ADDON_PACKS.md)
 
 [动画开发前的结构与性能审查（2026-11-05）](docs/PRE_ANIMATION_AUDIT_2026-11-05.md) 记录本机量测、已确认瓶颈、资源生命周期问题和接入动画前的改造顺序。
 
@@ -13,7 +13,8 @@
 | 位置 | 放置内容 |
 | --- | --- |
 | `src/common/` | 跨功能的配置定义、注册表、格式约束与既有通用机制。 |
-| `src/common/molang/` | 独立 Molang 运行环境、查询注册、AST 缓存和诊断；动画等消费者自行提供上下文，详见 [Molang 支持库](docs/MOLANG.md)。 |
+| `src/common/molang/` | 独立 Molang 解释与 Java 语法树转译、查询环境、缓存和诊断；消费者提供上下文。 |
+| `src/common/i18n/` | 稳定消息 ID、简繁英源文案、八种附加内置语言、源模板参数与运行时翻译。 |
 | `src/vendor/` | 固定版本的第三方离线代码与许可证，不放业务逻辑。 |
 | `src/screen/` | 停靠、参考图、列表、选色器和色卡等可见画面及交互。 |
 | `src/project/` | 工程分页、工作阶段切换、历史记录与日志协调。 |
@@ -27,13 +28,26 @@
 | `src/shapes/` | Shape 注册与各 Shape 的生成实现。 |
 | `src/model.js` | 当前模型数据与 Blockbench 交换逻辑；新增的独立数据算法逐步迁往 `src/model/`。 |
 | `electron/` | 桌面程序、文件和工程日志；不直接依赖渲染器 DOM。 |
-| `scripts/` | 检查、测试、预览和打包工具。 |
+| `scripts/` | 检查、专项测试、预览与打包工具。`scripts/i18n/` 放本地编写的译文源，编译结果随应用提供。 |
 
 `src/editor/toolbox/` 将操作栏、交互协调和模型变换分开。缩放拖动使用固定的起始快照，按当前吸附精度重新计算预览，避免连续舍入积累误差。翻转复用模型烘焙的几何与 UV 变换；程序化对象记录局部镜像状态而不拆成 Cube。操作通过注册的独立 ID 接入现有撤销。`src/screen/object-icons.js` 统一新建菜单与场景层级的类型图标映射。
 
-## 新代码约定
+## 动画播放与历史
 
 动画播放共用场景帧队列。`sampling-plan.js` 保留活动表达式与通道游标，`matrices.js` 按骨骼及父级版本更新矩阵；`mesh-batches.js` 按设备矩阵容量和顶点预算建立共享批次，透明内容与修改器实例保留原提交顺序。时间轴只实例化可见行与关键帧。纯动画撤销通过 `restore-state.js` 恢复变动数据，保留模型和 GPU 几何；持久化日志仍按原队列执行。`npm run test:animation` 包含渲染逐像素对比与大时间轴检查。
+
+## 新代码约定
+
+### 0.2.4-beta 新增模块边界
+
+- `animation/key-sides.js` 管理关键帧进入／离开侧与禁用时暂存的后侧数据；`record-key.js` 先插入并切分原过渡，再记录手柄偏移，避免预览松手后改变运动。
+- `animation/mirror.js` 和 `mirror-curves.js` 处理目标组匹配、数值符号及曲线镜像，不把场景树改名逻辑写进时间轴 DOM。
+- 自定义曲线的编辑数据、函数与拟合分开。`drawing-native-source.js` 提供 Java 模组实体的解析曲线，`transition-export.js` 处理原生动画两侧补偿，`blockbench-channel.js` 写标准 BBModel 通道，`java-export.js` 生成 Java 类。格式差异由 `common/core/animation-format.js` 查询，不复制一套编辑器状态。
+- `common/molang/java.js` 和 `java-runtime.js` 负责表达式转译及生成的支持代码，不依赖动画界面；未知语法明确失败。
+- `common/core/cube-inflate.js` 按每轴尺寸正负计算膨胀，预览和导出复用同一规则。动画渲染将 Mipmap 表面与屏幕宽度线条分开提交，保持原有深度语义。
+- `common/i18n/builtins.js` 注册离线语言；`app-config.js` 处理语言解析、外部覆盖及动态模板。源模板不执行代码，文件名等用户数据作为参数保留。`screen/select-labels.js` 只负责单行标签和溢出滚动，保持原生选择交互。
+
+语言与配置验证见 `test:i18n`、`test:config`；动画与 Java 互操作验证见 `test:animation`、`test:animation-java-export`。新模块应继续遵循下面的依赖与存储约定。
 
 1. 先按层分到 `common`、`screen`、`utils` 或领域目录，再按功能归档；不要建立含糊的 `misc.js`。通用计算与 DOM 辅助分目录存放，后者不得读取编辑器项目状态。
 2. 依赖方向为 `utils/common/model → 功能模块与 screen → app.js`。功能模块不可反向导入 `app.js`。界面控制器需要编辑器操作时，由入口注入明确的回调。

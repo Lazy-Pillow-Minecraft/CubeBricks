@@ -1,6 +1,6 @@
 import { easingProgress } from './easing.js';
 import { isFunctionCurve, sampleFunctionProgress, replaceCurveX, functionCurveSource, functionPeakOffset } from './function-curve.js';
-import { isDrawingCurve, drawingExpression, drawingShared } from './drawing-curve.js';
+import { isDrawingCurve, drawingExpression, drawingShared, drawingDefinition, sampleDrawing } from './drawing-curve.js';
 
 const EPSILON = 1e-10;
 const point = (key, pre = false) => ({ value: structuredClone(pre && key.pre || key.value),
@@ -24,10 +24,10 @@ function vector(point, u, read) {
   return point.uniform ? values.map((_, axis) => values[0] * point.factors[axis]) : values;
 }
 
-export function sampleCurveSource(source, u, read, cache = new WeakMap()) {
+export function sampleCurveSource(source, u, read, cache = new WeakMap(), options) {
   let samples = cache.get(source);
   if (!samples) cache.set(source, samples = new Map());
-  if (!samples.has(u)) samples.set(u, evaluateSource(source, u, read, cache));
+  if (!samples.has(u)) samples.set(u, evaluateSource(source, u, read, cache, options));
   return samples.get(u);
 }
 
@@ -42,13 +42,13 @@ export function constantCurveSourceAxis(source, axis) {
   return source.type !== 'custom' || Number.isFinite(constantCurveSourceAxis(source.curve.source, axis)) ? values[0] : undefined;
 }
 
-function evaluateSource(source, u, read, cache) {
-  if (source.type === 'transformed') return sampleCurveSource(source.source, u, read, cache)
+function evaluateSource(source, u, read, cache, options) {
+  if (source.type === 'transformed') return sampleCurveSource(source.source, u, read, cache, options)
     .map((value, axis) => value * source.scale[axis] + u * source.linear[axis] + source.offset[axis]);
   const points = source.points.map(point => vector(point, u, read));
   if (u === 0) return points[source.type === 'catmullrom' ? 1 : 0];
   if (u === 1) return points[source.type === 'catmullrom' ? 2 : 1];
-  if (source.type === 'custom') return sampleCustomCurve(source.curve, u, points[0], points[1], read, cache);
+  if (source.type === 'custom') return sampleCustomCurve(source.curve, u, points[0], points[1], read, cache, options);
   if (source.type === 'catmullrom') {
     const [p0, a, b, p3] = points;
     return a.map((value, axis) => .5 * (2 * value + (-p0[axis] + b[axis]) * u
@@ -60,10 +60,12 @@ function evaluateSource(source, u, read, cache) {
   return points[0].map((value, axis) => value + (points[1][axis] - value) * progress);
 }
 
-export function sampleCustomCurve(curve, u, a, b, read, cache = new WeakMap()) {
+export function sampleCustomCurve(curve, u, a, b, read, cache = new WeakMap(), options) {
   if (isDrawingCurve(curve)) {
     if (u <= 0) return [...a];
     if (u >= 1) return [...b];
+    if (options?.nativeCurves) return a.map((value, axis) => value + (b[axis] - value) * u
+      + sampleDrawing(drawingDefinition(curve, axis), curve.editorMode, u) * (drawingShared(curve) ? b[axis] - value : 1));
     // These modes always execute the fitted Molang, independently of the
     // project's optional exported-Molang preview for other easing types.
     const sampled = new Map();
@@ -81,15 +83,15 @@ export function sampleCustomCurve(curve, u, a, b, read, cache = new WeakMap()) {
     if (!curve.source || !curve.domain) return mapped;
     // Older zero-span slices carry an additive residual. Keep that mapping
     // separate from the editable, normalized easing function.
-    const first = sampleCurveSource(curve.source, curve.domain[0], read, cache);
-    const last = sampleCurveSource(curve.source, curve.domain[1], read, cache);
+    const first = sampleCurveSource(curve.source, curve.domain[0], read, cache, options);
+    const last = sampleCurveSource(curve.source, curve.domain[1], read, cache, options);
     return a.map((value, axis) => b[axis] === value && functionPeakOffset(curve, axis) !== 0 || Math.abs(last[axis] - first[axis]) > EPSILON || Number.isFinite(constantCurveSourceAxis(curve.source, axis))
       ? mapped[axis] : value + (b[axis] - value) * u + progress[axis] - u);
   }
   if (!curve?.source || !curve.domain) return a.map((value, axis) => value + (b[axis] - value) * u);
   const [start, end] = curve.domain;
-  const first = sampleCurveSource(curve.source, start, read, cache), last = sampleCurveSource(curve.source, end, read, cache);
-  const current = sampleCurveSource(curve.source, start + (end - start) * u, read, cache);
+  const first = sampleCurveSource(curve.source, start, read, cache, options), last = sampleCurveSource(curve.source, end, read, cache, options);
+  const current = sampleCurveSource(curve.source, start + (end - start) * u, read, cache, options);
   return current.map((value, axis) => {
     const span = last[axis] - first[axis];
     // A bounce or spline can return to the same value while moving in between.
@@ -99,18 +101,19 @@ export function sampleCustomCurve(curve, u, a, b, read, cache = new WeakMap()) {
   });
 }
 
-export function* curveExpressions(curve) {
+export function* curveExpressions(curve, options) {
   if (isDrawingCurve(curve)) {
-    yield* new Set([0, 1, 2].map(axis => drawingExpression(curve, axis, 'query.key_frame_lerp_time')));
+    if (!options?.nativeCurves) yield* new Set([0, 1, 2].map(axis => drawingExpression(curve, axis, 'query.key_frame_lerp_time')));
     return;
   }
-  if (isFunctionCurve(curve)) for (const value of new Set(curve.shared === false ? curve.expressions : [functionCurveSource(curve, 0)])) yield replaceCurveX(value);
+  if (isFunctionCurve(curve))
+    for (const value of new Set(curve.shared === false ? curve.expressions : [functionCurveSource(curve, 0)])) yield replaceCurveX(value);
   const visit = function* (source) {
     if (!source) return;
     if (source.source) yield* visit(source.source);
     for (const point of source.points || []) for (const value of point.value) if (typeof value === 'string') yield value;
     for (const value of source.args || []) if (typeof value === 'string') yield value;
-    if (source.curve) yield* curveExpressions(source.curve);
+    if (source.curve) yield* curveExpressions(source.curve, options);
   };
   yield* visit(curve?.source);
 }

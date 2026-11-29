@@ -128,6 +128,8 @@ modelFormatRegistry.registerMany([
       elements: ['cube', 'shape', 'group', 'locator'],
       locators: true,
       animation: true,
+      animationNativeCurves: true,
+      animationVariables: false,
       faceUv: false,
       singleTexture: true
     }

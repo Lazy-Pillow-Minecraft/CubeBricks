@@ -79,6 +79,7 @@ import { createWorkspaceCoordinator } from './editor/workspace-coordinator.js';
 import { createDockSystem } from './screen/dock-bootstrap.js';
 import { showAppChoice } from './screen/prompt-dialog.js';
 import { bindNumberInputs } from './screen/number-input/controller.js';
+import { bindSelectLabels } from './screen/select-labels.js';
 import { createToolboxController } from './editor/toolbox/controller.js';
 import { syncCreationIcons } from './screen/object-icons.js';
 import { createHomeTools } from './screen/home-tools/controller.js';
@@ -733,7 +734,9 @@ function openTextureResizeDialog(...args) { return textureAssetController.openTe
 
 const toolboxController = createToolboxController({ state, $, sceneCanvas, sceneRenderer, selectedTopLevelNodes,
   isEffectivelyLocked, getSnapStep, snapshot, markDirty, renderAll, renderScene,
-  invalidateSelectionRenderGeometry, updateToolOptions, discardSubdivisionEdits });
+  invalidateSelectionRenderGeometry, updateToolOptions, discardSubdivisionEdits,
+  canMirrorAnimation: () => timelineController?.canMirrorSelectedKeys() || false,
+  mirrorAnimation: () => timelineController?.mirrorSelectedKeys() || false });
 
 const toolModeController = createToolModeController({
   state, $, $$, inspectorController, exitSubdivisionEdit, renderOutliner,
@@ -1082,6 +1085,7 @@ renderTexture();
 renderPalette();
 void palette.loadPersistedPalettes();
 modelFormatPicker.bindProjectHome();
+bindSelectLabels();
 bindNumberInputs({ getSnapStep, getAngleSnapStep, getProject: () => state.project,
   getShape: selected, edgeLength: polyhedronEdgeLength, radiusFromEdge: radiusFromPolyhedronEdge });
 boneEditor = createBoneEditor({ state, $, sceneCanvas, sceneRenderer, snapshot, markDirty,

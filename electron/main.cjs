@@ -9,7 +9,7 @@ const { atomicWrite } = require('./project-journal.cjs');
 const { createAppearanceStore } = require('./appearance-store.cjs');
 const { createDockLayoutStore } = require('./dock-layout-store.cjs');
 const { readTextureAssets, registerTextureFiles } = require('./texture-files.cjs');
-const { localizeDialogOptions } = require('./dialog-i18n.cjs');
+const { localizeDialogOptions, isBuiltinUiLanguage } = require('./dialog-i18n.cjs');
 const { registerUvRemapTools } = require('./uv-remap-tools.cjs');
 const { readNativeModel, writeTextureReferences } = require('./native-model-io.cjs');
 const { WorkerProjectJournal: ProjectJournal, onHistoryProgress } = require('./journal-service.cjs');
@@ -55,7 +55,7 @@ let externalOpenReceiver = null;
 const pendingUiPrompts = new Map();
 const dialogLanguages = new WeakMap();
 handleIpc('app:ui-language', (event, language) => {
-  if (['zh-Hans', 'zh-Hant', 'en'].includes(language)) dialogLanguages.set(event.sender, language);
+  if (['zh-Hans', 'zh-Hant', 'en'].includes(language) || isBuiltinUiLanguage(language)) dialogLanguages.set(event.sender, language);
   else dialogLanguages.delete(event.sender);
 });
 const openFileDialog = (event, options) => dialog.showOpenDialog(localizeDialogOptions(options, dialogLanguages.get(event.sender)));

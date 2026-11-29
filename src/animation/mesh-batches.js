@@ -65,7 +65,7 @@ function append(ranges, range) {
   else ranges.push({ ...range });
 }
 
-export function drawAnimationBatches(renderer, batches, camera, matrix, options) {
+export function drawAnimationBatches(renderer, batches, camera, matrix, options, { surfaces = true, outlines = true } = {}) {
   const wire = camera.renderMode === 'wireframe', selection = camera.selectedUids;
   const selectionKey = wire ? '' : [...selection || []].join('|');
   for (const batch of batches) {
@@ -98,12 +98,13 @@ export function drawAnimationBatches(renderer, batches, camera, matrix, options)
     }
     for (const run of batch.runs) {
       if (run.outline) {
+        if (!outlines) continue;
         // Keep outlines between the same groups as the ordinary renderer.
         // Later geometry must still be able to cover an earlier group's edge.
         for (const segment of run.outline.segments) renderer.drawBuffer(segment.batch.edges, segment.edges.count, renderer.gl.LINES, matrix,
           { depthWrite: false, cull: false, renderMode: 0, colorOverride: [...renderer.selectionOutline, 1], ranges: [segment.edges],
             animationBatch: { matrices: segment.batch.matrices, boneBuffer: segment.batch.edgeBones, batch: segment.batch, version: segment.batch.version } });
-      } else if (run.ranges.length) {
+      } else if (surfaces && run.ranges.length) {
         renderer.drawBuffer(wire ? batch.edges : batch.triangles, count(run.ranges), wire ? renderer.gl.LINES : renderer.gl.TRIANGLES,
           matrix, { ...options, depthWrite: !options.blend, flipWinding: run.reflected, ranges: run.ranges,
             animationBatch: { matrices: batch.matrices, boneBuffer: wire ? batch.edgeBones : batch.triangleBones, batch, version: batch.version } });

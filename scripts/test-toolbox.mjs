@@ -25,7 +25,9 @@ const clone = value => JSON.parse(JSON.stringify(value));
 const noop = () => {};
 
 test('toolbox contents and editing operations are isolated from other modes', () => {
-  for (const mode of ['animate', 'paint', 'uv', 'display']) assert.equal(toolboxMarkup(mode), '');
+  for (const mode of ['paint', 'uv', 'display']) assert.equal(toolboxMarkup(mode), '');
+  assert.match(toolboxMarkup('animate'), /data-toolbox-action="mirror-animation"/);
+  assert.doesNotMatch(toolboxMarkup('animate'), /data-toolbox-picker|data-toolbox-category|data-toolbox-action="rotate"/);
   for (const mode of ['animate', 'paint', 'uv', 'display']) {
     const state = { mode, tool: 'toolbox', toolboxCategory: 'scale' };
     const unexpected = () => { throw Error('Editing toolbox operation reached an inactive mode'); };

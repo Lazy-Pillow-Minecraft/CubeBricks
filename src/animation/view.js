@@ -1,4 +1,5 @@
 import { keyedChannel, lastAnimationFrame } from './model.js';
+import { findAnimationKey } from './keyframes.js';
 import { animationOutlinerRows } from '../screen/outliner/animation-tree.js';
 import { createAnimationTimeline } from './timeline-view.js';
 import { expandAnimationKeySelection, matchesAnimationKey, selectedAnimationKeys } from './selection.js';
@@ -13,6 +14,7 @@ import { bindEasingControls } from './easing-controls.js';
 import { renderTransitionCurve } from './easing-curve.js';
 import { canPreviewExportedMolang } from './molang-preview.js';
 import { createCustomCurveEditor } from './custom-curve-editor.js';
+import { animationUsesMolang } from '../common/core/animation-format.js';
 
 export function createAnimationView({ state, $, activeClip, escapeHtml, expressionDiagnostics = () => [], evaluateValue = () => 0, externalNames = () => [], molangPreviewClip = () => null,
   onCustomCurveChange = () => {}, onCustomCurveEnd = () => {}, showContextMenu }) {
@@ -21,12 +23,13 @@ export function createAnimationView({ state, $, activeClip, escapeHtml, expressi
   const lastIssues = new WeakMap();
   let warningRows = [];
   const timeline = createAnimationTimeline({ state, $, escapeHtml });
-  const propertyEditor = createAnimationPropertyEditor({ root: $('#animationFrameProperties'), activeClip, escapeHtml, evaluateValue, externalNames });
+  const propertyEditor = createAnimationPropertyEditor({ root: $('#animationFrameProperties'), activeClip, escapeHtml, evaluateValue, externalNames,
+    expressionsEnabled: () => animationUsesMolang(state.project) });
   bindEasingControls($('#animationFrameProperties'));
   const curveEditor = createCustomCurveEditor({ root: $('#animationFrameProperties'), escapeHtml, externalNames,
     onChange: onCustomCurveChange, onEnd: onCustomCurveEnd, showContextMenu });
   function refreshWarnings() {
-    if (state.mode !== 'animate') return;
+    if (state.mode !== 'animate' || !animationUsesMolang(state.project)) return;
     const language = resolveUiLanguage(configRegistry.get(ConfigKey.LANGUAGE));
     const translateDiagnostic = (key, values) => translateUiKey(key, language, values);
     for (const { animation, warning } of warningRows) {
@@ -44,7 +47,7 @@ export function createAnimationView({ state, $, activeClip, escapeHtml, expressi
   configRegistry.subscribe(ConfigKey.LANGUAGE, () => queueMicrotask(refreshWarnings));
   function refresh(revision = 0, structureRevision = revision) {
     if (state.mode !== 'animate') return;
-    const clip = activeClip(), keys = selectedAnimationKeys(state, clip);
+    const molang = animationUsesMolang(state.project), clip = activeClip(), keys = selectedAnimationKeys(state, clip);
     const segment = selectedTransition(state, clip);
     const propertyKeys = clip && keys.length === 1 ? expandAnimationKeySelection(keys, clip) : [];
     const propertyKeyframe = propertyKeys.length === 1 ? propertyKeys[0] : null;
@@ -56,19 +59,19 @@ export function createAnimationView({ state, $, activeClip, escapeHtml, expressi
       lastProject = state.project; lastStructure = lastProperties = lastPropertyLayout = lastSettings = lastList = '';
       propertyEditor.reset();
     }
-    const structure = `${clip?.uid}:${structureRevision}:${state.project.hierarchyRevision}`;
+    const structure = `${clip?.uid}:${structureRevision}:${state.project.hierarchyRevision}:${state.project.formatId}`;
     if (structure !== lastStructure) {
       lastStructure = structure;
       lastHighlight = '';
-      const listKey = `${clip?.uid}:${state.project.animations.map(animation => `${animation.uid}:${animation.name}:${animation.loop || 'loop'}`).join('|')}`;
+      const listKey = `${molang}:${clip?.uid}:${state.project.animations.map(animation => `${animation.uid}:${animation.name}:${animation.loop || 'loop'}`).join('|')}`;
       if (listKey !== lastList) {
         lastList = listKey;
-        $('#animationList').innerHTML = state.project.animations.map(animation => `<div class="animation-list-row${animation === clip ? ' active' : ''}" data-animation-row="${animation.uid}"><button type="button" data-animation-select="${animation.uid}"><span class="animation-list-name">${escapeHtml(animation.name)}</span><span class="animation-molang-warning" role="img" aria-label="ui.animation-molang-warning" hidden><img src="assets/ui-icons/warning.svg" alt="" /></span></button><button type="button" data-animation-loop="${animation.uid}" data-loop-mode="${animation.loop || 'loop'}" title="ui.animation-loop-${animation.loop || 'loop'}" aria-label="ui.animation-loop-${animation.loop || 'loop'}"><span aria-hidden="true"></span></button></div>`).join('');
+        $('#animationList').innerHTML = state.project.animations.map(animation => `<div class="animation-list-row${animation === clip ? ' active' : ''}" data-animation-row="${animation.uid}"><button type="button" data-animation-select="${animation.uid}"><span class="animation-list-name">${escapeHtml(animation.name)}</span>${molang ? '<span class="animation-molang-warning" role="img" aria-label="ui.animation-molang-warning" hidden><img src="assets/ui-icons/warning.svg" alt="" /></span>' : ''}</button><button type="button" data-animation-loop="${animation.uid}" data-loop-mode="${animation.loop || 'loop'}" title="ui.animation-loop-${animation.loop || 'loop'}" aria-label="ui.animation-loop-${animation.loop || 'loop'}"><span aria-hidden="true"></span></button></div>`).join('');
       }
       const animationsByUid = new Map(state.project.animations.map(animation => [animation.uid, animation]));
       warningRows = [...$('#animationList').querySelectorAll('[data-animation-row]')].map(row => ({
         animation: animationsByUid.get(row.dataset.animationRow), warning: row.querySelector('.animation-molang-warning')
-      }));
+      })).filter(row => row.warning);
       const settingsKey = `${clip?.uid}:${clip?.name}:${clip?.fps}:${clip?.length}:${clip?.loop}`;
       if (settingsKey !== lastSettings) {
         lastSettings = settingsKey;
@@ -87,7 +90,8 @@ export function createAnimationView({ state, $, activeClip, escapeHtml, expressi
     const molangAvailable = canPreviewExportedMolang(state.project), molangPreview = molangAvailable && Boolean(state.project.formatData.animationMolangPreview);
     const propertyKey = `${structure}:${revision}:${keySelection}:${selected.join(',')}:${segmentKey}:${molangPreview}`;
     const segmentType = segment && clip.tracks[segment.uid].transitions?.[segment.channel]?.find(item => item.from === segment.from && item.to === segment.to)?.type;
-    const propertyLayout = `${clip?.uid}:${multipleProperties}:${propertyKeyframe?.uid}:${propertyKeyframe?.channel}:${propertyKeyframe ? state.project.getNode(propertyKeyframe.uid).name : ''}:${segmentKey}:${segmentType}:${molangAvailable}:${molangPreview}`;
+    const propertySplit = propertyKeyframe && Boolean(findAnimationKey(clip.tracks[propertyKeyframe.uid]?.[propertyKeyframe.channel], frame)?.pre);
+    const propertyLayout = `${clip?.uid}:${multipleProperties}:${propertyKeyframe?.uid}:${propertyKeyframe?.channel}:${propertySplit}:${propertyKeyframe ? state.project.getNode(propertyKeyframe.uid).name : ''}:${segmentKey}:${segmentType}:${molangAvailable}:${molangPreview}`;
     const properties = propertyEditor.fields;
     if (propertyKey !== lastProperties || propertyLayout !== lastPropertyLayout) {
       lastProperties = propertyKey;
@@ -96,12 +100,12 @@ export function createAnimationView({ state, $, activeClip, escapeHtml, expressi
         properties.innerHTML = segment ? transitionMarkup(clip, segment, state.project.getNode(segment.uid), escapeHtml, { molangAvailable, molangPreview })
           : multipleProperties ? '' : !clip ? '<p class="animation-empty">ui.animation-empty</p>'
           : !propertyKeyframe ? '<p class="animation-empty">ui.animation-select-key</p>'
-            : propertyEditor.groupMarkup(state.project.getNode(propertyKeyframe.uid), propertyKeyframe.channel);
+            : propertyEditor.groupMarkup(state.project.getNode(propertyKeyframe.uid), propertyKeyframe.channel, findAnimationKey(clip.tracks[propertyKeyframe.uid]?.[propertyKeyframe.channel], frame));
       }
       for (const input of properties.querySelectorAll('[data-animation-channel]')) {
         if (input === document.activeElement) continue;
         const value = propertyKeyframe?.channel === input.dataset.animationChannel
-          ? keyedChannel(clip, input.dataset.groupUid, input.dataset.animationChannel, frame)?.[Number(input.dataset.axis)] : undefined;
+          ? keyedChannel(clip, input.dataset.groupUid, input.dataset.animationChannel, frame, input.dataset.animationSide)?.[Number(input.dataset.axis)] : undefined;
         propertyEditor.syncField(input, value);
       }
       const argumentInput = properties.querySelector('[data-animation-easing-arg]');
@@ -117,7 +121,9 @@ export function createAnimationView({ state, $, activeClip, escapeHtml, expressi
       lastPropertyFrame = frame; properties.dataset.propertyKey = propertyKey;
       for (const input of properties.querySelectorAll('[data-animation-channel]')) input.dataset.animationFrame = String(frame);
     }
-    propertyEditor.refreshDetail({ clipUid: clip?.uid, selected, multiple: !propertyKeyframe, frame, channel: propertyKeyframe?.channel || null });
+    const differenceToggle = properties.querySelector('[data-animation-difference]');
+    if (differenceToggle) differenceToggle.dataset.animationFrame = String(frame);
+    propertyEditor.refreshDetail({ clipUid: clip?.uid, selected, multiple: !propertyKeyframe, frame, channel: propertyKeyframe?.channel || null, split: propertySplit });
     timeline.refreshExpressions(clip, revision); timeline.refresh();
     refreshWarnings();
     const unbound = $('#animationSettings .animation-unbound');

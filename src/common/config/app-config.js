@@ -1,6 +1,7 @@
 import { ConfigRegistry, ConfigScope, ConfigType } from '../core/config-registry.js';
 import { translateEnglishUiText } from '../i18n/english.js';
 import { UI_MESSAGES } from '../i18n/messages.js';
+import { BUILTIN_LOCALES, builtinUiMessages, isBuiltinUiLanguage, matchBuiltinUiLanguage, runtimeTranslationParts, runtimeTranslationTemplate, translateRuntimeLiteral } from '../i18n/builtins.js';
 import { toSimplified } from '../i18n/simplified.js';
 import { performanceMonitor } from '../../utils/performance-monitor.js';
 
@@ -8,7 +9,9 @@ export const AppLanguage = Object.freeze({
   SYSTEM: 'system',
   TRADITIONAL_CHINESE: 'zh-Hant',
   SIMPLIFIED_CHINESE: 'zh-Hans',
-  ENGLISH: 'en'
+  ENGLISH: 'en',
+  JAPANESE: 'ja', KOREAN: 'ko', SPANISH: 'es', PORTUGUESE: 'pt-BR',
+  FRENCH: 'fr', GERMAN: 'de', RUSSIAN: 'ru', ITALIAN: 'it'
 });
 
 export const ConfigKey = Object.freeze({
@@ -58,7 +61,8 @@ export const LANGUAGE_OPTIONS = [
   { value: AppLanguage.SYSTEM, label: '系統語言' },
   { value: AppLanguage.TRADITIONAL_CHINESE, label: '繁體中文' },
   { value: AppLanguage.SIMPLIFIED_CHINESE, label: '简体中文' },
-  { value: AppLanguage.ENGLISH, label: 'English' }
+  { value: AppLanguage.ENGLISH, label: 'English' },
+  ...BUILTIN_LOCALES.map(locale => ({ value: locale.code, label: locale.label }))
 ];
 const builtinLanguageCount = LANGUAGE_OPTIONS.length;
 export const TOOL_TRANSFORM_SPACE = Object.freeze({
@@ -66,6 +70,42 @@ export const TOOL_TRANSFORM_SPACE = Object.freeze({
 });
 const externalLanguages = new Map();
 const uiSourceKeys = new Map(Object.entries(UI_MESSAGES).map(([key, message]) => [message.zhHant, key]));
+for (const [key, message] of Object.entries(UI_MESSAGES)) for (const value of [message.zhHans, message.en])
+  if (value && !uiSourceKeys.has(value)) uiSourceKeys.set(value, key);
+for (const locale of BUILTIN_LOCALES) for (const [key, value] of Object.entries(locale.messages))
+  if (value && !uiSourceKeys.has(value)) uiSourceKeys.set(value, key);
+const builtinPatterns = new Map();
+function getBuiltinPatterns(language) {
+  if (!builtinPatterns.has(language)) {
+    const patterns = [];
+    for (const [key, translation] of Object.entries(builtinUiMessages(language) || {})) {
+      const message = UI_MESSAGES[key];
+      if (!message) continue;
+      for (const source of new Set([message.zhHant, message.zhHans, message.en])) {
+        const pattern = compileTranslationPattern(runtimeTranslationTemplate(source), translation);
+        if (pattern) {
+          const parts = runtimeTranslationParts(source);
+          const expressions = parts.filter(part => part.expression !== undefined).map(part => part.expression);
+          if (expressions.length) {
+            const escape = text => text.replace(/[.*+?^$\{\}()|[\]\\]/g, '\\$&');
+            const expression = parts.map(part => {
+              if (part.text !== undefined) return escape(part.text);
+              // Restrict literal-only conditionals so adjacent empty/optional
+              // slots cannot consume part of the preceding label or object name.
+              const choices = part.expression.match(/^[^?]+\?\s*(['"])([^'"\\]*)\1\s*:\s*(['"])([^'"\\]*)\3\s*$/s);
+              return choices ? `(${[choices[2], choices[4]].map(escape).join('|')})` : '(.*?)';
+            }).join('');
+            pattern.expression = new RegExp(`^${expression}$`);
+            pattern.literalExpressions = expressions;
+          }
+          patterns.push(pattern);
+        }
+      }
+    }
+    builtinPatterns.set(language, patterns.sort((a, b) => b.specificity - a.specificity));
+  }
+  return builtinPatterns.get(language);
+}
 let languagePacksInitialized = false;
 let resolvedSystemLanguage;
 
@@ -87,6 +127,8 @@ function systemUiLanguage() {
     if (locale.language === 'en') return AppLanguage.ENGLISH;
     const basePack = [...externalLanguages.keys()].find(code => code.toLowerCase() === locale.language);
     if (basePack) return basePack;
+    const builtin = matchBuiltinUiLanguage(locale);
+    if (builtin) return builtin;
   }
   return AppLanguage.ENGLISH;
 }
@@ -96,10 +138,10 @@ export function translateUiKey(key, language = configRegistry.get(ConfigKey.LANG
   const message = UI_MESSAGES[key];
   if (!message) return key;
   const external = externalLanguages.get(language);
-  const template = external
-    ? external.messages[key] ?? message.zhHant
-    : language === AppLanguage.ENGLISH ? message.en
-      : language === AppLanguage.SIMPLIFIED_CHINESE ? message.zhHans : message.zhHant;
+  const template = external?.messages[key] ?? builtinUiMessages(language)?.[key]
+    ?? (external && !isBuiltinUiLanguage(language) ? message.zhHant
+    : language === AppLanguage.ENGLISH || isBuiltinUiLanguage(language) ? message.en
+      : language === AppLanguage.SIMPLIFIED_CHINESE ? message.zhHans : message.zhHant);
   return String(template).replace(/\{(\d+)\}/g, (match, index) => values[index] ?? match);
 }
 
@@ -424,13 +466,23 @@ export function getLanguageLabel(language = configRegistry.get(ConfigKey.LANGUAG
   return LANGUAGE_OPTIONS.find(option => option.value === language)?.label || language;
 }
 
+export function populateLanguageSelect(select) {
+  if (!select) return;
+  select.replaceChildren(...LANGUAGE_OPTIONS.map(option => {
+    const node = new Option(option.label, option.value);
+    if (option.value !== AppLanguage.SYSTEM) node.translate = false;
+    return node;
+  }));
+  select.value = configRegistry.get(ConfigKey.LANGUAGE);
+}
+
 export function replaceLanguagePacks(packs) {
   const current = configRegistry.get(ConfigKey.LANGUAGE);
   applyLanguage(AppLanguage.TRADITIONAL_CHINESE);
   externalLanguages.clear();
   LANGUAGE_OPTIONS.splice(builtinLanguageCount);
   for (const pack of packs) {
-    if (!/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/i.test(pack.code) || LANGUAGE_OPTIONS.some(option => option.value === pack.code)) continue;
+    if (!/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/i.test(pack.code) || externalLanguages.has(pack.code)) continue;
     const messages = Object.fromEntries(Object.entries(pack.translations).map(([source, translated]) =>
       [uiSourceKeys.get(source) || source, translated]));
     externalLanguages.set(pack.code, {
@@ -442,7 +494,7 @@ export function replaceLanguagePacks(packs) {
           compileRuntimeTemplatePattern(UI_MESSAGES[key]?.zhHant, translated)).filter(Boolean)
       ].sort((a, b) => b.specificity - a.specificity)
     });
-    LANGUAGE_OPTIONS.push({ value: pack.code, label: pack.label });
+    if (!LANGUAGE_OPTIONS.some(option => option.value === pack.code)) LANGUAGE_OPTIONS.push({ value: pack.code, label: pack.label });
   }
   resolvedSystemLanguage = undefined;
   configRegistry.setEnumOptions(ConfigKey.LANGUAGE, LANGUAGE_OPTIONS);
@@ -454,10 +506,7 @@ export function replaceLanguagePacks(packs) {
     configRegistry.set(ConfigKey.LANGUAGE, selected, { source: 'language-pack' });
   }
   const select = typeof document === 'undefined' ? null : document.querySelector('#languageSelect');
-  if (select) {
-    select.replaceChildren(...LANGUAGE_OPTIONS.map(option => new Option(option.label, option.value)));
-    select.value = configRegistry.get(ConfigKey.LANGUAGE);
-  }
+  populateLanguageSelect(select);
   applyLanguage(configRegistry.get(ConfigKey.LANGUAGE));
 }
 
@@ -478,7 +527,31 @@ export function translateUiText(source, language = configRegistry.get(ConfigKey.
         .map((index, position) => [index, match[position + 1]]));
       return pattern.translation.replace(/\{(\d+)\}/g, (_, index) => replacements.get(index) ?? '');
     }
-    return text;
+    if (!isBuiltinUiLanguage(language)) return text;
+  }
+  if (isBuiltinUiLanguage(language)) {
+    // FPS, coordinates and percentages are updated frequently. Their language
+    // is invariant, so keep them out of the dynamic message-pattern scan.
+    if (!text.trim() || /^[\d\s.,%°+−\-\/×:()]+(?:\s*(?:FPS|px|ms))?$/iu.test(text)) return text;
+    for (const pattern of getBuiltinPatterns(language)) {
+      const match = text.match(pattern.expression);
+      if (!match) continue;
+      const values = new Map(pattern.captures.map((index, position) => {
+        let value = match[position + 1];
+        const expression = pattern.literalExpressions?.[position];
+        if (value && expression && (expression.includes(`'${value}'`) || expression.includes(`"${value}"`))) {
+          const prefix = value.match(/^[\s·]*/)[0];
+          const label = value.slice(prefix.length);
+          const literalKey = uiSourceKeys.get(label);
+          value = prefix + (literalKey ? translateUiKey(literalKey, language) : translateRuntimeLiteral(label, language));
+        }
+        return [index, value];
+      }));
+      return pattern.translation.replace(/\{(\d+)\}/g, (_, index) => values.get(index) ?? '');
+    }
+    // Missing future messages remain readable until their local translation is
+    // added. Bundled languages never need a network service at runtime.
+    return translateEnglishUiText(text, AppLanguage.ENGLISH, translateUiText);
   }
   if (language === AppLanguage.TRADITIONAL_CHINESE) return text;
   if (language === AppLanguage.SIMPLIFIED_CHINESE) return toSimplified(text);

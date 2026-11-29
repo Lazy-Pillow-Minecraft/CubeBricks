@@ -157,7 +157,10 @@ assert.deepEqual(roundtrip.tracks.bone.transitions, clip.tracks.bone.transitions
 const nativeBb = exportBlockbench(make());
 delete nativeBb.animations[0].animators.bone.cubebricks_transitions;
 delete nativeBb.animations[0].animators.bone.cubebricks_transition_fps;
-nativeBb.animations[0].animators.bone.keyframes.find(key => key.time === 1).easing = 'easeInOutQuad';
+nativeBb.animations[0].animators.bone.keyframes = [
+  { channel: 'scale', time: 0, interpolation: 'linear', data_points: [{ x: 10, y: 10, z: 10 }] },
+  { channel: 'scale', time: 1, easing: 'easeInOutQuad', interpolation: 'linear', data_points: [{ x: 30, y: 30, z: 30 }] }
+];
 const nativeBbClip = importBlockbench(nativeBb).animations[0];
 near(sampleChannel(nativeBbClip.tracks.bone.scale, 6, 'scale')[0], 12.5, 'model imports destination-key Gecko easing');
 const exportedWithFlag = make(); exportedWithFlag.formatData.geckoLib = true;

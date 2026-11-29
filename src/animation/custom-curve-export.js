@@ -16,8 +16,9 @@ const number = value => {
 // Compile a curve as a small program, not recursively substituted text. Shared
 // source/domain evaluations are memoized: repeated Molang splits grow with the
 // curve's dependencies rather than multiplying the formula at every level.
-function curveProgram(curve, u, a, b, axis) {
-  const sources = [...curveExpressions(curve), a, b, u].join(' ').toLowerCase().replace(/\bt\./g, 'temp.');
+function curveProgram(curve, u, a, b, axis, options = {}) {
+  const nativeOptions = options.drawingExpression ? { nativeCurves: true } : undefined;
+  const sources = [...curveExpressions(curve, nativeOptions), a, b, u].join(' ').toLowerCase().replace(/\bt\./g, 'temp.');
   let prefix = 'temp.cbc_';
   while (sources.includes(prefix)) prefix += 'x';
   const code = [], memo = new WeakMap();
@@ -37,7 +38,7 @@ function curveProgram(curve, u, a, b, axis) {
 
   function slice(curve, position, a, b) {
     if (isDrawingCurve(curve)) {
-      const progress = at(position), offset = input(drawingExpression(curve, axis, progress));
+      const progress = at(position), offset = input((options.drawingExpression || drawingExpression)(curve, axis, progress));
       return emit(drawingShared(curve) ? `${a}+(${b}-${a})*(${progress}+${offset})` : `${a}+(${b}-${a})*${progress}+${offset}`);
     }
     if (isFunctionCurve(curve)) {
@@ -106,7 +107,7 @@ function curveProgram(curve, u, a, b, axis) {
     let result;
     const constant = constantCurveSourceAxis(value, axis);
     if (Number.isFinite(constant)) result = number(constant);
-    else if (position.scale === 0 && ![...curveExpressions({ source: value })].length) result = number(sampleCurveSource(value, position.offset)[axis]);
+    else if (position.scale === 0 && ![...curveExpressions({ source: value }, nativeOptions)].length) result = number(sampleCurveSource(value, position.offset, undefined, undefined, nativeOptions)[axis]);
     else if (value.type === 'transformed') result = emit(`${source(value.source, position)}*${number(value.scale[axis])}`
       + `+${progress}*${number(value.linear[axis])}+${number(value.offset[axis])}`);
     else {
@@ -132,6 +133,6 @@ function curveProgram(curve, u, a, b, axis) {
 
 // Both native pre/post sides receive the complete function. Native linear
 // interpolation multiplies it by (1-u)+u, with no endpoint division.
-export function customCurveFormula(curve, u, a, b) {
-  return a.map((value, axis) => curveProgram(curve, u, value, b[axis], axis));
+export function customCurveFormula(curve, u, a, b, options) {
+  return a.map((value, axis) => curveProgram(curve, u, value, b[axis], axis, options));
 }

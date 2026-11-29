@@ -1,14 +1,16 @@
 # CubeBricks 资源包
 
-[English](RESOURCE_PACKS.en.md) · [返回 README](README.md) · [附加包索引](docs/ADDON_PACKS.md) · [Shape 包编写规范](SHAPE_PACKS.md)
+[文档中心](docs/README.md) · [English](RESOURCE_PACKS.en.md) · [返回 README](README.md) · [附加包索引](docs/ADDON_PACKS.md) · [Shape 包编写规范](SHAPE_PACKS.md)
 
-桌面版在「设置 → 一般 → 管理资源包」加入、移除、排序与重新加载资源包。「打开文件夹」会打开当前类别对应的工作空间目录。界面字体在「设置 → 外观」选择，界面语言在「设置 → 一般」选择。系统字体与三种内置语言无需安装。
+本文对应 **0.2.4-beta**。桌面版在「设置 → 一般 → 管理资源包」加入、移除、排序和重新加载。「打开文件夹」打开当前类别目录；字体在「设置 → 外观」选择，语言在「设置 → 一般」选择。
+
+内置简中、繁中、英语及 `ja`、`ko`、`es`、`pt-BR`、`fr`、`de`、`ru`、`it`，共 11 种离线语言；默认跟随系统，手动选择会保存。系统字体和内置语言不必另装资源包。
 
 三类包共用管理窗口，但各自存于工作空间的 `shapepacks/`、`languagepacks/`、`fontpacks/`。移除时包会被移到 `removed-packs/`，可手动移回。排序决定同类包的加载顺序；语言代码重复时，靠前的包先注册。包可在清单中点「↻」热重载；清单是否显示此按钮由包的 `hotReload` 设置决定（默认开启）。
 
 ## 语言包
 
-最简单的形式是单个 JSON 文件，例如：
+语言包可以是单个 JSON。以下以覆盖部分内置法语译文为例，不必为了使用法语而安装此包：
 
 ```json
 {
@@ -24,9 +26,13 @@
 }
 ```
 
-`code` 使用语言标记；`translations` 的键使用稳定的 `ui.*` 语义 ID，不再以界面原文作为翻译键。可用的 ID、原文及内置译文列于 `src/common/config/ui-text-catalog.json`。没有翻译的文字会回退到内置原文；动态词条的译文可使用 `{0}`、`{1}` 占位，例如上面的面数。旧版以界面原文为键的语言包仍可读取，但新包请只使用 ID。也可以用 ZIP：根目录放 `language.json`；或放 `package.json`（含 `code`、`label` 和可选的 `translationsFile`），另放 `translations.json`。整包包在一层文件夹内也可以。
+`code` 使用语言标记，`translations` 使用稳定的 `ui.*` ID。`src/common/config/ui-text-catalog.json` 列出 ID 与简繁英源文案，其他内置译文见 `src/common/i18n/locales/`。动态参数保留 `{0}`、`{1}` 等占位符。旧版以原文为键的包仍可读取，新包使用 ID。
 
-内置词条由 `node scripts/extract-ui-text.mjs` 整理为 `src/common/i18n/messages.js`，其 ID 一经分配便保持不变；`english.js` 与 `simplified.js` 另处理运行时组合文字的后备翻译。程序新增文案可使用 `translateUiKey('ui.settings')` 按 ID 获取译文。
+同代码包可以覆盖新增八种内置语言的指定词条，未覆盖项继续用内置译文；全新外部语言缺失项回退原文。语言选择器每个代码只出现一次，移除覆盖包后恢复内置版。
+
+ZIP 根目录可放 `language.json`；或放含 `code`、`label`、可选 `translationsFile` 的 `package.json`，另放 `translations.json`。允许外包一层文件夹。
+
+`npm run i18n:extract` 更新原始词条和稳定 ID。新增八种语言的本地译文表在 `scripts/i18n/`，`npm run i18n:build` 编译到 `src/common/i18n/locales/`，`npm run test:i18n` 检查覆盖、参数与切换。原始 ID 引用不会因移除中文原文而被提取脚本删除。详见[翻译源说明](scripts/i18n/README.md)。
 
 ## 字体包
 

@@ -5,6 +5,7 @@ import { createSamplingPlan, samePose } from './sampling-plan.js';
 import { sampleChannel } from './keyframes.js';
 import { molangVariableEnvironment } from '../common/molang/variables.js';
 import { createMolangBindingPlan, evaluateMolangBindings } from '../common/molang/binding-plan.js';
+import { animationUsesMolang } from '../common/core/animation-format.js';
 
 const EMPTY_DIAGNOSTICS = Object.freeze([]);
 
@@ -23,7 +24,7 @@ function frameRandom(clip, frame) {
 // redraws/handle reads reuse poses rather than rerunning variable assignments.
 export function createAnimationPoseSampler({ queries = {}, variables = {}, onDiagnostic = null } = {}) {
   let runtime = null, random = Math.random, current = null, baseline = null, plan = null;
-  let environmentProject = null, environmentRows = null;
+  let environmentProject = null, environmentRows = null, environmentMolang = null;
   let external = molangVariableEnvironment(), initialVariables = variables;
   let variablePlan = null;
   const diagnostics = () => runtime?.diagnostics || EMPTY_DIAGNOSTICS;
@@ -34,12 +35,15 @@ export function createAnimationPoseSampler({ queries = {}, variables = {}, onDia
   };
   function reset() { current = null; baseline = null; runtime?.restoreVariables(initialVariables); runtime?.clearDiagnostics(); }
   function setProjectEnvironment(project) {
-    if (environmentProject === project && environmentRows === project.molangVariables) return;
-    const sameProject = environmentProject === project;
-    environmentProject = project; environmentRows = project.molangVariables;
+    const molang = animationUsesMolang(project), rows = molang ? project.molangVariables : undefined;
+    if (environmentProject === project && environmentRows === rows && environmentMolang === molang) return;
+    const sameProject = environmentProject === project, samePolicy = environmentMolang === molang;
+    environmentProject = project; environmentRows = rows; environmentMolang = molang;
+    if (!molang) { runtime = null; variablePlan = null; }
     const previous = external;
     external = molangVariableEnvironment(environmentRows);
-    if (sameProject && external.signature === previous.signature) return;
+    if (sameProject && samePolicy && external.signature === previous.signature) return;
+    plan = null;
     initialVariables = { ...variables, ...external.variables };
     variablePlan = null;
     if (runtime) {
@@ -51,6 +55,7 @@ export function createAnimationPoseSampler({ queries = {}, variables = {}, onDia
     reset();
   }
   function advance(clip, frame, deltaTime, lifeTime) {
+    if (!animationUsesMolang(environmentProject)) return advanceAnimation(clip, frame, deltaTime);
     const clock = clip.native?.animation?.anim_time_update;
     if (clock === undefined) return advanceAnimation(clip, frame, deltaTime);
     ensureRuntime().setQueries({ anim_time: frame / clip.fps, delta_time: deltaTime, life_time: lifeTime, key_frame_lerp_time: 0 });
@@ -64,7 +69,7 @@ export function createAnimationPoseSampler({ queries = {}, variables = {}, onDia
     if (!clip) return sampleGroup(null, uid, frame);
     const serial = options.serial || 0;
     if (current?.project === project && current.clip === clip && current.frame === frame
-      && current.revision === revision && current.serial === serial) return current.poses.get(uid) || sampleGroup(null, uid, frame);
+      && current.revision === revision && current.serial === serial && current.keySides === options.keySides) return current.poses.get(uid) || sampleGroup(null, uid, frame);
     if (!plan || plan.project !== project || plan.clip !== clip || plan.revision !== revision) {
       runtime?.clearDiagnostics();
       plan = createSamplingPlan(project, clip, revision, ensureRuntime, plan);
@@ -85,8 +90,11 @@ export function createAnimationPoseSampler({ queries = {}, variables = {}, onDia
       : runtime?.evaluate(weight, { fallback: 1, program: plan.programs.get(weight), location: { clip: clip.uid, field: 'blend_weight' } }) ?? 1;
     const { poses, rawPoses } = plan;
     for (const entry of plan.entries) {
-      const raw = entry.constant ? entry.constantPose : Object.fromEntries(entry.channels.map(item => [item.channel,
-        item.constant ? item.value : sampleChannel(item.keys, frame, item.channel, entry.evaluate, item.cursor, item.transitions)]));
+      const raw = entry.constant ? entry.constantPose : Object.fromEntries(entry.channels.map(item => {
+        const side = options.keySides?.get(entry.uid)?.[item.channel];
+        const curveOptions = side && (side.frame === frame || side.frames?.has(frame)) ? { ...plan.curveOptions, keySide: side.side } : plan.curveOptions;
+        return [item.channel, item.constant ? item.value : sampleChannel(item.keys, frame, item.channel, entry.evaluate, item.cursor, item.transitions, curveOptions)];
+      }));
       if (!samePose(rawPoses.get(entry.uid), raw)) rawPoses.set(entry.uid, raw);
       const pose = blend === 1 ? raw : Object.fromEntries(ANIMATION_CHANNELS.map(channel => {
         const rest = restChannel(channel);
@@ -95,7 +103,7 @@ export function createAnimationPoseSampler({ queries = {}, variables = {}, onDia
       if (!samePose(poses.get(entry.uid), pose)) poses.set(entry.uid, pose);
     }
     if (external.temporaries.length && runtime.stats.evaluations === evaluationsBefore) runtime.prepareTemporaries({ clip: clip.uid });
-    current = { project, clip, frame, revision, serial, poses, rawPoses, blend };
+    current = { project, clip, frame, revision, serial, poses, rawPoses, blend, keySides: options.keySides };
     return poses.get(uid) || sampleGroup(null, uid, frame);
   }
   function keyValue(uid, channel, displayed) {

@@ -1,6 +1,6 @@
 # Molang support library
 
-[简体中文](MOLANG.md) · [README](../README.md) · [Architecture](../ARCHITECTURE.en.md)
+[Documentation](README.en.md) · [简体中文](MOLANG.md) · [README](../README.md) · [Architecture](../ARCHITECTURE.en.md)
 
 ## Layers and offline dependency
 
@@ -40,6 +40,14 @@ Use `setQueries`/`registerQuery` for constants or host query callbacks, `setCont
 Queries and context are read-only to expressions. Temporary variables clear before each expression; ordinary variables belong to one runtime. Execution uses an AST, not JavaScript eval or Function compilation. Host callbacks are supplied explicitly by application code through queries.
 
 ## Animation integration
+
+### Keys, transitions and target formats
+
+This guide describes 0.2.4-beta. Key values/expressions and transition segments are separate data. Incoming/outgoing values affect their adjacent intervals independently; disabling differences caches rather than discards outgoing edits. Viewport edits target incoming by default and outgoing with Alt at drag start. See the [user guide](USER_GUIDE.en.md).
+
+BBModel writes executable standard keys alongside CB source-curve metadata: standard data supports external playback, metadata retains editing state. Generated Java animation connects through interfaces and does not replace a model-layer export. See [file purposes](FORMATS_AND_RECOVERY.en.md).
+
+Java Modded Entity also supports Molang functions and expression keys. Numeric and drawing-only playback needs no expression environment; expressions are evaluated on demand. Bezier, control-point splines and analytic slices are evaluated directly without Fourier approximation. Fitting controls and the Variables card are hidden; JSON animation import remains available. Animation export translates parsed expressions to Java source, with external query / context bindings supplied through Environment. Unsupported syntax stops export instead of silently dropping expressions.
 
 Variables is an Animation-only dock card, stacked with Scene Hierarchy by default and detachable. Its card and tab are hidden in Edit, UV and Paint modes. Each entry has a field, display name, description, and value. Entries can be added or removed, are saved with the project, and support undo/redo. Fields accept `query.custom_speed`, `variable.move_turn`, `temp.offset`, `context.strength`, or `q`/`v`/`t`/`c` aliases; an unqualified name uses `variable`. Names and descriptions are labels; expressions refer to the field.
 

@@ -1,63 +1,82 @@
 # CubeBricks
 
-[简体中文](#简体中文) · [English](#english)
+<p align="center"><img src="src/assets/shortcut-icon.png" alt="CubeBricks" width="72" height="72"></p>
+
+**Minecraft 建模、图层绘画与动画编辑工作台 · 0.2.4-beta**
+
+[简体中文](#简体中文) · [English](#english) · [文档中心 / Documentation](docs/README.md) · [更新日志 / Changelog](docs/RELEASES.md) · [Issues](https://github.com/Lazy-Pillow-Minecraft/CubeBricks/issues)
 
 ## 简体中文
 
-CubeBricks 是面向 Minecraft 模型工作流的桌面建模器，以 Cube、程序化 Shape 和 Bezier 曲线为基础，整合场景层级、UV、图层贴图、绘画、修改器与 Blockbench 模型交换。Java 方块／物品及基岩版方块提供各自的格式约束与视图范围提示。当前仍处于原型开发阶段，部分格式与动画能力尚在完善。
+CubeBricks 是一个面向 Minecraft 的桌面编辑器，把 Cube／程序化 Shape 建模、UV、图层绘画、修改器和组动画放在同一个项目中。当前发布目标为 Windows x64，仍处于 beta 开发阶段。
 
-UV 编辑默认并入编辑模式，亦可在设置中开启独立模式；可选 Blockbench 风格鼠标操作。Minecraft 皮肤绘制可从 Java／基岩版实体模板新建，保留原始 UV，并选择游戏纹理或六面配色模板。皮肤项目仅提供绘画模式；GeckoLib 暂停新建。
+### 从这里开始
 
-当前没有独立下载页。Windows 使用者可拉取本仓库，安装依赖一次后，直接双击根目录的 **`CubeBricksStart.exe`** 启动；也可双击 `build-installer.bat` 自行生成带图标和安装向导的安装包：
+| 使用软件 | 了解功能 |
+| --- | --- |
+| [启动、安装与打包](docs/GETTING_STARTED.md)<br>区分安装包、开发版启动器和源码运行。 | [功能与格式边界](docs/FEATURES.md)<br>查看哪些模型格式可用，以及当前尚未完成的部分。 |
+| [操作教程](docs/USER_GUIDE.md)<br>建模、UV、绘画、时间轴和快捷键。 | [0.2.4-beta 更新日志](docs/RELEASE_0.2.4-beta.md)<br>相较 0.2.3-beta，包含期间热修。 |
+
+完整目录见 [文档中心](docs/README.md)，扩展与代码开发从 [贡献指南](CONTRIBUTING.md) 开始。
+
+### 现在能做什么
+
+- **建模与 UV**：Cube、组、Locator、参数化 Shape、贝塞尔、修改器及格式约束；支持 `.bbmodel` 交换和相应格式的原生模型 JSON／Java。
+- **图层绘画**：二维／三维笔刷、屏幕空间绘画、对称、像素选区变换、色卡、蒙版、平铺和手翻书贴图；Minecraft 皮肤模板保留原始 UV。
+- **组动画**：关键帧时间轴、前后差异、GeckoLib 缓动、Molang、自定义函数／贝塞尔／控制点曲线、左右翻转复制，以及 Java 动画源码导出。
+- **预览与工作区**：独立骨骼树编辑、动画粒子事件预览、多项目与停靠卡片、分支历史，以及 `.cbuv` 批量贴图重排。
+- **离线界面**：简中、繁中、英语、日语、韩语、西班牙语、葡萄牙语（巴西）、法语、德语、俄语、意大利语；主题、快捷键、Shape／语言／字体包可扩展。
+
+### 获取与运行
+
+已拿到 `CubeBricks-v0.2.4-beta-win-x64-setup.exe` 时，直接运行安装向导即可，不需要安装开发依赖。安装包在上传后会列于 [GitHub Releases](https://github.com/Lazy-Pillow-Minecraft/CubeBricks/releases)；`dist/` 构建产物不随源码提交。
+
+从源码启动：安装 Node.js 后，在仓库根目录执行：
 
 ```powershell
 git clone https://github.com/Lazy-Pillow-Minecraft/CubeBricks.git
 cd CubeBricks
 npm install
+npm start
 ```
 
-此 EXE 是仓库的轻量启动器，会使用 `node_modules` 中的 Electron；它与 `dist/` 中可自行打包的单文件版不同。完整步骤见 [启动与构建](docs/GETTING_STARTED.md)。
+安装过依赖后也可双击仓库内的 `CubeBricksStart.exe`。它是使用本地 Electron 的开发版启动器，与完整安装包不同。自行打包可运行 `build-installer.bat`，自动日期热修可运行 `build-hotfix.bat`。详细条件和命令见 [启动与构建](docs/GETTING_STARTED.md)。
 
-### 文档索引
+### 使用前了解的边界
 
-| 想了解的内容 | 文档 |
-| --- | --- |
-| 从仓库启动、浏览器预览、测试、单文件打包 | [启动与构建](docs/GETTING_STARTED.md) |
-| 2026-11-26 日期版与 0.2.3-beta 原版的差异 | [最新版本说明](docs/RELEASE_0.2.3-beta-hotfix-20261126.md) |
-| 0.2.3-beta 更新日志（包含 0.2.2 以来的热修） | [版本说明](docs/RELEASE_0.2.3-beta.md) |
-| 当前的建模、UV、图层、绘画与扩展能力 | [功能概览](docs/FEATURES.md) |
-| 日常操作、快捷键、纹理模板及绘画流程 | [操作教程](docs/USER_GUIDE.md) |
-| `.cbmodel`、`.bbmodel`、`.cbcmap` 与工作记录恢复 | [文件格式与恢复](docs/FORMATS_AND_RECOVERY.md) |
-| `.cbuv` 自动记录、历史菱形与多贴图批量重排 | [UV 重排工具](docs/UV_REMAP.md) |
-| 模块分工、依赖方向与新增代码约定 | [架构概述](ARCHITECTURE.md) |
-| Molang 运行环境、动画查询与后续复用接口 | [Molang 支持库](docs/MOLANG.md) |
-| 动画粒子事件、原版资源与预览边界 | [粒子预览](docs/PARTICLES.md) |
-| 外部包类型与编写文档入口 | [附加包索引](docs/ADDON_PACKS.md) |
-| 自定义 Shape 的配置清单、脚本、图标和 API | [Shape 包编写规范](SHAPE_PACKS.md) |
-| 语言包、字体包与翻译键 | [资源包规范](RESOURCE_PACKS.md) |
+Bone 目前是可编辑的独立骨骼树，尚未绑定或驱动模型几何。粒子通过动画事件预览，没有独立管理界面，也不等于完整游戏世界模拟。声音事件、动画控制器和游戏实体挂接尚未完成；通用网格、独立图像项目和显示设置仍有占位入口。Java 方块／物品与皮肤项目不提供组动画，GeckoLib 作为基岩版实体的导出选项使用。
+
+项目在开发过程中大量使用 AI 辅助编程（vibe coding），并结合自动测试与实际反馈迭代。当前仍可能出现兼容性或编辑问题；重要模型请保留独立 `.cbmodel` 备份。反馈时附上版本、复现步骤和最小示例，见 [反馈与贡献](CONTRIBUTING.md)。
 
 ## English
 
-CubeBricks is a desktop editor for Minecraft model workflows. It combines cubes, procedural shapes, Bezier curves, hierarchy editing, UVs, layered textures, painting, modifiers, and Blockbench interchange. Java Block/Item and Bedrock Block projects have format-specific constraints and viewport boundary guides. It is still a prototype; some format and animation features are unfinished.
+**Minecraft modeling, layered painting and animation workspace · 0.2.4-beta**
 
-UV editing is part of Edit mode by default but can be split into a separate mode in Settings. Blockbench-style mouse controls are optional. Minecraft Skin projects can start from Java or Bedrock entity templates with their original UVs and a game texture or colored template. Skin projects are paint-only; new GeckoLib projects remain unavailable.
+CubeBricks combines cubes and procedural shapes, UVs, layered painting, modifiers and group animation in one desktop project. Windows x64 is the current release target; the app is still in beta.
 
-There is no separate download page yet. On Windows, clone this repository, run `npm install` once, then double-click **`CubeBricksStart.exe`** in the repository root. This lightweight launcher uses the local Electron dependency; it is not the standalone portable build. To create an installer, double-click `build-installer.bat`.
-
-### Documentation
-
-| Topic | English guide |
+| Start using the app | Explore the project |
 | --- | --- |
-| Clone, launch, preview, test, and build | [Getting started](docs/GETTING_STARTED.en.md) |
-| November 26 dated build compared with the original 0.2.3-beta | [Latest release notes](docs/RELEASE_0.2.3-beta-hotfix-20261126.en.md) |
-| 0.2.3-beta changes, including fixes since 0.2.2 | [Release notes](docs/RELEASE_0.2.3-beta.en.md) |
-| Modeling, UVs, layers, painting, and extension features | [Feature overview](docs/FEATURES.en.md) |
-| Everyday workflow, shortcuts, templates, and painting | [User guide](docs/USER_GUIDE.en.md) |
-| `.cbmodel`, `.bbmodel`, `.cbcmap`, and journal recovery | [Formats and recovery](docs/FORMATS_AND_RECOVERY.en.md) |
-| `.cbuv` records, history diamonds, and merged batch texture remapping | [UV remap tools](docs/UV_REMAP.en.md) |
-| Modules, dependency boundaries, and code conventions | [Architecture overview](ARCHITECTURE.en.md) |
-| Molang runtime, animation queries, and reusable API | [Molang support](docs/MOLANG.en.md) |
-| Animation particle events, vanilla resources, and preview limits | [Particle preview](docs/PARTICLES.en.md) |
-| Extension types and authoring guides | [Add-on pack index](docs/ADDON_PACKS.en.md) |
-| Shape manifests, scripts, icons, and API | [Shape pack authoring](SHAPE_PACKS.en.md) |
-| Language packs, font packs, and translation keys | [Resource pack authoring](RESOURCE_PACKS.en.md) |
+| [Install, run and build](docs/GETTING_STARTED.en.md)<br>Installer versus development launcher and source setup. | [Features and format limits](docs/FEATURES.en.md)<br>Supported workflows and unfinished areas. |
+| [User guide](docs/USER_GUIDE.en.md)<br>Modeling, UVs, painting, timeline and shortcuts. | [0.2.4-beta changes](docs/RELEASE_0.2.4-beta.en.md)<br>Compared with 0.2.3-beta, including hotfixes. |
+
+Find all guides in the [documentation hub](docs/README.en.md), or use [Contributing](CONTRIBUTING.md#english) for development and bug reports.
+
+### Current capabilities
+
+- **Modeling and UVs:** cubes, groups, locators, parametric shapes, Bézier elements, modifiers, format constraints, `.bbmodel` exchange and supported native model JSON/Java.
+- **Layered painting:** 2D/3D brushes, screen-space painting, symmetry, pixel transforms, palettes, masks, tiled and flipbook textures, plus UV-preserving Minecraft skin templates.
+- **Group animation:** timeline editing, incoming/outgoing key values, GeckoLib easings, Molang, function/Bézier/control-point curves, mirrored keys and Java animation source export.
+- **Preview and workspace:** independent bone-tree editing, animation particle events, project tabs, docks, branching history and `.cbuv` batch texture remapping.
+- **Offline interface:** Simplified/Traditional Chinese, English, Japanese, Korean, Spanish, Brazilian Portuguese, French, German, Russian and Italian; configurable themes/shortcuts and Shape, language and font packs.
+
+### Install or run from source
+
+An uploaded installer is listed under [GitHub Releases](https://github.com/Lazy-Pillow-Minecraft/CubeBricks/releases). Run `CubeBricks-v0.2.4-beta-win-x64-setup.exe` directly when available; installed builds do not need development dependencies. Build artifacts in `dist/` are not committed to the source repository.
+
+To run from source, install Node.js, clone the repository, then run `npm install` and `npm start` in its root. After dependency installation, `CubeBricksStart.exe` is another way to start the local Electron development build. Use `build-installer.bat` for an installer or `build-hotfix.bat` for an automatically dated hotfix; see [Getting started](docs/GETTING_STARTED.en.md).
+
+### Current limits and development
+
+Bone elements do not yet bind to or drive geometry. Particle preview uses animation events, has no separate manager, and does not simulate a complete game world. Sound events, animation controllers and game entity integration are unfinished. Generic mesh projects, standalone image projects and Display Settings still include placeholders. Java Block/Item and Skin projects have no group-animation mode; GeckoLib is a Bedrock Entity export option.
+
+Development makes extensive use of AI-assisted programming (vibe coding), automated tests and hands-on feedback. Keep separate `.cbmodel` backups for important work. Report the version, reproduction steps and a minimal example through [Contributing](CONTRIBUTING.md#english).

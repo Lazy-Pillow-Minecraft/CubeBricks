@@ -2,6 +2,7 @@ import { ANIMATION_CHANNELS, restChannel } from './channels.js';
 import { sampleChannel } from './keyframes.js';
 import { channelTransitions } from './transitions.js';
 import { curveExpressions } from './custom-curve.js';
+import { animationCurveOptions } from '../common/core/animation-format.js';
 
 export const samePose = (a, b) => a && ANIMATION_CHANNELS.every(channel =>
   a[channel].every((value, axis) => value === b[channel][axis]));
@@ -9,6 +10,7 @@ export const samePose = (a, b) => a && ANIMATION_CHANNELS.every(channel =>
 // Plans are disposable runtime data. They retain active expression programs
 // independently of the general-purpose LRU and preserve bone/channel order.
 export function createSamplingPlan(project, clip, revision, runtime, previous = null) {
+  const curveOptions = animationCurveOptions(project);
   const sources = new Set();
   for (const value of [clip.native?.animation?.blend_weight, clip.native?.animation?.anim_time_update])
     if (typeof value === 'string') sources.add(value);
@@ -24,7 +26,7 @@ export function createSamplingPlan(project, clip, revision, runtime, previous = 
       for (const key of keys) for (const value of [...key.value, ...(key.pre || [])]) {
         if (typeof value === 'string') { sources.add(value); expressions = true; }
       }
-      for (const segment of track.transitions?.[channel] || []) for (const value of [...segment.args || [], ...curveExpressions(segment.curve)]) {
+      for (const segment of track.transitions?.[channel] || []) for (const value of [...segment.args || [], ...curveExpressions(segment.curve, curveOptions)]) {
         if (typeof value === 'string') { sources.add(value); expressions = true; }
       }
       const constant = !expressions && keys.length <= 1 && !keys[0]?.pre;
@@ -42,5 +44,5 @@ export function createSamplingPlan(project, clip, revision, runtime, previous = 
     return engine.evaluate(value, { fallback, thisValue: fallback, program: programs.get(value),
       location: { clip: clip.uid, bone: entry.uid, channel: info.channel, axis: info.axis } });
   };
-  return { project, clip, revision, entries, poses, rawPoses, programs, updateLerp };
+  return { project, clip, revision, entries, poses, rawPoses, programs, updateLerp, curveOptions };
 }

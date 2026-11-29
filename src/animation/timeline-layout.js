@@ -1,5 +1,6 @@
 import { ANIMATION_CHANNELS } from './channels.js';
 import { channelTransitions } from './transitions.js';
+import { keyHasDifference } from './key-sides.js';
 
 export const TIMELINE_ROW_HEIGHT = 32;
 export const TIMELINE_RULER_HEIGHT = TIMELINE_ROW_HEIGHT;
@@ -16,7 +17,10 @@ export function indexTimelineGroups(groups, clip) {
     const molang = Object.fromEntries(ANIMATION_CHANNELS.map(channel => [channel,
       new Set((clip?.tracks[node.uid]?.[channel] || []).filter(keyHasMolang).map(key => key.frame))]));
     molang.all = new Set(ANIMATION_CHANNELS.flatMap(channel => [...molang[channel]]));
-    return { node, channels, segments, molang, frames: [...new Set(ANIMATION_CHANNELS.flatMap(channel => channels[channel]))].sort((a, b) => a - b) };
+    const difference = Object.fromEntries(ANIMATION_CHANNELS.map(channel => [channel,
+      new Set((clip?.tracks[node.uid]?.[channel] || []).filter(keyHasDifference).map(key => key.frame))]));
+    difference.all = new Set(ANIMATION_CHANNELS.flatMap(channel => [...difference[channel]]));
+    return { node, channels, segments, molang, difference, frames: [...new Set(ANIMATION_CHANNELS.flatMap(channel => channels[channel]))].sort((a, b) => a - b) };
   });
 }
 

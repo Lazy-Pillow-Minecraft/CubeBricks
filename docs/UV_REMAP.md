@@ -1,6 +1,6 @@
 # UV 重排记录与批量贴图重排
 
-[English](UV_REMAP.en.md) · [返回 README](../README.md) · [操作教程](USER_GUIDE.md)
+[文档中心](README.md) · [English](UV_REMAP.en.md) · [返回 README](../README.md) · [操作教程](USER_GUIDE.md)
 
 ## 自动记录
 

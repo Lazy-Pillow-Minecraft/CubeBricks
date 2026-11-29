@@ -8,6 +8,7 @@ import { molangDiagnosticText } from '../common/molang/diagnostic-text.js';
 import { translateUiKey as t } from '../common/config/app-config.js';
 import { isDrawingCurve, drawingShared, setDrawingShared } from './drawing-curve.js';
 import { createDrawingCurveEditor } from './drawing-curve-editor.js';
+import { animationUsesMolang } from '../common/core/animation-format.js';
 
 export function createCustomCurveEditor({ root, escapeHtml, externalNames, onChange, onEnd, showContextMenu }) {
   const editor = createMolangEditor({ root, escapeHtml, locals: ['x'], names: () => ['x', ...externalNames()],
@@ -45,24 +46,28 @@ export function createCustomCurveEditor({ root, escapeHtml, externalNames, onCha
   function sync(forceSource = false) {
     const section = root.querySelector('.animation-custom-function-editor');
     if (!context || !section) return;
-    const drawing = isDrawingCurve(context.curve), functions = drawing ? { shared: drawingShared(context.curve) } : curveFunctionSources(context.curve), shared = functions.shared;
+    const molang = animationUsesMolang(context.project);
+    const drawing = isDrawingCurve(context.curve), functions = drawing ? { shared: drawingShared(context.curve) }
+      : molang ? curveFunctionSources(context.curve) : { shared: context.curve.shared !== false }, shared = functions.shared;
     const input = section.querySelector('[data-animation-curve-function]'), check = root.querySelector('[data-curve-shared]');
     if (input !== observedInput) {
       if (observedInput) resizeObserver.unobserve(observedInput);
-      resizeObserver.observe(input); observedInput = input;
+      if (molang) resizeObserver.observe(input);
+      observedInput = molang ? input : null;
     }
     check.checked = shared;
-    root.querySelector('[data-curve-shared-label]').textContent = t(drawing ? 'ui.animation-custom-shared-curve' : 'ui.animation-custom-shared');
-    section.querySelector('.animation-custom-equation').hidden = drawing;
+    check.disabled = !molang && !drawing;
+    root.querySelector('[data-curve-shared-label]').textContent = t(drawing || !molang ? 'ui.animation-custom-shared-curve' : 'ui.animation-custom-shared');
+    section.querySelector('.animation-custom-equation').hidden = drawing || !molang;
     const offsetInput = root.querySelector('[data-curve-peak-offset]'), selection = context.selection;
     const stationary = stationaryCurveAxes(context.clip.tracks[selection.uid], selection.channel, selection.from, selection.to);
-    offsetInput.parentElement.hidden = drawing || (shared ? !stationary.length : !stationary.includes(axis));
+    offsetInput.parentElement.hidden = drawing || !molang || (shared ? !stationary.length : !stationary.includes(axis));
     const peakScope = shared ? 'shared' : 'xyz'[axis];
     if (offsetInput !== root.ownerDocument.activeElement || forceSource || offsetInput.dataset.peakScope !== peakScope)
       offsetInput.value = String(functionPeakOffset({ ...context.curve, shared }, axis));
     offsetInput.dataset.peakScope = peakScope;
-    const source = drawing ? '' : functionCurveSource(functions, axis);
-    if (!drawing && (forceSource || input !== root.ownerDocument.activeElement) && (forceSource || input.dataset.savedSource !== source)) {
+    const source = drawing || !molang ? '' : functionCurveSource(functions, axis);
+    if (!drawing && molang && (forceSource || input !== root.ownerDocument.activeElement) && (forceSource || input.dataset.savedSource !== source)) {
       input.value = context.curve?.generated || !context.curve?.expressions ? formatMolang(source) : source;
       input.scrollTop = input.scrollLeft = 0;
     }
@@ -75,9 +80,9 @@ export function createCustomCurveEditor({ root, escapeHtml, externalNames, onCha
       line.classList.toggle('is-muted', !shared && line.dataset.curveSeries !== 'xyz'[axis]);
       line.classList.toggle('is-selected', !shared && line.dataset.curveSeries === 'xyz'[axis]);
     }
-    const error = section.querySelector('[data-curve-error]'), issues = drawing ? [] : validate();
+    const error = section.querySelector('[data-curve-error]'), issues = drawing || !molang ? [] : validate();
     error.hidden = !issues.length; error.textContent = [...new Set(issues)].join('\n');
-    if (!drawing) editor.refresh(input);
+    if (!drawing && molang) editor.refresh(input);
     drawingEditor.refresh();
   }
 

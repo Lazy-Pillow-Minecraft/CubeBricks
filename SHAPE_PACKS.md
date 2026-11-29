@@ -1,6 +1,6 @@
 # CubeBricks Shape 包编写规范
 
-[English](SHAPE_PACKS.en.md) · [返回 README](README.md) · [附加包索引](docs/ADDON_PACKS.md) · [架构概述](ARCHITECTURE.md)
+[文档中心](docs/README.md) · [English](SHAPE_PACKS.en.md) · [返回 README](README.md) · [附加包索引](docs/ADDON_PACKS.md) · [架构概述](ARCHITECTURE.md)
 
 桌面版会读取工作空间的 `shapepacks/`。一个包可以是文件夹，或是同样结构的 `.zip`；ZIP 可直接以 `package.json` 为根，也可多包一层总文件夹。包显示名取最外层文件夹／ZIP 的文件名，而不是 `package.json` 里的名称。可在「设置 → 一般 → 管理资源包」直接加入 ZIP、调整顺序、移除或热重载；文件夹包仍可手动放入目录后刷新。
 

@@ -1,0 +1,124 @@
++ {0} | ＋ {0} | ＋ {0} | ＋ {0} | ＋ {0} | ＋ {0} | ＋ {0} | ＋ {0} | ＋ {0}
+{0} (px) | {0}（px） | {0} (px) | {0} (px) | {0} (px) | {0} (px) | {0} (px) | {0} (px) | {0} (px)
+{0} (B) | {0}（B） | {0} (B) | {0} (B) | {0} (B) | {0} (B) | {0} (B) | {0} (B) | {0} (B)
+{0} · Coming Soon | {0} · 近日公開 | {0} · 출시 예정 | {0} · Próximamente | {0} · Em breve | {0} · Bientôt | {0} · Demnächst | {0} · Скоро | {0} · In arrivo
+Toolbox: {0} | ツールボックス：{0} | 도구 모음: {0} | Herramientas: {0} | Ferramentas: {0} | Outils : {0} | Werkzeugkasten: {0} | Инструменты: {0} | Strumenti: {0}
+Default {0} | 既定値 {0} | 기본값 {0} | Predeterminado: {0} | Padrão: {0} | Par défaut : {0} | Standard: {0} | По умолчанию: {0} | Predefinito: {0}
+Current: {0} | 現在：{0} | 현재: {0} | Actual: {0} | Atual: {0} | Actuel : {0} | Aktuell: {0} | Текущее: {0} | Attuale: {0}
+Current render mode: {0} | 現在の描画モード：{0} | 현재 렌더링 모드: {0} | Modo de renderizado actual: {0} | Modo de renderização atual: {0} | Mode de rendu actuel : {0} | Aktueller Darstellungsmodus: {0} | Текущий режим отображения: {0} | Modalità di rendering attuale: {0}
+Background: {0} | 背景：{0} | 배경: {0} | Fondo: {0} | Fundo: {0} | Fond : {0} | Hintergrund: {0} | Фон: {0} | Sfondo: {0}
+Around {0} | {0} 軸周り | {0}축 주위 | Alrededor de {0} | Em torno de {0} | Autour de {0} | Um {0} | Вокруг {0} | Attorno a {0}
+Cut along {0} | {0} 方向に切断 | {0} 방향 자르기 | Cortar a lo largo de {0} | Cortar ao longo de {0} | Couper selon {0} | Entlang {0} schneiden | Разрезать вдоль {0} | Taglia lungo {0}
+{0}-axis reference | {0} 軸の参照画像 | {0}축 참조 이미지 | Referencia del eje {0} | Referência do eixo {0} | Référence de l’axe {0} | Referenz der {0}-Achse | Референс оси {0} | Riferimento asse {0}
+Flip {0} about the world origin | ワールド原点を中心に {0} を反転 | 월드 원점 기준 {0} 뒤집기 | Reflejar {0} respecto al origen global | Espelhar {0} em torno da origem global | Retourner {0} autour de l’origine globale | {0} am Weltursprung spiegeln | Отразить {0} относительно начала мировых координат | Rifletti {0} rispetto all’origine globale
+Flip {0} about the selection pivot | 選択ピボットを中心に {0} を反転 | 선택 피벗 기준 {0} 뒤집기 | Reflejar {0} respecto al pivote de la selección | Espelhar {0} em torno do pivô da seleção | Retourner {0} autour du pivot de sélection | {0} am Auswahldrehpunkt spiegeln | Отразить {0} относительно опорной точки выделения | Rifletti {0} rispetto al perno della selezione
+Copy {0} to clipboard | {0}をクリップボードにコピー | {0} 클립보드에 복사 | Copiar {0} al portapapeles | Copiar {0} para a área de transferência | Copier {0} dans le presse-papiers | {0} in Zwischenablage kopieren | Копировать в буфер: {0} | Copia {0} negli appunti
+{0} in place | {0}（その場で） | {0} (제자리) | {0} en el sitio | {0} no lugar | {0} sur place | {0} an Ort und Stelle | {0} на месте | {0} sul posto
+Could not {0} | 失敗：{0} | 실패: {0} | No se pudo: {0} | Falha ao executar: {0} | Échec : {0} | Fehlgeschlagen: {0} | Не удалось: {0} | Operazione non riuscita: {0}
+Cannot {0} | 実行できません：{0} | 수행할 수 없음: {0} | No es posible: {0} | Não é possível: {0} | Impossible : {0} | Nicht möglich: {0} | Невозможно: {0} | Impossibile: {0}
+Missing {0}: {1} | {0}がありません：{1} | {0} 없음: {1} | Falta {0}: {1} | Falta {0}: {1} | {0} manquant : {1} | Fehlend: {0}: {1} | Отсутствует {0}: {1} | {0} mancante: {1}
+Unavailable {0}: {1} | {0}を利用できません：{1} | 사용할 수 없는 {0}: {1} | {0} no disponible: {1} | {0} indisponível: {1} | {0} indisponible : {1} | {0} nicht verfügbar: {1} | Недоступно: {0}: {1} | {0} non disponibile: {1}
+{0}: off | {0}：オフ | {0}: 꺼짐 | {0}: desactivado | {0}: desativado | {0} : désactivé | {0}: aus | {0}: выкл. | {0}: disattivo
+{0}: on | {0}：オン | {0}: 켜짐 | {0}: activado | {0}: ativado | {0} : activé | {0}: ein | {0}: вкл. | {0}: attivo
+{0} (read-only) | {0}（読み取り専用） | {0} (읽기 전용) | {0} (solo lectura) | {0} (somente leitura) | {0} (lecture seule) | {0} (schreibgeschützt) | {0} (только чтение) | {0} (sola lettura)
+{0} (in development) | {0}（開発中） | {0} (개발 중) | {0} (en desarrollo) | {0} (em desenvolvimento) | {0} (en développement) | {0} (in Entwicklung) | {0} (в разработке) | {0} (in sviluppo)
+Custom {0} | カスタム {0} | 사용자 지정 {0} | Personalizado: {0} | Personalizado: {0} | Personnalisé : {0} | Benutzerdefiniert: {0} | Пользовательский: {0} | Personalizzato: {0}
+已复制 {0} 项 | {0} 項目をコピーしました | {0}개 항목 복사됨 | Elementos copiados: {0} | Itens copiados: {0} | Éléments copiés : {0} | Kopierte Elemente: {0} | Скопировано элементов: {0} | Elementi copiati: {0}
+已删除 {0} 项 | {0} 項目を削除しました | {0}개 항목 삭제됨 | Elementos eliminados: {0} | Itens excluídos: {0} | Éléments supprimés : {0} | Gelöschte Elemente: {0} | Удалено элементов: {0} | Elementi eliminati: {0}
+已计算 {0} 个点… | {0} 点を計算しました… | {0}개 점 계산됨… | Puntos calculados: {0}… | Pontos calculados: {0}… | Points calculés : {0}… | Berechnete Punkte: {0}… | Вычислено точек: {0}… | Punti calcolati: {0}…
+已绘制 {0} / {1} 个点… | {0} / {1} 点を描画しました… | {0} / {1}개 점 그려짐… | Puntos dibujados: {0} / {1}… | Pontos desenhados: {0} / {1}… | Points dessinés : {0} / {1}… | Gezeichnete Punkte: {0} / {1}… | Нарисовано точек: {0} / {1}… | Punti disegnati: {0} / {1}…
+已烘焙为 {0} 个 立方体 | {0} 個の立方体にベイクしました | 큐브 {0}개로 베이크됨 | Horneado en {0} cubos | Consolidado em {0} cubos | Précalculé en {0} cubes | In {0} Würfel eingebacken | Запечено в кубы: {0} | Consolidato in {0} cubi
+拷贝节点 {0} | コピーノード {0} | 복사 노드 {0} | Nodo de copia {0} | Nó de cópia {0} | Nœud de copie {0} | Kopierknoten {0} | Узел копирования {0} | Nodo di copia {0}
+已剔除 {0} 个面 | {0} 面をカリングしました | {0}개 면 컬링됨 | Caras descartadas: {0} | Faces descartadas: {0} | Faces masquées : {0} | Ausgeblendete Flächen: {0} | Отсечено граней: {0} | Facce escluse: {0}
+已剪切 {0} 项 | {0} 項目を切り取りました | {0}개 항목 잘라냄 | Elementos cortados: {0} | Itens recortados: {0} | Éléments coupés : {0} | Ausgeschnittene Elemente: {0} | Вырезано элементов: {0} | Elementi tagliati: {0}
+Added {0} Shape | {0} シェイプを追加しました | {0} 도형 추가됨 | Forma {0} añadida | Forma {0} adicionada | Forme {0} ajoutée | Form {0} hinzugefügt | Добавлена фигура {0} | Forma {0} aggiunta
+Applied {0} | {0}を適用しました | {0} 적용됨 | Aplicado: {0} | Aplicado: {0} | Appliqué : {0} | Angewendet: {0} | Применено: {0} | Applicato: {0}
+Created {0} | {0}を作成しました | {0} 생성됨 | Creado: {0} | Criado: {0} | Créé : {0} | Erstellt: {0} | Создано: {0} | Creato: {0}
+Particle preview: {0} | パーティクルプレビュー：{0} | 파티클 미리 보기: {0} | Vista previa de partículas: {0} | Prévia de partículas: {0} | Aperçu des particules : {0} | Partikelvorschau: {0} | Предпросмотр частиц: {0} | Anteprima particelle: {0}
+Syntax error: {0} | 構文エラー：{0} | 구문 오류: {0} | Error de sintaxis: {0} | Erro de sintaxe: {0} | Erreur de syntaxe : {0} | Syntaxfehler: {0} | Синтаксическая ошибка: {0} | Errore di sintassi: {0}
+Evaluation failed: {0} | 計算に失敗しました：{0} | 계산 실패: {0} | Error de evaluación: {0} | Falha no cálculo: {0} | Échec du calcul : {0} | Auswertung fehlgeschlagen: {0} | Ошибка вычисления: {0} | Calcolo non riuscito: {0}
+Unexpected "{0}" here. | ここに「{0}」は使用できません。 | 여기에는 "{0}"을 사용할 수 없습니다. | «{0}» no es válido aquí. | "{0}" não é válido aqui. | « {0} » n’est pas valide ici. | „{0}“ ist hier unerwartet. | Неожиданное «{0}» в этом месте. | «{0}» non è valido qui.
+Unknown operator "{0}". | 不明な演算子「{0}」。 | 알 수 없는 연산자 "{0}". | Operador desconocido «{0}». | Operador desconhecido "{0}". | Opérateur inconnu « {0} ». | Unbekannter Operator „{0}“. | Неизвестный оператор «{0}». | Operatore sconosciuto «{0}».
+{0}() is missing arguments. | {0}() に引数がありません。 | {0}()에 인수가 없습니다. | Faltan argumentos en {0}(). | Faltam argumentos em {0}(). | Il manque des arguments à {0}(). | {0}() fehlen Argumente. | В {0}() отсутствуют аргументы. | Mancano argomenti in {0}().
+{0}() requires {1} arguments; found {2}. | {0}() には {1} 個の引数が必要ですが、{2} 個あります。 | {0}()에는 인수 {1}개가 필요하지만 {2}개입니다. | {0}() requiere {1} argumentos; hay {2}. | {0}() requer {1} argumentos; há {2}. | {0}() attend {1} arguments ; {2} fournis. | {0}() benötigt {1} Argumente; {2} vorhanden. | {0}() требует {1} аргументов; получено {2}. | {0}() richiede {1} argomenti; trovati {2}.
+{0} failed: {1} | {0}に失敗しました：{1} | {0} 실패: {1} | Error en {0}: {1} | Falha em {0}: {1} | Échec de {0} : {1} | {0} fehlgeschlagen: {1} | Ошибка: {0}: {1} | Errore in {0}: {1}
+{0}失败：{1} | {0}に失敗しました：{1} | {0} 실패: {1} | Error en {0}: {1} | Falha em {0}: {1} | Échec de {0} : {1} | {0} fehlgeschlagen: {1} | Ошибка: {0}: {1} | Errore in {0}: {1}
+{0} failed | {0}に失敗しました | {0} 실패 | Error en {0} | Falha em {0} | Échec de {0} | {0} fehlgeschlagen | Ошибка: {0} | Errore in {0}
+Failed to {0} | 失敗：{0} | 실패: {0} | No se pudo: {0} | Falha ao executar: {0} | Échec : {0} | Fehlgeschlagen: {0} | Не удалось: {0} | Operazione non riuscita: {0}
+Exported {0} | {0}を書き出しました | {0} 내보냄 | Exportado: {0} | Exportado: {0} | Exporté : {0} | Exportiert: {0} | Экспортировано: {0} | Esportato: {0}
+Opened {0} | {0}を開きました | {0} 열림 | Abierto: {0} | Aberto: {0} | Ouvert : {0} | Geöffnet: {0} | Открыто: {0} | Aperto: {0}
+No {0} | {0}なし | {0} 없음 | Sin {0} | Sem {0} | Aucun : {0} | Keine: {0} | Нет: {0} | Nessuno: {0}
+{0}: {1} | {0}：{1} | {0}: {1} | {0}: {1} | {0}: {1} | {0} : {1} | {0}: {1} | {0}: {1} | {0}: {1}
+{0} · {1} | {0} · {1} | {0} · {1} | {0} · {1} | {0} · {1} | {0} · {1} | {0} · {1} | {0} · {1} | {0} · {1}
+{0} ↗ | {0} ↗ | {0} ↗ | {0} ↗ | {0} ↗ | {0} ↗ | {0} ↗ | {0} ↗ | {0} ↗
+Frame {0} | フレーム {0} | 프레임 {0} | Fotograma {0} | Quadro {0} | Image {0} | Bild {0} | Кадр {0} | Fotogramma {0}
+幀 {0} | フレーム {0} | 프레임 {0} | Fotograma {0} | Quadro {0} | Image {0} | Bild {0} | Кадр {0} | Fotogramma {0}
+帧 {0} | フレーム {0} | 프레임 {0} | Fotograma {0} | Quadro {0} | Image {0} | Bild {0} | Кадр {0} | Fotogramma {0}
+节点 {0} | ノード {0} | 노드 {0} | Nodo {0} | Nó {0} | Nœud {0} | Knoten {0} | Узел {0} | Nodo {0}
+渐变节点 {0} | グラデーションノード {0} | 그라데이션 노드 {0} | Nodo de degradado {0} | Nó de gradiente {0} | Nœud de dégradé {0} | Verlaufsknoten {0} | Узел градиента {0} | Nodo gradiente {0}
+帧图像 {0} | フレーム画像 {0} | 프레임 이미지 {0} | Imagen de fotograma {0} | Imagem do quadro {0} | Image de la trame {0} | Einzelbild {0} | Изображение кадра {0} | Immagine fotogramma {0}
+已导出 .{0} | .{0} を書き出しました | .{0} 내보냄 | Exportado .{0} | Exportado .{0} | Exporté en .{0} | .{0} exportiert | Экспортировано .{0} | Esportato .{0}
+已汇入 {0} 行色卡 | パレット {0} 行を読み込みました | 팔레트 {0}행 가져옴 | Filas de paleta importadas: {0} | Linhas de paleta importadas: {0} | Rangées de palette importées : {0} | Importierte Palettenzeilen: {0} | Импортировано строк палитры: {0} | Righe tavolozza importate: {0}
+汇入色卡 {0} | パレット {0} を読み込む | 팔레트 {0} 가져오기 | Importar paleta {0} | Importar paleta {0} | Importer la palette {0} | Palette {0} importieren | Импорт палитры {0} | Importa tavolozza {0}
+正在准备 {0} 个面… | {0} 面を準備中… | {0}개 면 준비 중… | Preparando {0} caras… | Preparando {0} faces… | Préparation de {0} faces… | {0} Flächen werden vorbereitet… | Подготовка {0} граней… | Preparazione di {0} facce…
+{0} 个模型 | {0} モデル | 모델 {0}개 | {0} modelos | {0} modelos | {0} modèles | {0} Modelle | Моделей: {0} | {0} modelli
+恢复了 {0} 个工作项目 | {0} 件の作業プロジェクトを復元しました | 작업 프로젝트 {0}개 복원됨 | Proyectos recuperados: {0} | Projetos recuperados: {0} | Projets restaurés : {0} | Wiederhergestellte Arbeitsprojekte: {0} | Восстановлено проектов: {0} | Progetti ripristinati: {0}
+等距缩放 {0} 项 | {0} 項目を均一に拡大縮小 | {0}개 항목 균일 크기 조절 | Escala uniforme de {0} elementos | Escala uniforme de {0} itens | Échelle uniforme de {0} éléments | {0} Elemente gleichmäßig skalieren | Равномерный масштаб {0} элементов | Scala uniforme di {0} elementi
+{0} mode | {0}モード | {0} 모드 | Modo de {0} | Modo de {0} | Mode de {0} | {0}-Modus | Режим: {0} | Modalità {0}
+{0} options | {0}の設定 | {0} 옵션 | Opciones de {0} | Opções de {0} | Options de {0} | {0}-Optionen | Параметры: {0} | Opzioni {0}
+{0} properties | {0}のプロパティ | {0} 속성 | Propiedades de {0} | Propriedades de {0} | Propriétés de {0} | {0}-Eigenschaften | Свойства: {0} | Proprietà {0}
+{0} editing | {0}の編集 | {0} 편집 | Edición de {0} | Edição de {0} | Édition de {0} | {0}-Bearbeitung | Редактирование: {0} | Modifica {0}
+3D {0} | 3D {0} | 3D {0} | {0} 3D | {0} 3D | {0} 3D | 3D-{0} | 3D {0} | {0} 3D
+2D {0} | 2D {0} | 2D {0} | {0} 2D | {0} 2D | {0} 2D | 2D-{0} | 2D {0} | {0} 2D
+Angle {0}° | 角度 {0}° | 각도 {0}° | Ángulo {0}° | Ângulo {0}° | Angle {0}° | Winkel {0}° | Угол {0}° | Angolo {0}°
+Roll angle {0}° | ロール角 {0}° | 롤 각도 {0}° | Giro {0}° | Rolagem {0}° | Roulis {0}° | Rollwinkel {0}° | Крен {0}° | Rollio {0}°
+Distance {0} px | 距離 {0} px | 거리 {0} px | Distancia {0} px | Distância {0} px | Distance {0} px | Abstand {0} px | Расстояние {0} px | Distanza {0} px
+Distance {0} {1} px | 距離 {0} {1} px | 거리 {0} {1} px | Distancia {0} {1} px | Distância {0} {1} px | Distance {0} {1} px | Abstand {0} {1} px | Расстояние {0} {1} px | Distanza {0} {1} px
+Size {0} px | サイズ {0} px | 크기 {0} px | Tamaño {0} px | Tamanho {0} px | Taille {0} px | Größe {0} px | Размер {0} px | Dimensione {0} px
+Size {0} {1} px | サイズ {0} {1} px | 크기 {0} {1} px | Tamaño {0} {1} px | Tamanho {0} {1} px | Taille {0} {1} px | Größe {0} {1} px | Размер {0} {1} px | Dimensione {0} {1} px
+Uniform size {0} px | 均一サイズ {0} px | 균일 크기 {0} px | Tamaño uniforme {0} px | Tamanho uniforme {0} px | Taille uniforme {0} px | Gleichmäßige Größe {0} px | Равномерный размер {0} px | Dimensione uniforme {0} px
+Snap {0} · {1}px | スナップ {0} · {1}px | 스냅 {0} · {1}px | Ajuste {0} · {1}px | Encaixe {0} · {1}px | Accrochage {0} · {1}px | Raster {0} · {1}px | Привязка {0} · {1}px | Aggancio {0} · {1}px
+Snap precision {0} ({1} px) | スナップ精度 {0}（{1} px） | 스냅 정밀도 {0} ({1} px) | Precisión {0} ({1} px) | Precisão {0} ({1} px) | Précision {0} ({1} px) | Rasterpräzision {0} ({1} px) | Точность привязки {0} ({1} px) | Precisione {0} ({1} px)
+No texture · {0} × {1} | テクスチャなし · {0} × {1} | 텍스처 없음 · {0} × {1} | Sin textura · {0} × {1} | Sem textura · {0} × {1} | Sans texture · {0} × {1} | Keine Textur · {0} × {1} | Без текстуры · {0} × {1} | Nessuna texture · {0} × {1}
+Paint color {0} | 描画色 {0} | 그리기 색상 {0} | Color de pintura {0} | Cor de pintura {0} | Couleur de peinture {0} | Malfarbe {0} | Цвет рисования {0} | Colore di pittura {0}
+Scale {0} 項 | {0} 項目を拡大縮小 | {0}개 크기 조절 | Escalar {0} elementos | Escalar {0} itens | Redimensionner {0} éléments | {0} Elemente skalieren | Масштабировать {0} элементов | Scala {0} elementi
+Selected {0} 項 | {0} 項目を選択 | {0}개 선택됨 | {0} elementos seleccionados | {0} itens selecionados | {0} éléments sélectionnés | {0} Elemente ausgewählt | Выбрано: {0} | {0} elementi selezionati
+{0} · Read-only | {0} · 読み取り専用 | {0} · 읽기 전용 | {0} · Solo lectura | {0} · Somente leitura | {0} · Lecture seule | {0} · Schreibgeschützt | {0} · Только чтение | {0} · Sola lettura
+History cleanup incomplete: {0} | 履歴整理が未完了：{0} | 기록 정리 미완료: {0} | Limpieza del historial incompleta: {0} | Limpeza do histórico incompleta: {0} | Nettoyage de l’historique incomplet : {0} | Verlaufsbereinigung unvollständig: {0} | Очистка истории не завершена: {0} | Pulizia cronologia incompleta: {0}
+History compaction incomplete: {0} | 履歴圧縮が未完了：{0} | 기록 압축 미완료: {0} | Compactación incompleta: {0} | Compactação incompleta: {0} | Compactage incomplet : {0} | Verlaufskomprimierung unvollständig: {0} | Сжатие истории не завершено: {0} | Compattazione incompleta: {0}
+正在讀取歷史記錄 {0}% | 履歴を読み込み中 {0}% | 기록 불러오는 중 {0}% | Cargando historial {0}% | Carregando histórico {0}% | Chargement de l’historique {0}% | Verlauf wird geladen {0}% | Загрузка истории {0}% | Caricamento cronologia {0}%
+Remove “{0}”? | 「{0}」を削除しますか？ | “{0}” 제거? | ¿Quitar «{0}»? | Remover “{0}”? | Supprimer « {0} » ? | „{0}“ entfernen? | Удалить «{0}»? | Rimuovere «{0}»?
+Keep “{0}”? | 「{0}」を保持しますか？ | “{0}” 유지? | ¿Conservar «{0}»? | Manter “{0}”? | Conserver « {0} » ? | „{0}“ behalten? | Сохранить «{0}»? | Conservare «{0}»?
+Added {0} to “{1}” | 「{1}」に {0} を追加しました | “{1}”에 {0} 추가됨 | Añadido {0} a «{1}» | {0} adicionado a “{1}” | {0} ajouté à « {1} » | {0} zu „{1}“ hinzugefügt | {0} добавлено в «{1}» | {0} aggiunto a «{1}»
+Applied the texture to the {0} | {0} にテクスチャを適用しました | {0}에 텍스처 적용됨 | Textura aplicada a {0} | Textura aplicada a {0} | Texture appliquée à {0} | Textur auf {0} angewendet | Текстура применена к {0} | Texture applicata a {0}
+Applied the texture to the  {0} 個 Cube 的{1} | {0} 個のキューブの {1} にテクスチャを適用しました | 큐브 {0}개의 {1}에 텍스처 적용됨 | Textura aplicada a {1} de {0} cubos | Textura aplicada a {1} de {0} cubos | Texture appliquée à {1} de {0} cubes | Textur auf {1} von {0} Würfeln angewendet | Текстура применена к {1} у {0} кубов | Texture applicata a {1} di {0} cubi
+Created {0} 組關聯 | {0} 件の関連付けを作成しました | 연결 {0}개 생성됨 | {0} asociaciones creadas | {0} vínculos criados | {0} liens créés | {0} Verknüpfungen erstellt | Создано связей: {0} | {0} collegamenti creati
+Created {0} 皮膚項目 | {0} のスキンプロジェクトを作成しました | {0} 스킨 프로젝트 생성됨 | Proyecto de aspecto {0} creado | Projeto de skin {0} criado | Projet de skin {0} créé | Skin-Projekt {0} erstellt | Создан проект скина {0} | Progetto skin {0} creato
+Restored {0} 個工作項目 | 作業プロジェクト {0} 件を復元しました | 작업 프로젝트 {0}개 복원됨 | {0} proyectos recuperados | {0} projetos recuperados | {0} projets restaurés | {0} Arbeitsprojekte wiederhergestellt | Восстановлено проектов: {0} | {0} progetti ripristinati
+Restored {0} 個面 | {0} 面を復元しました | 면 {0}개 복원됨 | {0} caras restauradas | {0} faces restauradas | {0} faces restaurées | {0} Flächen wiederhergestellt | Восстановлено граней: {0} | {0} facce ripristinate
+背景：{0} | 背景：{0} | 배경: {0} | Fondo: {0} | Fundo: {0} | Fond : {0} | Hintergrund: {0} | Фон: {0} | Sfondo: {0}
+複製 {0} | コピー {0} | 복사 {0} | Copiar {0} | Copiar {0} | Copier {0} | Kopieren {0} | Копировать {0} | Copia {0}
+剪切 {0} | 切り取り {0} | 잘라내기 {0} | Cortar {0} | Recortar {0} | Couper {0} | Ausschneiden {0} | Вырезать {0} | Taglia {0}
+複製元素 {0} | 要素を複製 {0} | 요소 복제 {0} | Duplicar elemento {0} | Duplicar elemento {0} | Dupliquer l’élément {0} | Element duplizieren {0} | Дублировать элемент {0} | Duplica elemento {0}
+貼上 {0} | 貼り付け {0} | 붙여넣기 {0} | Pegar {0} | Colar {0} | Coller {0} | Einfügen {0} | Вставить {0} | Incolla {0}
+複製像素：{0} | ピクセルをコピー：{0} | 픽셀 복사: {0} | Copiar píxeles: {0} | Copiar pixels: {0} | Copier les pixels : {0} | Pixel kopieren: {0} | Копировать пиксели: {0} | Copia pixel: {0}
+匯入色卡 {0} | パレットを読み込む {0} | 팔레트 가져오기 {0} | Importar paleta {0} | Importar paleta {0} | Importer une palette {0} | Palette importieren {0} | Импорт палитры {0} | Importa tavolozza {0}
+已匯入 {0} 行色卡 | パレット {0} 行を読み込みました | 팔레트 {0}행 가져옴 | {0} filas de paleta importadas | {0} linhas de paleta importadas | {0} lignes de palette importées | {0} Palettenzeilen importiert | Импортировано строк палитры: {0} | {0} righe di tavolozza importate
+{0} 行 · {1} | {0} 行 · {1} | {0}행 · {1} | {0} filas · {1} | {0} linhas · {1} | {0} lignes · {1} | {0} Zeilen · {1} | {0} строк · {1} | {0} righe · {1}
+Reference-image snapshot missing: {0} | 参照画像のスナップショットがありません：{0} | 참조 이미지 스냅샷 없음: {0} | Falta captura de referencia: {0} | Falta instantâneo de referência: {0} | Instantané de référence manquant : {0} | Referenz-Schnappschuss fehlt: {0} | Нет снимка образца: {0} | Istantanea riferimento mancante: {0}
+Unsupported drop: {0} | ドロップ未対応：{0} | 지원하지 않는 드롭: {0} | Archivo no admitido: {0} | Arquivo não suportado: {0} | Fichier déposé non pris en charge : {0} | Nicht unterstützter Dateityp: {0} | Неподдерживаемый файл: {0} | File non supportato: {0}
+Could not find the local path for {0} | {0} のローカルパスが見つかりません | {0}의 로컬 경로를 찾을 수 없습니다 | No se encontró la ruta local de {0} | Caminho local de {0} não encontrado | Chemin local de {0} introuvable | Lokaler Pfad für {0} nicht gefunden | Локальный путь к {0} не найден | Percorso locale di {0} non trovato
+Missing particle alias or definition: {0} | 粒子の別名・定義がありません：{0} | 입자 별칭 또는 정의 없음: {0} | Falta alias o definición de partícula: {0} | Falta alias ou definição de partícula: {0} | Alias ou définition de particule manquant : {0} | Partikelalias oder Definition fehlt: {0} | Нет псевдонима или определения частицы: {0} | Alias o definizione particella mancante: {0}
+Unsupported particle component: {0} | 未対応の粒子コンポーネント：{0} | 지원하지 않는 입자 구성요소: {0} | Componente de partícula no admitido: {0} | Componente de partícula não suportado: {0} | Composant de particule non pris en charge : {0} | Nicht unterstützte Partikelkomponente: {0} | Неподдерживаемый компонент частицы: {0} | Componente particella non supportato: {0}
+Use {0} | {0}を使用 | {0} 사용 | Usar {0} | Usar {0} | Utiliser {0} | {0} verwenden | Использовать {0} | Usa {0}
+Unlock {0} | {0}のロックを解除 | {0} 잠금 해제 | Desbloquear {0} | Desbloquear {0} | Déverrouiller {0} | {0} entsperren | Разблокировать {0} | Sblocca {0}
+Lock {0} | {0}をロック | {0} 잠금 | Bloquear {0} | Bloquear {0} | Verrouiller {0} | {0} sperren | Заблокировать {0} | Blocca {0}
+Select all {0} faces | {0}面をすべて選択 | 모든 {0} 면 선택 | Seleccionar todas las caras {0} | Selecionar todas as faces {0} | Sélectionner toutes les faces {0} | Alle {0}-Flächen auswählen | Выбрать все грани: {0} | Seleziona tutte le facce {0}
+Rotate {0}° about {1} at the world origin | グローバル原点で{1}軸に{0}°回転 | 전역 원점에서 {1}축으로 {0}° 회전 | Rotar {0}° sobre {1} en el origen global | Girar {0}° em {1} na origem global | Tourner de {0}° autour de {1} à l’origine globale | Um {0}° um {1} am Weltursprung drehen | Повернуть на {0}° вокруг {1} в мировом начале | Ruota di {0}° su {1} all’origine globale
+Rotate {0}° about {1} at the selection pivot | 選択ピボットで{1}軸に{0}°回転 | 선택 피벗에서 {1}축으로 {0}° 회전 | Rotar {0}° sobre {1} en el pivote seleccionado | Girar {0}° em {1} no pivô da seleção | Tourner de {0}° autour de {1} au pivot sélectionné | Um {0}° um {1} am Auswahl-Drehpunkt drehen | Повернуть на {0}° вокруг {1} в опоре выделения | Ruota di {0}° su {1} al perno selezionato
+Compensate {0}: zero world {1} rotation | {0}補正：グローバル{1}回転をゼロに | {0} 보정: 전역 {1} 회전을 0으로 | Compensar {0}: anular rotación global {1} | Compensar {0}: zerar rotação global {1} | Compenser {0} : annuler la rotation globale {1} | {0} ausgleichen: Weltrotation {1} auf null | Компенсация {0}: обнулить мировое вращение {1} | Compensa {0}: azzera rotazione globale {1}
+Center along {0} | {0}軸で中央に配置 | {0}축 중앙 정렬 | Centrar en {0} | Centralizar em {0} | Centrer selon {0} | Entlang {0} zentrieren | Центрировать по {0} | Centra su {0}
+Eraser ({0}) | 消しゴム（{0}） | 지우개 ({0}) | Borrador ({0}) | Borracha ({0}) | Gomme ({0}) | Radierer ({0}) | Ластик ({0}) | Gomma ({0})
+Eyedropper ({0}) | スポイト（{0}） | 스포이트 ({0}) | Cuentagotas ({0}) | Conta-gotas ({0}) | Pipette ({0}) | Pipette ({0}) | Пипетка ({0}) | Contagocce ({0})
+Fill ({0}) | 塗りつぶし（{0}） | 채우기 ({0}) | Relleno ({0}) | Preenchimento ({0}) | Remplissage ({0}) | Füllen ({0}) | Заливка ({0}) | Riempimento ({0})
+Gradient ({0}) | グラデーション（{0}） | 그라데이션 ({0}) | Degradado ({0}) | Gradiente ({0}) | Dégradé ({0}) | Verlauf ({0}) | Градиент ({0}) | Gradiente ({0})

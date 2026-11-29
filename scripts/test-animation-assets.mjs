@@ -92,7 +92,7 @@ assert.ok(Math.abs(reimported.animations[0].tracks[a.uid].rotation[0].frame / re
 assert.deepEqual(exportBedrockAnimations(reimported.animations, names, project.name).animations['animation.mob.walk'].sound_effects, edited.sound_effects);
 assert.deepEqual(json(exportBedrockAnimations(reimported.animations, names, project.name)), json(exportBedrockAnimations(clips, names, project.name)), 'BBmodel roundtrips retain native pre/post, expressions, timing and extra fields');
 
-const standardBb = structuredClone(bb);
+const standardBb = structuredClone(bb); standardBb.meta.format_version = '5.0';
 standardBb.animations = [{ uuid: 'bb-animation', name: 'walk', loop: 'hold', length: 1, snapping: 30,
   animators: { [a.uid]: { type: 'bone', name: 'head', keyframes: [
     { channel: 'rotation', time: .125, interpolation: 'linear', data_points: [{ x: '45', y: '0', z: '360' }] }

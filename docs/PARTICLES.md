@@ -1,5 +1,7 @@
 # 动画粒子预览
 
+[文档中心](README.md) · [English](PARTICLES.en.md) · [项目首页](../README.md)
+
 当前入口是动画 JSON 的 `particle_effects` 事件，不增加粒子管理窗口。
 在动画管理中使用现有「导入动画」按钮，可以同时选择动画 JSON、粒子定义
 JSON、实体资源定义 JSON 和粒子 PNG。也可以先后导入这些依赖。

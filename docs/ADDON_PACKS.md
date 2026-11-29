@@ -1,6 +1,6 @@
 # 附加包索引 / Add-on Packs
 
-[English](ADDON_PACKS.en.md) · [返回 README](../README.md) · [架构概述](../ARCHITECTURE.md)
+[文档中心](README.md) · [English](ADDON_PACKS.en.md) · [返回 README](../README.md) · [架构概述](../ARCHITECTURE.md)
 
 CubeBricks 的资源包管理器位于「设置 → 一般 → 管理资源包」。Shape、语言与字体包共用管理窗口，但分别储存在工作空间的 `shapepacks/`、`languagepacks/`、`fontpacks/`。可在窗口中加入、排序、移除和按包配置热重载；移除的文件暂存于 `removed-packs/`。
 

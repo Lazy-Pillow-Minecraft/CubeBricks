@@ -3,6 +3,7 @@ import { channelTransitions } from './transitions.js';
 import { createAnimationPoseSampler } from './pose-sampler.js';
 import { isDrawingCurve, drawingDefinition, drawingFit, drawingShared, sampleDrawing } from './drawing-curve.js';
 import { sampleFourier } from './fourier-fit.js';
+import { animationCurveOptions } from '../common/core/animation-format.js';
 
 const WIDTH = 400, HEIGHT = 200, LEFT = 28, RIGHT = 386, TOP = 28, BOTTOM = 164;
 const coordinate = value => Number(value.toFixed(3));
@@ -26,8 +27,9 @@ export function curveBaseline(data, axis, x) {
 }
 
 function drawingCurveData(clip, selection, project, keys, index, segment) {
+  const fittedPreview = !animationCurveOptions(project)?.nativeCurves;
   const sampler = createAnimationPoseSampler(), right = keys[index + 1], incoming = right.pre !== undefined;
-  const previewProject = { groups: [{ uid: selection.uid }], molangVariables: project.molangVariables || [] };
+  const previewProject = { formatId: project.formatId, groups: [{ uid: selection.uid }], molangVariables: project.molangVariables || [] };
   const previewClip = { uid: clip.uid, fps: clip.fps, tracks: { [selection.uid]: { [selection.channel]: [keys[index],
     { ...right, value: incoming ? right.pre : right.value, pre: undefined,
       uniform: incoming ? right.uniformPre : right.uniform, uniformFactors: incoming ? right.uniformPreFactors : right.uniformFactors }] } } };
@@ -35,18 +37,18 @@ function drawingCurveData(clip, selection, project, keys, index, segment) {
   const b = [...sampler.sample(previewProject, previewClip, selection.uid, segment.to)[selection.channel]];
   if (sampler.diagnostics().length) return { unavailable: true };
   if (drawingShared(segment.curve)) {
-    const curve = segment.curve, definition = drawingDefinition(curve), fit = drawingFit(curve);
+    const curve = segment.curve, definition = drawingDefinition(curve), fit = fittedPreview ? drawingFit(curve) : null;
     const points = [], approximated = [], values = [0, 1];
     for (let i = 0; i <= 512; i++) {
       const x = i / 512;
       points.push([x, x + sampleDrawing(definition, curve.editorMode, x)]);
-      approximated.push([x, x + sampleFourier(fit.coefficients, x)]);
+      if (fit) approximated.push([x, x + sampleFourier(fit.coefficients, x)]);
     }
     for (const [x, offset] of (curve.editorMode === 'bezier' ? definition.handles : definition.points)) values.push(x + offset);
     values.push(...points.map(point => point[1]), ...approximated.map(point => point[1]));
     const minimum = Math.min(...values), maximum = Math.max(...values), padding = Math.max(1, maximum - minimum) * .12;
-    return { series: [{ axis: null, points }], fitted: [{ axis: null, points: approximated }], minimum: minimum - padding, maximum: maximum + padding,
-      spline: false, actual: false, drawing: true, shared: true, endpoints: [[0, 0, 0], [1, 1, 1]], actualEndpoints: [a, b], baselines: null, timeRange: [0, 1], fits: [fit] };
+    return { series: [{ axis: null, points }], fitted: fit ? [{ axis: null, points: approximated }] : [], minimum: minimum - padding, maximum: maximum + padding,
+      spline: false, actual: false, drawing: true, shared: true, endpoints: [[0, 0, 0], [1, 1, 1]], actualEndpoints: [a, b], baselines: null, timeRange: [0, 1], fits: fit ? [fit] : [] };
   }
   const dynamic = previewClip.tracks[selection.uid][selection.channel].some(key => key.value.some(value => typeof value === 'string'));
   const baselines = dynamic ? [[], [], []] : null;
@@ -55,18 +57,18 @@ function drawingCurveData(clip, selection, project, keys, index, segment) {
     values.forEach((value, axis) => baselines[axis].push(value));
   }
   if (sampler.diagnostics().length) return { unavailable: true };
-  const curve = segment.curve, series = [], fitted = [], values = [], fits = [0, 1, 2].map(axis => drawingFit(curve, axis));
+  const curve = segment.curve, series = [], fitted = [], values = [], fits = fittedPreview ? [0, 1, 2].map(axis => drawingFit(curve, axis)) : [];
   for (let axis = 0; axis < 3; axis++) {
     const definition = drawingDefinition(curve, axis), points = [], approximated = [];
     for (let i = 0; i <= 512; i++) {
       const x = i / 512, baseline = baselines ? baselines[axis][i] : a[axis] + (b[axis] - a[axis]) * x;
       points.push([x, baseline + sampleDrawing(definition, curve.editorMode, x)]);
-      approximated.push([x, baseline + sampleFourier(fits[axis].coefficients, x)]);
+      if (fittedPreview) approximated.push([x, baseline + sampleFourier(fits[axis].coefficients, x)]);
     }
     for (const [x, offset] of (curve.editorMode === 'bezier' ? definition?.handles : definition?.points) || [])
       values.push(curveBaseline({ baselines, endpoints: [a, b] }, axis, x) + offset);
     values.push(...points.map(point => point[1]), ...approximated.map(point => point[1]));
-    series.push({ axis: 'xyz'[axis], points }); fitted.push({ axis: 'xyz'[axis], points: approximated });
+    series.push({ axis: 'xyz'[axis], points }); if (fittedPreview) fitted.push({ axis: 'xyz'[axis], points: approximated });
   }
   let minimum = Math.min(...values), maximum = Math.max(...values);
   const padding = Math.max(maximum - minimum, Math.abs(minimum) * .01, 1) * .12;
@@ -118,7 +120,7 @@ export function transitionCurveData(clip, selection, project = {}, { molangClip 
     const previewKeys = spline ? keys.slice(Math.max(0, index - 1), index + 3) : [
       { frame: segment.from, value: [0, 0, 0] }, { frame: segment.to, value: [1, 1, 1] }
     ];
-    previewProject = { groups: [{ uid: selection.uid }], molangVariables: project.molangVariables || [] };
+    previewProject = { formatId: project.formatId, groups: [{ uid: selection.uid }], molangVariables: project.molangVariables || [] };
     previewClip = molangClip || { uid: clip.uid, fps: clip.fps, tracks: { [selection.uid]: {
       [selection.channel]: previewKeys, transitions: { [selection.channel]: spline ? segments : [segment] }
     } } };

@@ -1,8 +1,6 @@
 # CubeBricks Architecture
 
-Animation playback shares the scene frame queue. `sampling-plan.js` retains active expression programs and channel cursors; `matrices.js` updates bone matrices by local and parent versions. `mesh-batches.js` builds shared matrix-palette batches within device and vertex budgets, preserving the existing submission order for transparency and modifier instances. The timeline instantiates visible rows and keys only. Animation-only history restoration reconciles changed data through `restore-state.js` without replacing model geometry; durable history keeps its existing ordered queue. `npm run test:animation` includes pixel-equivalence and large-timeline checks.
-
-[简体中文](ARCHITECTURE.md) · [README](README.md) · [User guide](docs/USER_GUIDE.en.md) · [Add-on packs](docs/ADDON_PACKS.en.md)
+[Documentation](docs/README.en.md) · [简体中文](ARCHITECTURE.md) · [README](README.md) · [User guide](docs/USER_GUIDE.en.md) · [Add-on packs](docs/ADDON_PACKS.en.md)
 
 The [pre-animation structure and performance audit (2026-11-05, Chinese)](docs/PRE_ANIMATION_AUDIT_2026-11-05.md) records measured bottlenecks, resource lifetime issues, and the recommended work before adding animation.
 
@@ -15,24 +13,41 @@ The [first optimization results (2026-11-06)](docs/OPTIMIZATION_2026-11-06.en.md
 | Location | Responsibility |
 | --- | --- |
 | `src/common/` | Cross-feature configuration, registries, format constraints, and shared mechanisms. |
-| `src/common/molang/` | Independent Molang environments, query registration, cached ASTs, and diagnostics. Consumers supply their own context; see [Molang support](docs/MOLANG.en.md). |
+| `src/common/molang/` | Independent Molang evaluation and AST-to-Java translation, query environments, caching and diagnostics; consumers provide context. |
+| `src/common/i18n/` | Stable IDs, Chinese/English source messages, eight additional locales and runtime template parameters. |
 | `src/vendor/` | Pinned offline third-party distributions and licenses, without application logic. |
 | `src/screen/` | Docking, reference images, lists, color picker, palettes, and other visible UI behavior. |
 | `src/project/` | Project tabs, session switching, history, and journal coordination. |
 | `src/utils/` | Math, shared Shape geometry, packing, and performance tools. `dom/` contains UI helpers without project-state dependencies. `index.js` exposes public calculation tools to external Shape packs. |
 | `src/editor/` | Shared editor state, tool registration, knife, and modeling interactions. |
-| `src/paint/` | Strokes, selection, paint symmetry relations, and other painting-domain logic. |
+| `src/paint/` | Strokes, selection, symmetry and painting-domain logic. |
+| `src/animation/` | Key/transition data, sampling, pose/matrix caches, mesh batching, timeline interaction and native/BBModel/Java exchange. |
 | `src/texture/` | Texture generation, layers, and pixel processing. |
 | `src/render/` | WebGL scene, previews, and rendering resources. |
 | `src/particles/` | Native resources, isolated Molang scopes, fixed-step simulation, attachments/facing, WebGL display and animation-event bridge; see [particle preview](docs/PARTICLES.en.md). Simulation state stays out of model/history/mesh exports. |
 | `src/shapes/` | Shape registry and individual Shape generators. |
 | `src/model.js` | Current model data and Blockbench interchange; independent data algorithms are gradually moving to `src/model/`. |
 | `electron/` | Desktop process, files, and project journal; it does not directly depend on renderer DOM. |
-| `scripts/` | Checks, tests, preview server, and build helpers. |
+| `scripts/` | Checks, focused tests, preview and builds. `scripts/i18n/` holds locally authored tables compiled into bundled locale modules. |
 
 `src/editor/toolbox/` separates toolbar markup, interaction coordination, and model transforms. Scale drags recompute from an immutable starting snapshot and the current snap precision, avoiding accumulated rounding errors. Reflection reuses the model-baking geometry and UV transform; procedural objects store local handedness without flattening into Cubes. Registered operation IDs connect each action to existing undo. `src/screen/object-icons.js` shares type-to-icon mappings between creation menus and the scene hierarchy.
 
+## Animation playback and history
+
+Animation playback shares the scene frame queue. `sampling-plan.js` retains active expression programs and channel cursors; `matrices.js` updates bone matrices by local and parent versions. `mesh-batches.js` builds shared matrix-palette batches within device and vertex budgets, preserving the existing submission order for transparency and modifier instances. The timeline instantiates visible rows and keys only. Animation-only history restoration reconciles changed data through `restore-state.js` without replacing model geometry; durable history keeps its existing ordered queue. `npm run test:animation` includes pixel-equivalence and large-timeline checks.
+
 ## Conventions for new code
+
+### Boundaries added for 0.2.4-beta
+
+- `animation/key-sides.js` owns incoming/outgoing values and disabled outgoing caches. `record-key.js` inserts/splits transitions before recording gizmo offsets, keeping release behavior consistent with preview.
+- `animation/mirror.js` and `mirror-curves.js` handle group matching, axis signs and curve reflection without moving scene naming rules into timeline DOM code.
+- Curve editing data, functions and fitting stay separate. `drawing-native-source.js` supplies analytic Java entity curves, `transition-export.js` handles native two-sided compensation, `blockbench-channel.js` writes executable BBModel channels, and `java-export.js` generates Java classes. `common/core/animation-format.js` exposes capability decisions without duplicating editor state.
+- `common/molang/java.js` and `java-runtime.js` own AST translation and generated support code, without animation UI dependencies; unsupported syntax fails explicitly.
+- `common/core/cube-inflate.js` shares per-axis signed inflation across preview and export. Animation rendering separates Mipmap surfaces from screen-width lines while preserving depth behavior.
+- `common/i18n/builtins.js` registers offline locales. `app-config.js` resolves language/overrides and opaque template parameters without executing source expressions. `screen/select-labels.js` handles single-line labels and overflow movement while retaining native selection interaction.
+
+Use `test:i18n`/`test:config` for language and settings changes, and `test:animation`/`test:animation-java-export` for animation exchange. The dependency/storage conventions below still apply.
 
 `common/core/format-hooks.js` supplies the empty default format interface shared by Shape and modifier definitions, plus bound object context, without importing registries or model code. `procedural-format.js` adapts Shape parameters and generated Cubes; `modifier-format.js` constrains modifiers using preceding results. Preview evaluates derived data and preserves live face identities when consuming quarter turns. `model/format-materialization.js` represents modded entity orientations with group rotations, while `model/formats/procedural-format-export.js` materializes Java group poses as legal Cube data. Subdivision edits compare against the adapted base, avoiding accidental storage of format compensation as user edits. See [optional format adaptation](SHAPE_PACKS.en.md#optional-format-adaptation).
 

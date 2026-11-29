@@ -82,16 +82,16 @@ async function runChecks() {
   const accent = rgb(getComputedStyle(line).getPropertyValue('--accent')), flipped = rgb(getComputedStyle(line).color), sum = Math.min(...accent) + Math.max(...accent);
   checks.customLineUsesInvertedHue = line.classList.contains('is-custom') && flipped.every((value, axis) => Math.abs(value - (sum - accent[axis])) <= 1);
   if (!line.querySelector('.animation-segment-icon')) throw Error(`Missing custom icon: ${line.outerHTML}`);
-  checks.customLineUsesSuppliedIcon = getComputedStyle(line.querySelector('.animation-segment-icon')).maskImage.includes('easing-custom.svg');
+  checks.customLineUsesSuppliedIcon = getComputedStyle(line.querySelector('.animation-segment-icon')).maskImage.includes('easing-molang.svg');
   checks.customCurvePlotted = $('#animationFrameProperties [data-animation-easing-curve] svg').querySelectorAll('.animation-curve-series path').length === 3
     && !/NaN|Infinity/.test($('#animationFrameProperties [data-animation-easing-curve] svg').innerHTML);
   checks.manualCustomCurveOption = $('#animationFrameProperties [data-easing-family="custom"]').getAttribute('aria-pressed') === 'true';
   const { configRegistry, ConfigKey, AppLanguage } = await import('./common/config/app-config.js');
   configRegistry.set(ConfigKey.LANGUAGE, AppLanguage.SIMPLIFIED_CHINESE); await wait(30);
-  checks.customCurveChineseTooltip = line.title === '自定义曲线' && $('#animationFrameProperties [data-easing-family="custom"]').title === '自定义曲线';
+  checks.customCurveChineseTooltip = line.title === '函数' && $('#animationFrameProperties [data-easing-family="custom"]').title === '自定义曲线';
   checks.plusChineseTooltip = plus('a', 'position').title === '在播放线位置新建关键帧（Shift：默认值）';
   configRegistry.set(ConfigKey.LANGUAGE, AppLanguage.ENGLISH); await wait(30);
-  checks.customCurveEnglishTooltip = line.title === 'Custom curve' && $('#animationFrameProperties [data-easing-family="custom"]').title === 'Custom curve';
+  checks.customCurveEnglishTooltip = line.title === 'Function' && $('#animationFrameProperties [data-easing-family="custom"]').title === 'Custom curve';
   $('[data-animation-expand-all]').click(); await settle(); seek(15);
   const bValue = sampleGroup(clip(), 'b', 15).scale; add('b', 'scale');
   checks.otherExpandedGroupCanAdd = Boolean(key('b', 'scale', 15)) && state.selectedUid === 'b' && state.selectedAnimationKeys[0].uid === 'b' && same(key('b', 'scale', 15).value, bValue);

@@ -7,6 +7,7 @@ import { constrainElementCube } from '../common/core/procedural-format.js';
 import { CubeOverlapIndex } from './cube-overlap-index.js';
 import { cloneData } from './value-normalization.js';
 import { axisDirectionPrefix, withDirectionPrefix } from '../common/core/directional-names.js';
+import { inflatedCubeEndpoints } from '../common/core/cube-inflate.js';
 import {
   affineAround, affineCompose, affineIdentity, affineInverse, affineIsIdentity,
   affineKey, affinePoint, applyGroupChainPoint, groupChainMatrix, inverseGroupChainPoint,
@@ -127,9 +128,7 @@ export function sourceWorldVertices(source) {
   const { cube, offset, ownerRotation, ownerOrigin, chain } = source;
   const inflate = (Number(cube.inflate) || 0) + (source.groupInflate
     ?? chain.reduce((sum, group) => sum + (Number(group.inflate) || 0), 0));
-  const direction = cube.size.map(value => value < 0 ? -1 : 1);
-  const from = cube.position.map((value, axis) => value + offset[axis] - direction[axis] * inflate);
-  const to = cube.position.map((value, axis) => value + offset[axis] + cube.size[axis] + direction[axis] * inflate);
+  const { from, to } = inflatedCubeEndpoints(cube.position, cube.size, inflate, offset);
   const pivot = cube.pivot.map((value, axis) => value + offset[axis]);
   const cubeMatrix = rotationMatrix(cube.rotation || [0, 0, 0]);
   const ownerMatrix = rotationMatrix(ownerRotation);

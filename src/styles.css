@@ -63,6 +63,88 @@ button, input, select {
   font: inherit;
   color: inherit;
 }
+/* Style the browser's actual picker, including selects created by inspectors
+   and dialogs. Keep native values, keyboard navigation and change events. */
+@supports (appearance: base-select) {
+  select:not([multiple]):not([size]), select:not([multiple]):not([size])::picker(select) {
+    appearance: base-select;
+  }
+  select:not([multiple]):not([size]) {
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  select:not([multiple]):not([size])::picker-icon { color: var(--accent); flex-shrink: 0; }
+  select.select-label-control {
+    position: relative;
+    -webkit-text-fill-color: transparent;
+  }
+  :root select > button.select-label-button {
+    all: unset;
+    display: block;
+    flex: 0 0 0;
+    inline-size: 0;
+    /* The scrolling layer is absolute; retain a text line in normal flow so
+       auto-height selects still include their vertical padding. */
+    min-block-size: 1lh;
+  }
+  .select-label-viewport {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: var(--select-label-left);
+    inset-inline-end: var(--select-label-right);
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    pointer-events: none;
+    -webkit-text-fill-color: currentColor;
+  }
+  .select-label-viewport > selectedcontent { display: block; flex: 0 0 auto; width: max-content; white-space: nowrap; }
+  .select-label-viewport > selectedcontent[data-overflow] {
+    animation: select-label-scroll var(--select-label-duration) ease-in-out infinite alternate;
+  }
+  select.select-label-control::picker-icon {
+    position: absolute;
+    inset-inline-end: var(--select-label-arrow-inset);
+    -webkit-text-fill-color: currentColor;
+  }
+  @keyframes select-label-scroll {
+    0%, 20% { transform: translateX(0); }
+    80%, 100% { transform: translateX(var(--select-label-travel)); }
+  }
+  select:not([multiple]):not([size]):open { border-color: var(--accent); }
+  select:not([multiple]):not([size])::picker(select) {
+    max-height: min(360px, 70dvh);
+    padding: 4px;
+    color: var(--text);
+    -webkit-text-fill-color: currentColor;
+    background: var(--panel-2);
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+    box-shadow: 0 8px 22px rgb(0 0 0 / .35);
+  }
+  select:not([multiple]):not([size]) option {
+    min-height: 26px;
+    padding: 6px 9px;
+    border-radius: 4px;
+    color: var(--text);
+    line-height: 1.4;
+    cursor: pointer;
+  }
+  select:not([multiple]):not([size]) option:is(:hover, :checked, :focus):not(:disabled) {
+    color: var(--accent);
+    background: rgba(var(--accent-rgb), .13);
+    outline: none;
+  }
+  select:not([multiple]):not([size]) option::checkmark { display: none; }
+  select:not([multiple]):not([size]) option:disabled { color: var(--subtle); cursor: not-allowed; }
+  :root[data-theme-style="blocks"] select:not([multiple]):not([size])::picker(select) {
+    background: var(--panel-3);
+    border-color: transparent;
+    border-radius: 3px;
+  }
+}
 button {
   border: 0;
   background: transparent;

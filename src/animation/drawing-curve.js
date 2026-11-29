@@ -48,7 +48,7 @@ export function resetDrawing(curve, axis) {
 }
 
 const cubic = (a, b, t) => 3 * (1 - t) ** 2 * t * a + 3 * (1 - t) * t * t * b + t ** 3;
-function spline(definition) {
+export function drawingSpline(definition) {
   if (splines.has(definition)) return splines.get(definition);
   const byX = new Map([[0, 0], [1, 0]]);
   for (const [x, y] of (definition.points || []).slice(0, 128)) if (Number.isFinite(x) && Number.isFinite(y) && x > 0 && x < 1) byX.set(x, y);
@@ -79,7 +79,7 @@ export function sampleDrawing(definition, mode, x) {
     const t = (low + high) / 2;
     return 3 * (1 - t) ** 2 * t * a[1] + 3 * (1 - t) * t * t * b[1];
   }
-  const { points, second } = spline(definition);
+  const { points, second } = drawingSpline(definition);
   let low = 0, high = points.length - 1;
   while (high - low > 1) { const middle = (low + high) >>> 1; if (points[middle][0] > x) high = middle; else low = middle; }
   const width = points[high][0] - points[low][0], a = (points[high][0] - x) / width, b = (x - points[low][0]) / width;

@@ -1,5 +1,6 @@
 import { rotateVector, quaternionFromEuler, quaternionMultiply, eulerFromQuaternion } from './rotation.js';
 import { createBlockbenchFaceUvSlots, getBlockbenchBoxUv, rescaleRotationPoint } from '../../common/core/geometry-utils.js';
+import { inflatedCubeEndpoints } from '../../common/core/cube-inflate.js';
 
 const IDENTITY = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
 const CORNERS = [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]];
@@ -121,8 +122,7 @@ export function foldJavaCubeRotation(cube, { rotationStep = null, strict = false
   rebaseAttachedFrames(cube, quarter, pivot);
   const signs = cube.size.map(value => value < 0 ? -1 : 1);
   const bakedInflate = cube.rescale ? Number(cube.inflate) || 0 : 0;
-  const from = cube.position.map((value, axis) => value - signs[axis] * bakedInflate);
-  const to = cube.position.map((value, axis) => value + cube.size[axis] + signs[axis] * bakedInflate);
+  const { from, to } = inflatedCubeEndpoints(cube.position, cube.size, bakedInflate);
   const point = vector => transform(quarter, rescaleRotationPoint(vector, pivot, rotation, cube.rescale)
     .map((value, axis) => value - pivot[axis])).map((value, axis) => value + pivot[axis]);
   const start = point(from), end = point(to);

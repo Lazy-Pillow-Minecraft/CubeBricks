@@ -183,7 +183,7 @@ export class AnimationMeshCache {
     }
     this.vertexCache?.clear();
   }
-  draw(camera, viewProjection, { baseOnly = false, generatedOnly = false } = {}) {
+  draw(camera, viewProjection, { baseOnly = false, generatedOnly = false, surfaces = true, outlines = true } = {}) {
     const started = performanceMonitor.enabled ? performance.now() : 0;
     this.updateMatrices();
     if (performanceMonitor.enabled) performanceMonitor.record('animation.matrices', performance.now() - started);
@@ -195,21 +195,21 @@ export class AnimationMeshCache {
     // Preserve the original surface order for translucency and generated
     // geometry. Opaque unmodified rigs use a handful of matrix-palette draws.
     if (this.batches?.length && !this.instances?.length && !generatedOnly && !options.blend) {
-      drawAnimationBatches(renderer, this.batches, camera, viewProjection, options); return;
+      drawAnimationBatches(renderer, this.batches, camera, viewProjection, options, { surfaces, outlines }); return;
     }
     for (const entry of this.entries) {
       const selected = camera.selectedUids?.has(entry.uid) || entry.uid && project.getGroupChain(entry.uid).some(group => camera.selectedUids?.has(group.uid));
-      if (!generatedOnly) for (const segment of entry.segments || [{ batch: entry }]) {
+      if (surfaces && !generatedOnly) for (const segment of entry.segments || [{ batch: entry }]) {
         const ranges = entry.segments ? [wire ? segment.edges : segment.triangles] : null;
         renderer.drawBuffer(wire ? segment.batch.edges : segment.batch.triangles, ranges ? ranges[0].count : wire ? entry.edgeCount : entry.triangleCount,
           wire ? gl.LINES : gl.TRIANGLES, viewProjection, { ...options, ranges, depthWrite: !options.blend, flipWinding: entry.reflected, modelTransform: entry.matrix });
       }
-      if (!generatedOnly && selected && !wire) for (const segment of entry.segments || [{ batch: entry }]) {
+      if (outlines && !generatedOnly && selected && !wire) for (const segment of entry.segments || [{ batch: entry }]) {
         renderer.drawBuffer(segment.batch.edges, segment.edges?.count ?? entry.edgeCount, gl.LINES, viewProjection,
           { depthWrite: false, cull: false, renderMode: 0, modelTransform: entry.matrix, ranges: entry.segments ? [segment.edges] : null,
             colorOverride: [...renderer.selectionOutline, 1] });
       }
-      if (baseOnly || camera.modifierResultGhost) continue;
+      if (!surfaces || baseOnly || camera.modifierResultGhost) continue;
       for (const surface of entry.generated || []) {
         const { instance } = surface, ranges = wire ? surface.edgeRanges : surface.triangleRanges;
         if (ranges.length) renderer.drawBuffer(wire ? renderer.staticWireBuffer : renderer.staticTriangleBuffer,

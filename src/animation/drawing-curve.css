@@ -9,11 +9,11 @@
 .animation-fourier-result { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 5px; padding: 8px; color: var(--muted); font-size: .58rem; }
 .animation-fourier-result output { color: var(--text); font-variant-numeric: tabular-nums; text-align: right; }
 .animation-fourier-result output.is-over-tolerance { color: var(--danger); }
-.animation-custom-modes { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); min-width: 0; height: 26px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel-2); margin: 2px 0; isolation: isolate; }
+.animation-custom-modes { position: relative; display: grid; grid-template-columns: repeat(var(--curve-mode-count, 3), minmax(0, 1fr)); min-width: 0; height: 26px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel-2); margin: 2px 0; isolation: isolate; }
 .animation-custom-modes > button { z-index: 1; padding: 0 5px; min-width: 0; color: var(--muted); font-size: .62rem; white-space: nowrap; }
 .animation-custom-modes > button[aria-selected="true"], .animation-custom-modes > button:hover { color: var(--accent); }
 .animation-custom-modes > button:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
-.animation-custom-mode-highlight { position: absolute; pointer-events: none; z-index: 0; top: -3px; bottom: -3px; left: calc(var(--curve-mode-index, 0) * 100% / 3 - 1px); width: calc(100% / 3 + 2px); border: 1px solid rgba(var(--accent-rgb), .4); border-radius: 4px; background: rgba(var(--accent-rgb), .12); transition: left .2s cubic-bezier(.2, .75, .25, 1); }
+.animation-custom-mode-highlight { position: absolute; pointer-events: none; z-index: 0; top: -3px; bottom: -3px; left: calc(var(--curve-mode-index, 0) * 100% / var(--curve-mode-count, 3) - 1px); width: calc(100% / var(--curve-mode-count, 3) + 2px); border: 1px solid rgba(var(--accent-rgb), .4); border-radius: 4px; background: rgba(var(--accent-rgb), .12); transition: left .2s cubic-bezier(.2, .75, .25, 1); }
 .animation-curve-fit { fill: none; stroke: var(--muted); stroke-width: 3; opacity: .6; pointer-events: none; transition: opacity .12s; }
 .animation-curve-fit.is-muted { opacity: .15; }
 .animation-curve-controls { color: var(--accent); }

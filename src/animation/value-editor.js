@@ -1,7 +1,7 @@
 import { formatMolang } from '../common/molang/format.js';
 import { keyedChannel } from './model.js';
 
-export function createAnimationValueEditor({ root, fields, activeClip, editor, evaluateValue }) {
+export function createAnimationValueEditor({ root, fields, activeClip, editor, evaluateValue, enabled = () => true }) {
   const detail = root.ownerDocument.createElement('section');
   detail.className = 'animation-value-detail'; detail.hidden = true;
   detail.innerHTML = `<output class="animation-value-result" aria-label="ui.animation-evaluated-value" translate="no" hidden></output>
@@ -13,13 +13,16 @@ export function createAnimationValueEditor({ root, fields, activeClip, editor, e
   const UNSET = Symbol('unselected source');
   let target = null, context = null, lastSource = UNSET;
   const matches = field => target && field.dataset.groupUid === target.uid
-    && field.dataset.animationChannel === target.channel && Number(field.dataset.axis) === target.axis;
+    && field.dataset.animationChannel === target.channel && Number(field.dataset.axis) === target.axis
+    && (field.dataset.animationSide || 'post') === target.side;
   function refresh() {
+    if (!enabled()) { clear(); return; }
     const clip = activeClip();
     if (!target || !context || clip?.uid !== target.clipUid || context.multiple
       || !context.selected.includes(target.uid) || context.channel !== target.channel) { clear(); return; }
+    if (!context.split) target.side = 'post';
     const source = context.channel && context.channel !== target.channel ? undefined
-      : keyedChannel(clip, target.uid, target.channel, context.frame)?.[target.axis];
+      : keyedChannel(clip, target.uid, target.channel, context.frame, target.side)?.[target.axis];
     const expression = typeof source === 'string' && Boolean(source.trim()) && !Number.isFinite(Number(source));
     const editing = input === root.ownerDocument.activeElement;
     if (!editing && (detail.hidden || source !== lastSource)) {
@@ -29,6 +32,7 @@ export function createAnimationValueEditor({ root, fields, activeClip, editor, e
     lastSource = source;
     input.dataset.animationChannel = target.channel; input.dataset.groupUid = target.uid;
     input.dataset.axis = String(target.axis); input.dataset.animationFrame = String(context.frame);
+    input.dataset.animationSide = target.side;
     detail.hidden = false; result.hidden = !expression;
     if (expression) {
       const value = evaluateValue(target.uid, target.channel, target.axis);
@@ -47,10 +51,11 @@ export function createAnimationValueEditor({ root, fields, activeClip, editor, e
     delete input.dataset.animationChannel;
   }
   fields.addEventListener('focusin', event => {
+    if (!enabled()) return;
     const field = event.target.closest('[data-animation-channel]');
     if (!field || !activeClip()) return;
     const next = { uid: field.dataset.groupUid, channel: field.dataset.animationChannel,
-      axis: Number(field.dataset.axis), clipUid: activeClip().uid };
+      axis: Number(field.dataset.axis), side: field.dataset.animationSide || 'post', clipUid: activeClip().uid };
     if (!matches(field) || target.clipUid !== next.clipUid) lastSource = UNSET;
     target = next; refresh();
   });

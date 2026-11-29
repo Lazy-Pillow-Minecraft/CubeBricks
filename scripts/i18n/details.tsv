@@ -1,0 +1,96 @@
+Crop | トリミング | 자르기 | Recortar | Recortar | Recadrer | Zuschneiden | Обрезать | Ritaglia
+Repeat | 繰り返す | 반복 | Repetir | Repetir | Répéter | Wiederholen | Повторять | Ripeti
+Stretch | 引き伸ばす | 늘이기 | Estirar | Esticar | Étirer | Strecken | Растянуть | Allunga
+Application | アプリケーション | 애플리케이션 | Aplicación | Aplicativo | Application | Anwendung | Приложение | Applicazione
+Color curve | カラーカーブ | 색상 곡선 | Curva de color | Curva de cores | Courbe de couleur | Farbkurve | Цветовая кривая | Curva colore
+Color space curve | 色空間カーブ | 색 공간 곡선 | Curva del espacio de color | Curva do espaço de cores | Courbe d’espace colorimétrique | Farbraumkurve | Кривая цветового пространства | Curva nello spazio colore
+Handles | ハンドル | 핸들 | Manejadores | Alças | Poignées | Griffe | Ручки | Maniglie
+Roll | ロール | 롤 | Alabeo | Rolagem | Roulis | Rollen | Крен | Rollio
+Segments | 分割数 | 구간 수 | Segmentos | Segmentos | Segments | Segmente | Сегменты | Segmenti
+Tangents | 接線 | 접선 | Tangentes | Tangentes | Tangentes | Tangenten | Касательные | Tangenti
+XYZ values | XYZ の値 | XYZ 값 | Valores XYZ | Valores XYZ | Valeurs XYZ | XYZ-Werte | Значения XYZ | Valori XYZ
+Render type | 描画方式 | 렌더링 유형 | Tipo de renderizado | Tipo de renderização | Type de rendu | Darstellungsart | Тип отображения | Tipo di rendering
+Subdivisions | 分割数 | 세분화 수 | Subdivisiones | Subdivisões | Subdivisions | Unterteilungen | Подразделения | Suddivisioni
+Texture group | テクスチャグループ | 텍스처 그룹 | Grupo de texturas | Grupo de texturas | Groupe de textures | Texturgruppe | Группа текстур | Gruppo di texture
+Texture layer | テクスチャレイヤー | 텍스처 레이어 | Capa de textura | Camada de textura | Calque de texture | Texturebene | Слой текстуры | Livello texture
+Tiled texture settings | タイルテクスチャ設定 | 타일 텍스처 설정 | Ajustes de textura en mosaico | Configurações da textura repetida | Paramètres de texture répétée | Einstellungen gekachelter Texturen | Параметры повторяющейся текстуры | Impostazioni texture ripetuta
+Element copy | 要素コピー | 요소 복사 | Copia de elementos | Cópia de elementos | Copie d’éléments | Elementkopie | Копирование элементов | Copia elementi
+Ellipse | 楕円 | 타원 | Elipse | Elipse | Ellipse | Ellipse | Эллипс | Ellisse
+Compact mode | コンパクト表示 | 간략 모드 | Modo compacto | Modo compacto | Mode compact | Kompaktmodus | Компактный режим | Modalità compatta
+Compact mode: color picking only | コンパクト表示：取色のみ | 간략 모드: 색상 선택만 | Modo compacto: solo selección de color | Modo compacto: apenas seleção de cores | Mode compact : sélection de couleur uniquement | Kompaktmodus: nur Farbauswahl | Компактный режим: только выбор цвета | Modalità compatta: solo selezione colore
+Confirm and close | 確定して閉じる | 확인 후 닫기 | Confirmar y cerrar | Confirmar e fechar | Confirmer et fermer | Bestätigen und schließen | Подтвердить и закрыть | Conferma e chiudi
+Connect frame and layer | フレームとレイヤーを接続 | 프레임과 레이어 연결 | Conectar fotograma y capa | Conectar quadro e camada | Relier l’image et le calque | Bild und Ebene verbinden | Соединить кадр и слой | Collega fotogramma e livello
+Disconnect frame and layer | フレームとレイヤーの接続を解除 | 프레임과 레이어 연결 해제 | Desconectar fotograma y capa | Desconectar quadro e camada | Séparer l’image et le calque | Bild und Ebene trennen | Разъединить кадр и слой | Scollega fotogramma e livello
+Contained-cube edge | 内包立方体の辺 | 내부 큐브 모서리 | Borde del cubo contenido | Aresta do cubo contido | Arête du cube contenu | Kante des enthaltenen Würfels | Ребро вложенного куба | Bordo del cubo contenuto
+Contiguous color | 隣接する同色範囲 | 인접한 같은 색상 | Color contiguo | Cor contígua | Couleur contiguë | Zusammenhängende Farbe | Смежный цвет | Colore contiguo
+Controller node | 制御ノード | 제어 노드 | Nodo controlador | Nó controlador | Nœud de contrôle | Steuerknoten | Управляющий узел | Nodo di controllo
+Copied selection | 選択範囲をコピーしました | 선택 영역 복사됨 | Selección copiada | Seleção copiada | Sélection copiée | Auswahl kopiert | Выделение скопировано | Selezione copiata
+Copy count | コピー数 | 복사 개수 | Número de copias | Número de cópias | Nombre de copies | Kopienanzahl | Число копий | Numero copie
+Copy to clipboard | クリップボードにコピー | 클립보드에 복사 | Copiar al portapapeles | Copiar para a área de transferência | Copier dans le presse-papiers | In Zwischenablage kopieren | Копировать в буфер обмена | Copia negli appunti
+Corner radius | 角の丸み | 모서리 반지름 | Radio de esquina | Raio dos cantos | Rayon des coins | Eckenradius | Радиус углов | Raggio angoli
+Creating… | 作成中… | 생성 중… | Creando… | Criando… | Création… | Wird erstellt… | Создание… | Creazione…
+Cube added | 立方体を追加しました | 큐브 추가됨 | Cubo añadido | Cubo adicionado | Cube ajouté | Würfel hinzugefügt | Куб добавлен | Cubo aggiunto
+Cube appearance animation | 立方体の出現アニメーション | 큐브 등장 애니메이션 | Animación de aparición del cubo | Animação de aparecimento do cubo | Animation d’apparition du cube | Erscheinungsanimation des Würfels | Анимация появления куба | Animazione comparsa cubo
+Cube disappearance animation | 立方体の消失アニメーション | 큐브 사라짐 애니메이션 | Animación de desaparición del cubo | Animação de desaparecimento do cubo | Animation de disparition du cube | Verschwindungsanimation des Würfels | Анимация исчезновения куба | Animazione scomparsa cubo
+Cube column thickness | 立方体列の太さ | 큐브 기둥 두께 | Grosor de columna de cubos | Espessura da coluna de cubos | Épaisseur de colonne de cubes | Dicke der Würfelsäule | Толщина столбца кубов | Spessore colonna di cubi
+Cube edge | 立方体の辺 | 큐브 모서리 | Borde del cubo | Aresta do cubo | Arête du cube | Würfelkante | Ребро куба | Spigolo del cubo
+Cube size | 立方体のサイズ | 큐브 크기 | Tamaño del cubo | Tamanho do cubo | Taille du cube | Würfelgröße | Размер куба | Dimensione cubo
+CubeBricks export options | CubeBricks の書き出し設定 | CubeBricks 내보내기 옵션 | Opciones de exportación de CubeBricks | Opções de exportação do CubeBricks | Options d’export CubeBricks | CubeBricks-Exportoptionen | Параметры экспорта CubeBricks | Opzioni esportazione CubeBricks
+CubeBricks Model | CubeBricks モデル | CubeBricks 모델 | Modelo CubeBricks | Modelo CubeBricks | Modèle CubeBricks | CubeBricks-Modell | Модель CubeBricks | Modello CubeBricks
+CubeBricks Palette | CubeBricks パレット | CubeBricks 팔레트 | Paleta CubeBricks | Paleta CubeBricks | Palette CubeBricks | CubeBricks-Palette | Палитра CubeBricks | Tavolozza CubeBricks
+Cut point cleared | 切断点をクリアしました | 자르기 점 지워짐 | Punto de corte borrado | Ponto de corte limpo | Point de coupe effacé | Schnittpunkt gelöscht | Точка разреза сброшена | Punto di taglio cancellato
+Cycle snap precision | スナップ精度を順番に切り替え | 스냅 정밀도 순환 | Alternar precisión de ajuste | Alternar precisão de encaixe | Faire défiler la précision d’accrochage | Rastergenauigkeit durchschalten | Переключать точность привязки | Scorri precisioni di aggancio
+Delete a single history node | 履歴ノードを 1 つ削除 | 기록 노드 하나 삭제 | Eliminar un solo nodo del historial | Excluir apenas um nó do histórico | Supprimer un seul nœud d’historique | Einzelnen Verlaufsknoten löschen | Удалить один узел истории | Elimina un singolo nodo della cronologia
+Branch | 分岐 | 가지 | Rama | Ramo | Branche | Zweig | Ветвь | Ramo
+Delete group and contents | グループと内容を削除 | 그룹과 내용 삭제 | Eliminar grupo y contenido | Excluir grupo e conteúdo | Supprimer le groupe et son contenu | Gruppe und Inhalt löschen | Удалить группу и содержимое | Elimina gruppo e contenuto
+Delete this node only | このノードのみ削除 | 이 노드만 삭제 | Eliminar solo este nodo | Excluir apenas este nó | Supprimer ce nœud uniquement | Nur diesen Knoten löschen | Удалить только этот узел | Elimina solo questo nodo
+Do not update UV automatically | UV を自動更新しない | UV 자동 갱신 안 함 | No actualizar UV automáticamente | Não atualizar UVs automaticamente | Ne pas mettre à jour les UV automatiquement | UVs nicht automatisch aktualisieren | Не обновлять UV автоматически | Non aggiornare automaticamente le UV
+Drag axis widget | 軸ウィジェットをドラッグ | 축 위젯 드래그 | Arrastrar indicador de ejes | Arrastar indicador de eixos | Glisser le repère d’axes | Achsenwidget ziehen | Перетащить виджет осей | Trascina indicatore assi
+Drag to move · Wheel to scale | ドラッグで移動 · ホイールで拡大縮小 | 드래그로 이동 · 휠로 크기 조절 | Arrastrar para mover · Rueda para escalar | Arraste para mover · Roda para escalar | Glisser pour déplacer · Molette pour redimensionner | Ziehen zum Verschieben · Mausrad zum Skalieren | Перетаскивание — перемещение · Колёсико — масштаб | Trascina per spostare · Rotella per scalare
+Duplicated selection in place | 選択範囲をその場で複製しました | 선택 영역 제자리 복제됨 | Selección duplicada en el sitio | Seleção duplicada no lugar | Sélection dupliquée sur place | Auswahl an Ort und Stelle dupliziert | Выделение дублировано на месте | Selezione duplicata sul posto
+Bone added | ボーンを追加しました | 본 추가됨 | Hueso añadido | Osso adicionado | Os ajouté | Knochen hinzugefügt | Кость добавлена | Osso aggiunto
+Generated object | 生成オブジェクト | 생성된 오브젝트 | Objeto generado | Objeto gerado | Objet généré | Erzeugtes Objekt | Созданный объект | Oggetto generato
+Corrupted record | 記録が破損しています | 손상된 기록 | Registro dañado | Registro corrompido | Enregistrement corrompu | Beschädigter Eintrag | Повреждённая запись | Registrazione danneggiata
+Amethyst | アメジスト | 자수정 | Amatista | Ametista | Améthyste | Amethyst | Аметист | Ametista
+Amber Blocks | 琥珀・カラーブロック | 호박·색상 블록 | Ámbar por bloques | Âmbar em blocos | Ambre en blocs | Bernstein-Farbflächen | Янтарь, цветовые блоки | Ambra a blocchi
+Amethyst Blocks | アメジスト・カラーブロック | 자수정·색상 블록 | Amatista por bloques | Ametista em blocos | Améthyste en blocs | Amethyst-Farbflächen | Аметист, цветовые блоки | Ametista a blocchi
+Tundra Blocks | 苔原・カラーブロック | 툰드라·색상 블록 | Tundra por bloques | Tundra em blocos | Toundra en blocs | Tundra-Farbflächen | Тундра, цветовые блоки | Tundra a blocchi
+Ember Blocks | 溶岩・カラーブロック | 불씨·색상 블록 | Brasa por bloques | Brasa em blocos | Braise en blocs | Glut-Farbflächen | Угольки, цветовые блоки | Brace a blocchi
+Deep Sea Blocks | 深海・カラーブロック | 심해·색상 블록 | Mar profundo por bloques | Mar profundo em blocos | Mer profonde en blocs | Tiefsee-Farbflächen | Глубокое море, цветовые блоки | Mare profondo a blocchi
+Monochrome Blocks | モノクロ・カラーブロック | 흑백·색상 블록 | Monocromo por bloques | Monocromático em blocos | Monochrome en blocs | Monochrome Farbflächen | Монохромные цветовые блоки | Monocromatico a blocchi
+Monochrome | モノクロ | 흑백 | Monocromo | Monocromático | Monochrome | Monochrom | Монохромный | Monocromatico
+Tundra | 苔原 | 툰드라 | Tundra | Tundra | Toundra | Tundra | Тундра | Tundra
+Deep Sea | 深海 | 심해 | Mar profundo | Mar profundo | Mer profonde | Tiefsee | Глубокое море | Mare profondo
+FPS | FPS | FPS | FPS | FPS | IPS | FPS | Кадров/с | FPS
+Model capture | モデル撮影 | 모델 캡처 | Captura del modelo | Captura do modelo | Capture du modèle | Modellaufnahme | Снимок модели | Cattura modello
+Image editing is not implemented yet | 画像編集はまだ未実装です | 이미지 편집은 아직 지원하지 않습니다 | La edición de imágenes aún no está implementada | A edição de imagens ainda não foi implementada | L’édition d’images n’est pas encore disponible | Bildbearbeitung ist noch nicht implementiert | Редактирование изображений пока не реализовано | La modifica immagini non è ancora disponibile
+Polygon editing is not implemented yet | ポリゴン編集はまだ未実装です | 폴리곤 편집은 아직 지원하지 않습니다 | La edición de polígonos aún no está implementada | A edição de polígonos ainda não foi implementada | L’édition de polygones n’est pas encore disponible | Polygonbearbeitung ist noch nicht implementiert | Редактирование полигонов пока не реализовано | La modifica poligoni non è ancora disponibile
+Unknown | 不明 | 알 수 없음 | Desconocido | Desconhecido | Inconnu | Unbekannt | Неизвестно | Sconosciuto
+Shape subdivisions | シェイプの分割数 | 도형 세분화 수 | Subdivisiones de la forma | Subdivisões da forma | Subdivisions de la forme | Unterteilungen der Form | Подразделения фигуры | Suddivisioni della forma
+Skin texture | スキンテクスチャ | 스킨 텍스처 | Textura del aspecto | Textura da skin | Texture de skin | Skin-Textur | Текстура скина | Texture skin
+Skin preview | スキンプレビュー | 스킨 미리 보기 | Vista previa del aspecto | Prévia da skin | Aperçu du skin | Skin-Vorschau | Предпросмотр скина | Anteprima skin
+Project cover | プロジェクトの表紙 | 프로젝트 표지 | Portada del proyecto | Capa do projeto | Couverture du projet | Projektvorschaubild | Обложка проекта | Copertina progetto
+Project home page | プロジェクトのホーム画面 | 프로젝트 홈 화면 | Página inicial del proyecto | Página inicial do projeto | Page d’accueil du projet | Projektstartseite | Главная страница проекта | Pagina iniziale progetto
+Render | 描画 | 렌더링 | Renderizar | Renderizar | Rendre | Rendern | Рендер | Rendering
+Selected pixels | 選択したピクセル | 선택한 픽셀 | Píxeles seleccionados | Pixels selecionados | Pixels sélectionnés | Ausgewählte Pixel | Выделенные пиксели | Pixel selezionati
+Variable | 変数 | 변수 | Variable | Variável | Variable | Variable | Переменная | Variabile
+Clipboard image | クリップボードの画像 | 클립보드 이미지 | Imagen del portapapeles | Imagem da área de transferência | Image du presse-papiers | Zwischenablagebild | Изображение буфера обмена | Immagine degli appunti
+Cube group | 立方体グループ | 큐브 그룹 | Grupo de cubos | Grupo de cubos | Groupe de cubes | Würfelgruppe | Группа кубов | Gruppo di cubi
+Region limits | 領域制限 | 영역 제한 | Límites de región | Limites de região | Limites de zone | Bereichsgrenzen | Ограничения области | Limiti dell’area
+Node mark | ノードの印 | 노드 표시 | Marca del nodo | Marca do nó | Marque du nœud | Knotenmarkierung | Метка узла | Indicatore nodo
+Invalid faces | 無効な面 | 유효하지 않은 면 | Caras no válidas | Faces inválidas | Faces invalides | Ungültige Flächen | Недопустимые грани | Facce non valide
+Screen-space gradient endpoint | スクリーン空間グラデーションの終点 | 화면 공간 그라데이션 끝점 | Extremo del degradado en pantalla | Extremo do gradiente na tela | Extrémité du dégradé en espace écran | Endpunkt des Bildschirmverlaufs | Конец экранного градиента | Estremo gradiente nello spazio schermo
+Face-gradient endpoint | 面グラデーションの終点 | 면 그라데이션 끝점 | Extremo del degradado de cara | Extremo do gradiente da face | Extrémité du dégradé de face | Endpunkt des Flächenverlaufs | Конец градиента грани | Estremo gradiente della faccia
+Skin project | スキンプロジェクト | 스킨 프로젝트 | Proyecto de aspecto | Projeto de skin | Projet de skin | Skin-Projekt | Проект скина | Progetto skin
+Screen-space | スクリーン空間 | 화면 공간 | Espacio de pantalla | Espaço da tela | Espace écran | Bildschirmraum | Экранное пространство | Spazio schermo
+All groups | すべてのグループ | 모든 그룹 | Todos los grupos | Todos os grupos | Tous les groupes | Alle Gruppen | Все группы | Tutti i gruppi
+Animation information | アニメーション情報 | 애니메이션 정보 | Información de la animación | Informações da animação | Informations sur l’animation | Animationsinformationen | Сведения об анимации | Informazioni animazione
+Animation keyframes | アニメーションのキーフレーム | 애니메이션 키프레임 | Fotogramas clave de animación | Quadros-chave da animação | Images clés d’animation | Animationsschlüsselbilder | Ключевые кадры анимации | Fotogrammi chiave animazione
+Animation files | アニメーションファイル | 애니메이션 파일 | Archivos de animación | Arquivos de animação | Fichiers d’animation | Animationsdateien | Файлы анимации | File di animazione
+Entries | 件 | 개 | Registros | Registros | Entrées | Einträge | Записи | Voci
+Handle | ハンドル | 핸들 | Manejador | Alça | Poignée | Griff | Ручка | Maniglia
+Object properties | オブジェクトのプロパティ | 오브젝트 속성 | Propiedades del objeto | Propriedades do objeto | Propriétés de l’objet | Objekteigenschaften | Свойства объекта | Proprietà dell’oggetto
+Dock panel heights | ドックパネルの高さ | 도크 패널 높이 | Alturas de paneles acoplados | Alturas dos painéis acoplados | Hauteur des panneaux ancrés | Höhen der Dockfelder | Высота закреплённых панелей | Altezze pannelli ancorati
+UV | UV | UV | UV | UV | UV | UV | UV | UV
+Reference image from clipboard | クリップボードからの参照画像 | 클립보드 참조 이미지 | Imagen de referencia del portapapeles | Imagem de referência da área de transferência | Image de référence du presse-papiers | Referenzbild aus der Zwischenablage | Референс из буфера обмена | Immagine di riferimento dagli appunti
+Particle resources | パーティクルリソース | 파티클 리소스 | Recursos de partículas | Recursos de partículas | Ressources de particules | Partikelressourcen | Ресурсы частиц | Risorse particelle

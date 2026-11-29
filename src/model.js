@@ -4,6 +4,7 @@ import { normalizeAnimations } from './animation/model.js';
 import { normalizeMolangVariables } from './common/molang/variables.js';
 import { collectAnimationVariables } from './animation/variable-discovery.js';
 import { importBlockbenchAnimations, exportBlockbenchAnimations } from './animation/blockbench.js';
+import { animationCurveOptions } from './common/core/animation-format.js';
 import { modifierRegistry } from './common/config/modifiers.js';
 import { operatorRegistry } from './common/config/operators.js';
 import { formatRules, projectSizeBounds, bedrockLimitBox, javaBlockSizeIsValid } from './common/core/format-constraints.js';
@@ -23,6 +24,7 @@ import { booleanProperty, cloneData } from './model/value-normalization.js';
 import { importBlockbenchCubeUv } from './model/formats/blockbench-uv.js';
 import { captureBakeFrames, restoreBakeFrames } from './model/procedural-bake-frames.js';
 import { getBlockbenchBoxUv, rescaleRotationPoint } from './common/core/geometry-utils.js';
+import { inflatedCubeEndpoints } from './common/core/cube-inflate.js';
 import { axisDirectionPrefix, flipDirectionalName, withDirectionPrefix } from './common/core/directional-names.js';
 import {
   affineCompose, affineIdentity, affineIsIdentity,
@@ -1526,7 +1528,7 @@ export function importBlockbench(data) {
     formatData.javaBlockBoundsEnabled = booleanProperty(data.java_block_bounds ?? formatData.javaBlockBoundsEnabled, true)
       && javaBlockSizeIsValid({ elements });
   }
-  const animations = importBlockbenchAnimations(data.animations, groups, data.name);
+  const animations = importBlockbenchAnimations(data.animations, groups, data.name, data.meta?.format_version);
   return new CubeBricksProject({
     name: data.name || 'imported_model',
     formatId,
@@ -1642,10 +1644,8 @@ export function transformCubeFromWorld(source, affine, parentChain, preserveUid 
   // Rescale belongs to the original pose's local axes. Re-express its actual
   // inflated extents before changing the pose, then undo the new pose's scale.
   // Otherwise a quarter turn changes the dominant Euler axis and deforms it.
-  const signs = cube.size.map(value => value < 0 ? -1 : 1);
   const rescaledInflate = cube.rescale ? Number(cube.inflate) || 0 : 0;
-  const originalFrom = cube.rescale ? baseFrom.map((value, axis) => value - signs[axis] * rescaledInflate) : baseFrom;
-  const originalTo = cube.rescale ? baseTo.map((value, axis) => value + signs[axis] * rescaledInflate) : baseTo;
+  const { from: originalFrom, to: originalTo } = inflatedCubeEndpoints(baseFrom, baseTo.map((value, axis) => value - baseFrom[axis]), rescaledInflate);
   const fromOffset = matrixVector(handednessFix, rescaleRotationPoint(originalFrom, basePivot, cube.rotation, cube.rescale)
     .map((value, axis) => value - basePivot[axis]));
   const toOffset = matrixVector(handednessFix, rescaleRotationPoint(originalTo, basePivot, cube.rotation, cube.rescale)
@@ -1655,9 +1655,9 @@ export function transformCubeFromWorld(source, affine, parentChain, preserveUid 
   // dimensions. Order endpoints using the original per-axis signs so baking
   // preserves negative geometry instead of normalizing it into a positive box.
   const from = localPivot.map((value, axis) => value + (cube.size[axis] < 0
-    ? Math.max(fromOffset[axis], toOffset[axis]) : Math.min(fromOffset[axis], toOffset[axis])) / nextScale[axis] + signs[axis] * rescaledInflate);
+    ? Math.max(fromOffset[axis], toOffset[axis]) : Math.min(fromOffset[axis], toOffset[axis])) / nextScale[axis] + rescaledInflate);
   const to = localPivot.map((value, axis) => value + (cube.size[axis] < 0
-    ? Math.min(fromOffset[axis], toOffset[axis]) : Math.max(fromOffset[axis], toOffset[axis])) / nextScale[axis] - signs[axis] * rescaledInflate);
+    ? Math.min(fromOffset[axis], toOffset[axis]) : Math.max(fromOffset[axis], toOffset[axis])) / nextScale[axis] - rescaledInflate);
   const faces = mirrored ? mirrorCubeFacesAcrossLocalX(cube.faces, cube.uvMode === 'face') : cloneData(cube.faces);
   return new Cube({
     ...cloneData(cube), uid: preserveUid ? cube.uid : undefined,
@@ -2317,7 +2317,7 @@ export function exportBlockbench(project, textureAssets = []) {
     unhandled_root_fields: {},
     resolution: { width: project.textureSize[0], height: project.textureSize[1] },
     render_type: project.renderType,
-    ...(project.animations.length ? { animations: exportBlockbenchAnimations(project.animations, project.groups, project.molangVariables) } : {}),
+    ...(project.animations.length ? { animations: exportBlockbenchAnimations(project.animations, project.groups, project.molangVariables, animationCurveOptions(project)) } : {}),
     elements,
     outliner: project.outliner.flatMap(uidValue => {
       const node = visit(uidValue);

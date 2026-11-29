@@ -1,0 +1,219 @@
+Move up | 上へ移動 | 위로 이동 | Subir | Mover para cima | Monter | Nach oben | Переместить вверх | Sposta su
+Move down | 下へ移動 | 아래로 이동 | Bajar | Mover para baixo | Descendre | Nach unten | Переместить вниз | Sposta giù
+Move to top | 最上部へ移動 | 맨 위로 이동 | Mover al principio | Mover para o início | Placer en haut | Ganz nach oben | Переместить в начало | Sposta in cima
+Move to bottom | 最下部へ移動 | 맨 아래로 이동 | Mover al final | Mover para o fim | Placer en bas | Ganz nach unten | Переместить в конец | Sposta in fondo
+Move up one layer | 1 レイヤー上へ移動 | 한 레이어 위로 이동 | Subir una capa | Subir uma camada | Monter d’un calque | Eine Ebene nach oben | На один слой вверх | Sposta un livello su
+Move down one layer | 1 レイヤー下へ移動 | 한 레이어 아래로 이동 | Bajar una capa | Descer uma camada | Descendre d’un calque | Eine Ebene nach unten | На один слой вниз | Sposta un livello giù
+Move in hierarchy | 階層内で移動 | 계층에서 이동 | Mover en la jerarquía | Mover na hierarquia | Déplacer dans la hiérarchie | In Hierarchie verschieben | Переместить в иерархии | Sposta nella gerarchia
+Move / rotate only | 移動・回転のみ | 이동 / 회전만 | Solo mover y rotar | Apenas mover e girar | Déplacement et rotation uniquement | Nur verschieben / drehen | Только перемещение и вращение | Solo spostamento e rotazione
+Move snap | 移動スナップ | 이동 스냅 | Ajuste de movimiento | Encaixe de movimento | Accrochage du déplacement | Verschieberaster | Привязка перемещения | Aggancio spostamento
+Multi-selection transform mode | 複数選択の変換方式 | 다중 선택 변환 모드 | Modo de transformación múltiple | Modo de transformação múltipla | Mode de transformation multiple | Transformationsmodus für Mehrfachauswahl | Режим преобразования нескольких объектов | Modalità trasformazione multipla
+Multiplier | 倍率 | 배율 | Multiplicador | Multiplicador | Multiplicateur | Multiplikator | Множитель | Moltiplicatore
+Multiply | 乗算 | 곱하기 | Multiplicar | Multiplicar | Produit | Multiplizieren | Умножение | Moltiplica
+Negative size | 負のサイズ | 음수 크기 | Tamaño negativo | Tamanho negativo | Dimension négative | Negative Größe | Отрицательный размер | Dimensione negativa
+Next tool | 次のツール | 다음 도구 | Herramienta siguiente | Próxima ferramenta | Outil suivant | Nächstes Werkzeug | Следующий инструмент | Strumento successivo
+Previous tool | 前のツール | 이전 도구 | Herramienta anterior | Ferramenta anterior | Outil précédent | Vorheriges Werkzeug | Предыдущий инструмент | Strumento precedente
+No face selected | 面が選択されていません | 선택한 면 없음 | Ninguna cara seleccionada | Nenhuma face selecionada | Aucune face sélectionnée | Keine Fläche ausgewählt | Грань не выбрана | Nessuna faccia selezionata
+No frame elements | フレーム要素はありません | 프레임 요소 없음 | No hay elementos de fotograma | Nenhum elemento de quadro | Aucun élément d’image | Keine Bildelemente | Нет элементов кадров | Nessun elemento fotogramma
+No layer selected | レイヤーが選択されていません | 선택한 레이어 없음 | Ninguna capa seleccionada | Nenhuma camada selecionada | Aucun calque sélectionné | Keine Ebene ausgewählt | Слой не выбран | Nessun livello selezionato
+No texture | テクスチャなし | 텍스처 없음 | Sin textura | Sem textura | Aucune texture | Keine Textur | Нет текстуры | Nessuna texture
+Not created | 未作成 | 생성되지 않음 | No creado | Não criado | Non créé | Nicht erstellt | Не создано | Non creato
+Not imported | 未インポート | 가져오지 않음 | No importado | Não importado | Non importé | Nicht importiert | Не импортировано | Non importato
+Nothing to redo | やり直す操作はありません | 다시 실행할 작업 없음 | Nada que rehacer | Nada para refazer | Rien à rétablir | Nichts zu wiederholen | Нечего повторять | Nulla da ripetere
+Nothing to undo | 元に戻す操作はありません | 실행 취소할 작업 없음 | Nada que deshacer | Nada para desfazer | Rien à annuler | Nichts rückgängig zu machen | Нечего отменять | Nulla da annullare
+Object deleted | オブジェクトを削除しました | 오브젝트 삭제됨 | Objeto eliminado | Objeto excluído | Objet supprimé | Objekt gelöscht | Объект удалён | Oggetto eliminato
+Offscreen render | オフスクリーン描画 | 오프스크린 렌더링 | Renderizado fuera de pantalla | Renderização fora da tela | Rendu hors écran | Außerhalb des Bildschirms rendern | Внеэкранный рендер | Rendering fuori schermo
+Opacity % | 不透明度 % | 불투명도 % | Opacidad % | Opacidade % | Opacité % | Deckkraft % | Непрозрачность % | Opacità %
+Comparing working history | 作業履歴を比較中 | 작업 기록 비교 중 | Comparando historial de trabajo | Comparando histórico de trabalho | Comparaison de l’historique de travail | Arbeitsverlauf wird verglichen | Сравнение рабочей истории | Confronto cronologia di lavoro
+Extracting project | プロジェクトを展開中 | 프로젝트 압축 푸는 중 | Extrayendo proyecto | Extraindo projeto | Extraction du projet | Projekt wird entpackt | Распаковка проекта | Estrazione progetto
+Loading model and textures | モデルとテクスチャを読み込み中 | 모델과 텍스처 불러오는 중 | Cargando modelo y texturas | Carregando modelo e texturas | Chargement du modèle et des textures | Modell und Texturen werden geladen | Загрузка модели и текстур | Caricamento modello e texture
+Opening project | プロジェクトを開いています | 프로젝트 여는 중 | Abriendo proyecto | Abrindo projeto | Ouverture du projet | Projekt wird geöffnet | Открытие проекта | Apertura progetto
+Reading project file | プロジェクトファイルを読み取り中 | 프로젝트 파일 읽는 중 | Leyendo archivo del proyecto | Lendo arquivo do projeto | Lecture du fichier de projet | Projektdatei wird gelesen | Чтение файла проекта | Lettura file progetto
+Operation history limit | 操作履歴の上限 | 작업 기록 한도 | Límite del historial de operaciones | Limite do histórico de operações | Limite de l’historique des opérations | Limit für Bearbeitungsverlauf | Лимит истории операций | Limite cronologia operazioni
+Origin | 原点 | 원점 | Origen | Origem | Origine | Ursprung | Начало координат | Origine
+Outgoing handle | 出側ハンドル | 나가는 핸들 | Manejador de salida | Alça de saída | Poignée de sortie | Ausgehender Griff | Исходящая ручка | Maniglia in uscita
+Outliner actions | 階層リストの操作 | 계층 목록 작업 | Acciones de jerarquía | Ações da hierarquia | Actions de la hiérarchie | Hierarchieaktionen | Действия иерархии | Azioni gerarchia
+Output | 出力 | 출력 | Salida | Saída | Sortie | Ausgabe | Вывод | Uscita
+Overall edge | 全体の辺 | 전체 모서리 | Borde general | Aresta geral | Bord global | Gesamtkante | Общая кромка | Bordo complessivo
+Padding | 余白 | 여백 | Margen | Margem | Marge | Abstand | Отступ | Margine
+Padding pixels | 余白ピクセル | 여백 픽셀 | Píxeles de margen | Pixels de margem | Pixels de marge | Abstandspixel | Пиксели отступа | Pixel di margine
+Paint color | 描画色 | 페인트 색상 | Color de pintura | Cor de pintura | Couleur de peinture | Malfarbe | Цвет рисования | Colore pittura
+Paint group explode spacing | 描画時のグループ展開間隔 | 페인트 그룹 분리 간격 | Separación de grupos al pintar | Espaçamento dos grupos ao pintar | Espacement des groupes en peinture | Gruppenabstand beim Malen | Расстояние разнесения групп при рисовании | Distanza gruppi separati in pittura
+Paint selection | 描画の選択範囲 | 페인트 선택 영역 | Selección de pintura | Seleção de pintura | Sélection de peinture | Malauswahl | Выделение для рисования | Selezione pittura
+Paint symmetry | 描画の対称性 | 페인트 대칭 | Simetría de pintura | Simetria de pintura | Symétrie de peinture | Malsymmetrie | Симметрия рисования | Simmetria pittura
+Paint texture | テクスチャに描画 | 텍스처 페인트 | Pintar textura | Pintar textura | Peindre la texture | Textur bemalen | Рисование текстуры | Dipingi texture
+Painting tools | 描画ツール | 페인트 도구 | Herramientas de pintura | Ferramentas de pintura | Outils de peinture | Malwerkzeuge | Инструменты рисования | Strumenti pittura
+Pan | 平行移動 | 화면 이동 | Desplazar vista | Deslocar vista | Déplacer la vue | Ansicht verschieben | Панорамирование | Sposta vista
+Parent space | 親座標系 | 부모 좌표계 | Espacio del padre | Espaço do pai | Repère du parent | Übergeordnetes Koordinatensystem | Система координат родителя | Spazio del genitore
+Pasted elements | 要素を貼り付けました | 요소 붙여넣음 | Elementos pegados | Elementos colados | Éléments collés | Elemente eingefügt | Элементы вставлены | Elementi incollati
+Per-face UV | 面ごとの UV | 면별 UV | UV por cara | UVs por face | UV par face | Flächenweise UV | UV по граням | UV per faccia
+Pixel grid | ピクセルグリッド | 픽셀 격자 | Cuadrícula de píxeles | Grade de pixels | Grille de pixels | Pixelraster | Пиксельная сетка | Griglia pixel
+Placeholder | プレースホルダー | 자리 표시자 | Marcador de posición | Marcador de posição | Espace réservé | Platzhalter | Заглушка | Segnaposto
+Player reference | プレイヤーの参照モデル | 플레이어 참조 | Referencia del jugador | Referência do jogador | Référence du joueur | Spielerreferenz | Референс игрока | Riferimento giocatore
+Player reference texture | プレイヤー参照テクスチャ | 플레이어 참조 텍스처 | Textura de referencia del jugador | Textura de referência do jogador | Texture de référence du joueur | Spielerreferenztextur | Текстура референса игрока | Texture riferimento giocatore
+PNG image | PNG 画像 | PNG 이미지 | Imagen PNG | Imagem PNG | Image PNG | PNG-Bild | Изображение PNG | Immagine PNG
+Pointer fade radius | ポインター周囲の透明化半径 | 포인터 흐림 반지름 | Radio de atenuación del puntero | Raio de esmaecimento do ponteiro | Rayon d’atténuation du pointeur | Ausblendradius des Mauszeigers | Радиус затухания вокруг указателя | Raggio attenuazione puntatore
+Pointer hover alpha | ポインター下のアルファ | 포인터 아래 알파 | Alfa bajo el puntero | Alfa sob o ponteiro | Alpha sous le pointeur | Alpha unter dem Mauszeiger | Альфа при наведении | Alfa al passaggio del puntatore
+Polygonal prism | 多角柱 | 다각기둥 | Prisma poligonal | Prisma poligonal | Prisme polygonal | Polygonprisma | Многоугольная призма | Prisma poligonale
+Pose | 姿勢 | 자세 | Pose | Pose | Pose | Haltung | Поза | Posa
+Precise rotation | 精密な回転 | 정밀 회전 | Rotación precisa | Rotação precisa | Rotation précise | Präzise Drehung | Точное вращение | Rotazione precisa
+Preparing layer… | レイヤーを準備中… | 레이어 준비 중… | Preparando capa… | Preparando camada… | Préparation du calque… | Ebene wird vorbereitet… | Подготовка слоя… | Preparazione livello…
+Preparing UVs… | UV を準備中… | UV 준비 중… | Preparando UV… | Preparando UVs… | Préparation des UV… | UVs werden vorbereitet… | Подготовка UV… | Preparazione UV…
+Preserve alpha while painting | 描画時にアルファを保持 | 페인트 중 알파 유지 | Conservar alfa al pintar | Preservar alfa ao pintar | Préserver l’alpha pendant la peinture | Alpha beim Malen erhalten | Сохранять альфа-канал при рисовании | Conserva alfa durante la pittura
+Preserve original UV pixels | 元の UV ピクセルを保持 | 원본 UV 픽셀 유지 | Conservar píxeles UV originales | Preservar pixels UV originais | Préserver les pixels UV d’origine | Ursprüngliche UV-Pixel erhalten | Сохранить исходные пиксели UV | Conserva pixel UV originali
+Preserve Subdivision Edit | 分割編集を保持 | 세분화 편집 유지 | Conservar edición de subdivisiones | Preservar edição de subdivisões | Préserver l’édition des subdivisions | Unterteilungsbearbeitung erhalten | Сохранить редактирование разбиения | Conserva modifica suddivisioni
+Preview color | プレビュー色 | 미리 보기 색상 | Color de vista previa | Cor da prévia | Couleur d’aperçu | Vorschaufarbe | Цвет предпросмотра | Colore anteprima
+Preview disabled | プレビュー無効 | 미리 보기 꺼짐 | Vista previa desactivada | Prévia desativada | Aperçu désactivé | Vorschau deaktiviert | Предпросмотр отключён | Anteprima disattivata
+Prism snapping | 角柱スナップ | 각기둥 스냅 | Ajuste de prisma | Encaixe de prisma | Accrochage du prisme | Prismenraster | Привязка призмы | Aggancio prisma
+Procedural shape | プロシージャルシェイプ | 절차적 도형 | Forma procedural | Forma procedural | Forme procédurale | Prozedurale Form | Процедурная фигура | Forma procedurale
+Project description | プロジェクトの説明 | 프로젝트 설명 | Descripción del proyecto | Descrição do projeto | Description du projet | Projektbeschreibung | Описание проекта | Descrizione progetto
+Conflicting Project History | プロジェクト履歴の競合 | 프로젝트 기록 충돌 | Conflicto de historial del proyecto | Conflito no histórico do projeto | Historique de projet en conflit | Widersprüchlicher Projektverlauf | Конфликт истории проекта | Conflitto nella cronologia del progetto
+Project history tree | プロジェクトの履歴ツリー | 프로젝트 기록 트리 | Árbol del historial del proyecto | Árvore do histórico do projeto | Arbre d’historique du projet | Projektverlaufsbaum | Дерево истории проекта | Albero cronologia progetto
+Project home | プロジェクトのホーム | 프로젝트 홈 | Inicio del proyecto | Início do projeto | Accueil du projet | Projektstartseite | Главная страница проекта | Pagina iniziale progetto
+Project information updated | プロジェクト情報を更新しました | 프로젝트 정보 갱신됨 | Información del proyecto actualizada | Informações do projeto atualizadas | Informations du projet mises à jour | Projektinformationen aktualisiert | Данные проекта обновлены | Informazioni progetto aggiornate
+Project ready. | プロジェクトの準備が完了しました。 | 프로젝트 준비 완료. | Proyecto listo. | Projeto pronto. | Projet prêt. | Projekt bereit. | Проект готов. | Progetto pronto.
+Pure black | 黒一色 | 순수 검정 | Negro puro | Preto puro | Noir pur | Reines Schwarz | Чистый чёрный | Nero puro
+Radial rotation | 放射状回転 | 방사형 회전 | Rotación radial | Rotação radial | Rotation radiale | Radiale Drehung | Радиальное вращение | Rotazione radiale
+Radius | 半径 | 반지름 | Radio | Raio | Rayon | Radius | Радиус | Raggio
+Recover | 復元 | 복구 | Recuperar | Recuperar | Récupérer | Wiederherstellen | Восстановить | Recupera
+Workspace projects | 作業フォルダーのプロジェクト | 작업 폴더 프로젝트 | Proyectos de trabajo | Projetos de trabalho | Projets de travail | Arbeitsprojekte | Рабочие проекты | Progetti di lavoro
+Refresh | 更新 | 새로 고침 | Actualizar | Atualizar | Actualiser | Aktualisieren | Обновить | Aggiorna
+Regular dodecahedron | 正十二面体 | 정십이면체 | Dodecaedro regular | Dodecaedro regular | Dodécaèdre régulier | Regelmäßiges Dodekaeder | Правильный додекаэдр | Dodecaedro regolare
+Reorder | 並べ替え | 순서 변경 | Reordenar | Reordenar | Réordonner | Umsortieren | Изменить порядок | Riordina
+Reference images | 参照画像 | 참조 이미지 | Imágenes de referencia | Imagens de referência | Images de référence | Referenzbilder | Референсные изображения | Immagini di riferimento
+Replace Working Copy | 作業コピーを置き換え | 작업 사본 교체 | Reemplazar copia de trabajo | Substituir cópia de trabalho | Remplacer la copie de travail | Arbeitskopie ersetzen | Заменить рабочую копию | Sostituisci copia di lavoro
+All shortcuts | すべてのショートカット | 모든 단축키 | Todos los atajos | Todos os atalhos | Tous les raccourcis | Alle Tastenkürzel | Все горячие клавиши | Tutte le scorciatoie
+Shortcut | ショートカット | 단축키 | Atajo | Atalho | Raccourci | Tastenkürzel | Горячая клавиша | Scorciatoia
+Built-in texture | 内蔵テクスチャ | 내장 텍스처 | Textura integrada | Textura integrada | Texture intégrée | Integrierte Textur | Встроенная текстура | Texture integrata
+History state | 履歴の状態 | 기록 상태 | Estado del historial | Estado do histórico | État de l’historique | Verlaufszustand | Состояние истории | Stato cronologia
+Return to scene origin | シーン原点に戻る | 장면 원점으로 돌아가기 | Volver al origen de la escena | Voltar à origem da cena | Revenir à l’origine de la scène | Zum Szenenursprung zurück | Вернуться к началу координат сцены | Torna all’origine della scena
+RGB cube | RGB キューブ | RGB 큐브 | Cubo RGB | Cubo RGB | Cube RVB | RGB-Würfel | Куб RGB | Cubo RGB
+Right dock | 右側ドック | 오른쪽 도크 | Panel derecho | Painel direito | Panneau droit | Rechter Dockbereich | Правая панель | Pannello destro
+Right view | 右面図 | 오른쪽 보기 | Vista derecha | Vista direita | Vue de droite | Rechte Ansicht | Вид справа | Vista destra
+Right view (+X) | 右面図（+X） | 오른쪽 보기 (+X) | Vista derecha (+X) | Vista direita (+X) | Vue de droite (+X) | Rechte Ansicht (+X) | Вид справа (+X) | Vista destra (+X)
+Roll angle | ロール角 | 롤 각도 | Ángulo de alabeo | Ângulo de rolagem | Angle de roulis | Rollwinkel | Угол крена | Angolo di rollio
+Rotate clockwise 90° | 時計回りに 90° 回転 | 시계 방향으로 90° 회전 | Girar 90° en sentido horario | Girar 90° no sentido horário | Tourner de 90° dans le sens horaire | 90° im Uhrzeigersinn drehen | Повернуть на 90° по часовой стрелке | Ruota di 90° in senso orario
+Save and close | 保存して閉じる | 저장 후 닫기 | Guardar y cerrar | Salvar e fechar | Enregistrer et fermer | Speichern und schließen | Сохранить и закрыть | Salva e chiudi
+Save as PNG | PNG として保存 | PNG로 저장 | Guardar como PNG | Salvar como PNG | Enregistrer en PNG | Als PNG speichern | Сохранить как PNG | Salva come PNG
+Save CubeBricks Model | CubeBricks モデルを保存 | CubeBricks 모델 저장 | Guardar modelo de CubeBricks | Salvar modelo do CubeBricks | Enregistrer le modèle CubeBricks | CubeBricks-Modell speichern | Сохранить модель CubeBricks | Salva modello CubeBricks
+Scope | 適用範囲 | 적용 범위 | Ámbito | Escopo | Portée | Bereich | Область | Ambito
+Screen | スクリーン | 화면 | Pantalla | Tela | Écran | Bildschirm | Экран | Schermo
+Screen capture | スクリーンショット | 화면 캡처 | Captura de pantalla | Captura de tela | Capture d’écran | Bildschirmaufnahme | Снимок экрана | Cattura schermo
+Screen-space virtual height | スクリーン空間の仮想高さ | 화면 공간 가상 높이 | Altura virtual del espacio de pantalla | Altura virtual do espaço da tela | Hauteur virtuelle en espace écran | Virtuelle Höhe im Bildschirmraum | Виртуальная высота экранного пространства | Altezza virtuale nello spazio schermo
+Search models or entities | モデルまたはエンティティを検索 | 모델 또는 엔티티 검색 | Buscar modelos o entidades | Pesquisar modelos ou entidades | Rechercher des modèles ou entités | Modelle oder Entitäten suchen | Поиск моделей или сущностей | Cerca modelli o entità
+Search name, variant, or ID | 名前・バリエーション・ID を検索 | 이름, 변형 또는 ID 검색 | Buscar nombre, variante o ID | Pesquisar nome, variante ou ID | Rechercher un nom, une variante ou un ID | Name, Variante oder ID suchen | Поиск по имени, варианту или ID | Cerca nome, variante o ID
+Search objects or UID | オブジェクトまたは UID を検索 | 오브젝트 또는 UID 검색 | Buscar objetos o UID | Pesquisar objetos ou UID | Rechercher des objets ou un UID | Objekte oder UID suchen | Поиск объектов или UID | Cerca oggetti o UID
+Second alpha | 終点のアルファ | 끝 알파 | Alfa final | Alfa final | Alpha final | Endalpha | Конечная альфа | Alfa finale
+Second color | 終点の色 | 끝 색상 | Color final | Cor final | Couleur finale | Endfarbe | Конечный цвет | Colore finale
+Segmentation | 分割方法 | 분할 방식 | Segmentación | Segmentação | Segmentation | Segmentierung | Сегментация | Segmentazione
+Selected elements only | 選択中の要素のみ | 선택한 요소만 | Solo elementos seleccionados | Apenas elementos selecionados | Éléments sélectionnés uniquement | Nur ausgewählte Elemente | Только выделенные элементы | Solo elementi selezionati
+Selected elements / total elements | 選択要素数／全要素数 | 선택 요소 / 전체 요소 | Elementos seleccionados / totales | Elementos selecionados / totais | Éléments sélectionnés / total | Ausgewählte / gesamte Elemente | Выделено элементов / всего | Elementi selezionati / totali
+Selected-face UV actions | 選択面の UV 操作 | 선택한 면 UV 작업 | Acciones UV de la cara seleccionada | Ações UV da face selecionada | Actions UV de la face sélectionnée | UV-Aktionen der ausgewählten Fläche | UV-действия выбранной грани | Azioni UV della faccia selezionata
+Selected item pivot | 選択項目のピボット | 선택 항목 피벗 | Pivote del elemento seleccionado | Pivô do item selecionado | Pivot de l’élément sélectionné | Drehpunkt des ausgewählten Elements | Опорная точка выделенного элемента | Perno dell’elemento selezionato
+Selected model preview | 選択モデルのプレビュー | 선택한 모델 미리 보기 | Vista previa del modelo seleccionado | Prévia do modelo selecionado | Aperçu du modèle sélectionné | Vorschau des ausgewählten Modells | Предпросмотр выбранной модели | Anteprima modello selezionato
+Selected modifier baked | 選択モディファイアをベイクしました | 선택한 모디파이어 베이크됨 | Modificador seleccionado horneado | Modificador selecionado consolidado | Modificateur sélectionné précalculé | Ausgewählter Modifikator eingebacken | Выбранный модификатор запечён | Modificatore selezionato consolidato
+Selected node color | 選択ノードの色 | 선택한 노드 색상 | Color del nodo seleccionado | Cor do nó selecionado | Couleur du nœud sélectionné | Farbe des ausgewählten Knotens | Цвет выбранного узла | Colore nodo selezionato
+Selected-part UV preview | 選択部分の UV プレビュー | 선택 부분 UV 미리 보기 | Vista previa UV de la selección | Prévia UV da seleção | Aperçu UV de la sélection | UV-Vorschau der Auswahl | Предпросмотр UV выделенной части | Anteprima UV della selezione
+Selected UV coordinates | 選択した UV 座標 | 선택한 UV 좌표 | Coordenadas UV seleccionadas | Coordenadas UV selecionadas | Coordonnées UV sélectionnées | Ausgewählte UV-Koordinaten | Выбранные координаты UV | Coordinate UV selezionate
+Selection outline | 選択範囲の輪郭 | 선택 영역 윤곽선 | Contorno de selección | Contorno da seleção | Contour de sélection | Auswahlumriss | Контур выделения | Contorno selezione
+Rotation Sampling | 回転時のサンプリング | 회전 샘플링 | Muestreo de rotación | Amostragem de rotação | Échantillonnage de rotation | Rotationsabtastung | Интерполяция при вращении | Campionamento rotazione
+Nearest Neighbor | 最近傍 | 최근접 이웃 | Vecino más próximo | Vizinho mais próximo | Au plus proche | Nächster Nachbar | Ближайший сосед | Vicino più prossimo
+Smooth | 滑らか | 부드럽게 | Suave | Suave | Lisse | Glatt | Плавно | Morbido
+Separate | 分離 | 분리 | Separar | Separar | Séparer | Trennen | Разделить | Separa
+Separate UV editing mode | UV 編集モードを分離 | UV 편집 모드 분리 | Modo de edición UV separado | Modo de edição UV separado | Mode d’édition UV séparé | Separater UV-Bearbeitungsmodus | Отдельный режим редактирования UV | Modalità modifica UV separata
+Set as current texture | 現在のテクスチャに設定 | 현재 텍스처로 설정 | Establecer como textura actual | Definir como textura atual | Définir comme texture actuelle | Als aktuelle Textur festlegen | Сделать текущей текстурой | Imposta come texture attuale
+Sets cube rotation limits | 立方体の回転制限を設定 | 큐브 회전 제한 설정 | Establece límites de rotación del cubo | Define limites de rotação do cubo | Définit les limites de rotation des cubes | Legt Drehungsgrenzen der Würfel fest | Задаёт ограничения вращения куба | Imposta limiti di rotazione del cubo
+Settings categories | 設定カテゴリ | 설정 분류 | Categorías de ajustes | Categorias de configurações | Catégories de paramètres | Einstellungskategorien | Категории настроек | Categorie impostazioni
+Shading | 陰影 | 음영 | Sombreado | Sombreamento | Ombrage | Schattierung | Затенение | Ombreggiatura
+Shading preview | 陰影プレビュー | 음영 미리 보기 | Vista previa del sombreado | Prévia do sombreamento | Aperçu de l’ombrage | Schattierungsvorschau | Предпросмотр затенения | Anteprima ombreggiatura
+Shape ZIP | シェイプ ZIP | 도형 ZIP | ZIP de formas | ZIP de formas | ZIP de formes | Formen-ZIP | ZIP фигур | ZIP di forme
+Shape packs | シェイプパック | 도형 팩 | Paquetes de formas | Pacotes de formas | Packs de formes | Formenpakete | Наборы фигур | Pacchetti di forme
+Parameters | パラメーター | 매개변수 | Parámetros | Parâmetros | Paramètres | Parameter | Параметры | Parametri
+Subdivision cube | 分割立方体 | 세분화 큐브 | Cubo de subdivisión | Cubo de subdivisão | Cube de subdivision | Unterteilungswürfel | Куб разбиения | Cubo di suddivisione
+Share globally | 全体で共有 | 전역으로 공유 | Compartir globalmente | Compartilhar globalmente | Partager globalement | Global teilen | Использовать глобально | Condividi globalmente
+Shift + Middle mouse | Shift ＋ マウス中ボタン | Shift + 마우스 가운데 버튼 | Shift + botón central | Shift + botão do meio | Maj + bouton central | Umschalt + mittlere Maustaste | Shift + средняя кнопка мыши | Shift + pulsante centrale
+Show | 表示 | 표시 | Mostrar | Mostrar | Afficher | Anzeigen | Показать | Mostra
+Detailed information | 詳細情報 | 상세 정보 | Información detallada | Informações detalhadas | Informations détaillées | Detaillierte Informationen | Подробные сведения | Informazioni dettagliate
+Intersections | 交点 | 교차점 | Intersecciones | Interseções | Intersections | Schnittpunkte | Пересечения | Intersezioni
+Sides | 側面 | 측면 | Lados | Lados | Côtés | Seiten | Стороны | Lati
+Simplified Chinese | 簡体字中国語 | 중국어 간체 | Chino simplificado | Chinês simplificado | Chinois simplifié | Chinesisch (vereinfacht) | Китайский (упрощённый) | Cinese semplificato
+Traditional Chinese | 繁体字中国語 | 중국어 번체 | Chino tradicional | Chinês tradicional | Chinois traditionnel | Chinesisch (traditionell) | Китайский (традиционный) | Cinese tradizionale
+Single-edge length | 1 辺の長さ | 단일 모서리 길이 | Longitud de un borde | Comprimento de uma aresta | Longueur d’une arête | Einzelkantenlänge | Длина одной грани | Lunghezza singolo bordo
+Size multiple | サイズの倍率 | 크기 배수 | Múltiplo del tamaño | Múltiplo do tamanho | Multiple de taille | Größenvielfaches | Кратность размера | Multiplo della dimensione
+Skip | スキップ | 건너뛰기 | Omitir | Ignorar | Ignorer | Überspringen | Пропустить | Salta
+Slate | スレート | 슬레이트 | Pizarra | Ardósia | Ardoise | Schiefer | Сланец | Ardesia
+Snap overall radius | 全体の半径をスナップ | 전체 반지름 스냅 | Ajustar radio general | Ajustar raio geral | Accrocher le rayon global | Gesamtradius einrasten | Привязать общий радиус | Aggancia raggio complessivo
+Snap polygon edge length | 多角形の辺の長さをスナップ | 다각형 모서리 길이 스냅 | Ajustar longitud del borde del polígono | Ajustar comprimento da aresta do polígono | Accrocher la longueur d’arête du polygone | Polygonkantenlänge einrasten | Привязать длину ребра многоугольника | Aggancia lunghezza lato del poligono
+Snap precision | スナップ精度 | 스냅 정밀도 | Precisión de ajuste | Precisão de encaixe | Précision d’accrochage | Rastergenauigkeit | Точность привязки | Precisione aggancio
+Snap single-edge length | 1 辺の長さをスナップ | 단일 모서리 길이 스냅 | Ajustar longitud de un borde | Ajustar comprimento de uma aresta | Accrocher la longueur d’une arête | Einzelkantenlänge einrasten | Привязать длину одного ребра | Aggancia lunghezza singolo lato
+Solid Mipped | ソリッド（Mipmap） | 솔리드 (Mipmap) | Sólido (Mipmap) | Sólido (Mipmap) | Solide (Mipmap) | Massiv (Mipmap) | Сплошной (Mipmap) | Solido (Mipmap)
+Solid template | 単色テンプレート | 단색 템플릿 | Plantilla de color sólido | Modelo de cor sólida | Modèle uni | Einfarbige Vorlage | Одноцветный шаблон | Modello a tinta unita
+Source vertex cleared | 元の頂点をクリアしました | 원본 꼭짓점 지워짐 | Vértice de origen borrado | Vértice de origem limpo | Sommet source effacé | Quellscheitelpunkt gelöscht | Исходная вершина сброшена | Vertice sorgente cancellato
+South face | 南面 | 남쪽 면 | Cara sur | Face sul | Face sud | Südfläche | Южная грань | Faccia sud
+North face | 北面 | 북쪽 면 | Cara norte | Face norte | Face nord | Nordfläche | Северная грань | Faccia nord
+East face | 東面 | 동쪽 면 | Cara este | Face leste | Face est | Ostfläche | Восточная грань | Faccia est
+West face | 西面 | 서쪽 면 | Cara oeste | Face oeste | Face ouest | Westfläche | Западная грань | Faccia ovest
+Split curve | カーブを分割 | 곡선 나누기 | Dividir curva | Dividir curva | Scinder la courbe | Kurve teilen | Разделить кривую | Dividi curva
+Standard snap precision | 標準スナップ精度 | 표준 스냅 정밀도 | Precisión estándar de ajuste | Precisão padrão de encaixe | Précision d’accrochage standard | Standard-Rastergenauigkeit | Стандартная точность привязки | Precisione standard di aggancio
+Start angle | 開始角度 | 시작 각도 | Ángulo inicial | Ângulo inicial | Angle initial | Startwinkel | Начальный угол | Angolo iniziale
+Start painting | 描画を開始 | 페인트 시작 | Empezar a pintar | Começar a pintar | Commencer à peindre | Malen starten | Начать рисование | Inizia a dipingere
+Subtract | 減算 | 빼기 | Restar | Subtrair | Soustraction | Subtrahieren | Вычитание | Sottrai
+Switch | 切り替え | 전환 | Cambiar | Alternar | Basculer | Umschalten | Переключить | Cambia
+Switch to Working Copy | 作業コピーに切り替え | 작업 사본으로 전환 | Cambiar a la copia de trabajo | Alternar para a cópia de trabalho | Passer à la copie de travail | Zur Arbeitskopie wechseln | Переключиться на рабочую копию | Passa alla copia di lavoro
+Symmetric handles | 対称ハンドル | 대칭 핸들 | Manejadores simétricos | Alças simétricas | Poignées symétriques | Symmetrische Griffe | Симметричные ручки | Maniglie simmetriche
+Symmetry | 対称 | 대칭 | Simetría | Simetria | Symétrie | Symmetrie | Симметрия | Simmetria
+Symmetry axis | 対称軸 | 대칭 축 | Eje de simetría | Eixo de simetria | Axe de symétrie | Symmetrieachse | Ось симметрии | Asse di simmetria
+Symmetry axis count | 対称軸の数 | 대칭 축 개수 | Número de ejes de simetría | Número de eixos de simetria | Nombre d’axes de symétrie | Anzahl der Symmetrieachsen | Число осей симметрии | Numero di assi di simmetria
+Synchronizing symmetric faces… | 対称面を同期中… | 대칭 면 동기화 중… | Sincronizando caras simétricas… | Sincronizando faces simétricas… | Synchronisation des faces symétriques… | Symmetrische Flächen werden synchronisiert… | Синхронизация симметричных граней… | Sincronizzazione facce simmetriche…
+System-generated name | 自動生成名 | 자동 생성 이름 | Nombre generado automáticamente | Nome gerado automaticamente | Nom généré automatiquement | Automatisch erzeugter Name | Автоматически созданное имя | Nome generato automaticamente
+Temporary eyedropper / vertex pick | 一時スポイト／頂点選択 | 임시 스포이트 / 꼭짓점 선택 | Cuentagotas temporal / selección de vértice | Conta-gotas temporário / seleção de vértice | Pipette temporaire / sélection de sommet | Temporäre Pipette / Scheitelpunktauswahl | Временная пипетка / выбор вершины | Contagocce temporaneo / selezione vertice
+Texture actions | テクスチャ操作 | 텍스처 작업 | Acciones de textura | Ações de textura | Actions de texture | Texturaktionen | Действия с текстурой | Azioni texture
+Texture conversion failed | テクスチャの変換に失敗しました | 텍스처 변환 실패 | Error al convertir textura | Falha ao converter textura | Échec de conversion de la texture | Texturkonvertierung fehlgeschlagen | Ошибка преобразования текстуры | Conversione texture non riuscita
+Texture list | テクスチャ一覧 | 텍스처 목록 | Lista de texturas | Lista de texturas | Liste des textures | Texturliste | Список текстур | Elenco texture
+Texture load failed | テクスチャの読み込みに失敗しました | 텍스처 불러오기 실패 | Error al cargar textura | Falha ao carregar textura | Échec de chargement de la texture | Laden der Textur fehlgeschlagen | Ошибка загрузки текстуры | Caricamento texture non riuscito
+Do Not Share UVs | UV を共有しない | UV 공유 안 함 | No compartir UV | Não compartilhar UVs | Ne pas partager les UV | UVs nicht teilen | Не совмещать UV | Non condividere UV
+Tiled | タイル | 타일 | En mosaico | Em mosaico | Répétée | Gekachelt | Повторяющаяся | Ripetuta
+Tiling for selected face | 選択面のタイリング | 선택한 면 타일링 | Mosaico de la cara seleccionada | Repetição na face selecionada | Répétition de la face sélectionnée | Kachelung der ausgewählten Fläche | Повторение текстуры выбранной грани | Ripetizione sulla faccia selezionata
+Timeline | タイムライン | 타임라인 | Línea de tiempo | Linha do tempo | Chronologie | Zeitleiste | Шкала времени | Linea temporale
+Tool options | ツール設定 | 도구 옵션 | Opciones de herramienta | Opções da ferramenta | Options de l’outil | Werkzeugoptionen | Параметры инструмента | Opzioni strumento
+Toolbar | ツールバー | 도구 모음 | Barra de herramientas | Barra de ferramentas | Barre d’outils | Werkzeugleiste | Панель инструментов | Barra strumenti
+Tools | ツール | 도구 | Herramientas | Ferramentas | Outils | Werkzeuge | Инструменты | Strumenti
+Top face | 上面 | 윗면 | Cara superior | Face superior | Face supérieure | Oberseite | Верхняя грань | Faccia superiore
+Top view | 上面図 | 위 보기 | Vista superior | Vista superior | Vue du dessus | Draufsicht | Вид сверху | Vista superiore
+Top view (+Y) | 上面図（+Y） | 위 보기 (+Y) | Vista superior (+Y) | Vista superior (+Y) | Vue du dessus (+Y) | Draufsicht (+Y) | Вид сверху (+Y) | Vista superiore (+Y)
+Transform selected pixels | 選択したピクセルを変形 | 선택한 픽셀 변형 | Transformar píxeles seleccionados | Transformar pixels selecionados | Transformer les pixels sélectionnés | Ausgewählte Pixel transformieren | Преобразовать выделенные пиксели | Trasforma pixel selezionati
+Transform space | 変換の座標系 | 변환 좌표계 | Espacio de transformación | Espaço de transformação | Repère de transformation | Transformationsraum | Система координат преобразования | Spazio di trasformazione
+Translucent | 半透明 | 반투명 | Translúcido | Translúcido | Translucide | Durchscheinend | Полупрозрачный | Traslucido
+Translucent Mipped | 半透明（Mipmap） | 반투명 (Mipmap) | Translúcido (Mipmap) | Translúcido (Mipmap) | Translucide (Mipmap) | Durchscheinend (Mipmap) | Полупрозрачный (Mipmap) | Traslucido (Mipmap)
+Transparent model capture preview | 透明背景のモデル撮影プレビュー | 투명 배경 모델 캡처 미리 보기 | Vista previa de captura con fondo transparente | Prévia de captura com fundo transparente | Aperçu de capture sur fond transparent | Modellaufnahme mit transparentem Hintergrund | Предпросмотр снимка с прозрачным фоном | Anteprima cattura con sfondo trasparente
+UI scale | UI の拡大率 | UI 배율 | Escala de la interfaz | Escala da interface | Échelle de l’interface | Oberflächenskalierung | Масштаб интерфейса | Scala interfaccia
+Ungroup layers | レイヤーグループを解除 | 레이어 그룹 해제 | Desagrupar capas | Desagrupar camadas | Dissocier les calques | Ebenengruppierung aufheben | Разгруппировать слои | Separa livelli
+Ungroup textures | テクスチャグループを解除 | 텍스처 그룹 해제 | Desagrupar texturas | Desagrupar texturas | Dissocier les textures | Texturgruppierung aufheben | Разгруппировать текстуры | Separa texture
+Unified | 統一 | 통합 | Unificado | Unificado | Unifié | Vereinheitlicht | Единый | Unificato
+Unknown model format | 不明なモデル形式 | 알 수 없는 모델 형식 | Formato de modelo desconocido | Formato de modelo desconhecido | Format de modèle inconnu | Unbekanntes Modellformat | Неизвестный формат модели | Formato modello sconosciuto
+Unsaved | 未保存 | 저장되지 않음 | Sin guardar | Não salvo | Non enregistré | Ungespeichert | Не сохранено | Non salvato
+Unsaved working project | 未保存の作業プロジェクト | 저장되지 않은 작업 프로젝트 | Proyecto de trabajo sin guardar | Projeto de trabalho não salvo | Projet de travail non enregistré | Ungespeichertes Arbeitsprojekt | Несохранённый рабочий проект | Progetto di lavoro non salvato
+UV edit | UV 編集 | UV 편집 | Edición UV | Edição UV | Édition UV | UV-Bearbeitung | Редактирование UV | Modifica UV
+UV Edit mode | UV 編集モード | UV 편집 모드 | Modo de edición UV | Modo de edição UV | Mode d’édition UV | UV-Bearbeitungsmodus | Режим редактирования UV | Modalità modifica UV
+UV editing area | UV 編集領域 | UV 편집 영역 | Área de edición UV | Área de edição UV | Zone d’édition UV | UV-Bearbeitungsbereich | Область редактирования UV | Area modifica UV
+UV face selection | UV の面選択 | UV 면 선택 | Selección de cara UV | Seleção de face UV | Sélection de face UV | UV-Flächenauswahl | Выбор UV-граней | Selezione facce UV
+UV coordinates | UV 座標 | UV 좌표 | Coordenadas UV | Coordenadas UV | Coordonnées UV | UV-Koordinaten | Координаты UV | Coordinate UV
+UV height (px) | UV の高さ（px） | UV 높이 (px) | Altura UV (px) | Altura UV (px) | Hauteur UV (px) | UV-Höhe (px) | Высота UV (px) | Altezza UV (px)
+UV width (px) | UV の幅（px） | UV 너비 (px) | Anchura UV (px) | Largura UV (px) | Largeur UV (px) | UV-Breite (px) | Ширина UV (px) | Larghezza UV (px)
+UV X origin (px) | UV の X 始点（px） | UV X 시작점 (px) | Origen X de UV (px) | Origem X das UVs (px) | Origine X des UV (px) | UV-X-Ursprung (px) | Начало X координат UV (px) | Origine X UV (px)
+UV Y origin (px) | UV の Y 始点（px） | UV Y 시작점 (px) | Origen Y de UV (px) | Origem Y das UVs (px) | Origine Y des UV (px) | UV-Y-Ursprung (px) | Начало Y координат UV (px) | Origine Y UV (px)
+Value | 値 | 값 | Valor | Valor | Valeur | Wert | Значение | Valore
+Vertex rotation mode | 頂点回転モード | 꼭짓점 회전 모드 | Modo de rotación de vértices | Modo de rotação de vértices | Mode de rotation des sommets | Scheitelpunkt-Drehmodus | Режим вращения вершин | Modalità rotazione vertici
+Vertex snap | 頂点スナップ | 꼭짓점 스냅 | Ajuste de vértices | Encaixe de vértices | Accrochage aux sommets | Scheitelpunktraster | Привязка к вершинам | Aggancio vertici
+Vertex snap mode | 頂点スナップモード | 꼭짓점 스냅 모드 | Modo de ajuste de vértices | Modo de encaixe de vértices | Mode d’accrochage aux sommets | Scheitelpunkt-Rastermodus | Режим привязки к вершинам | Modalità aggancio vertici
+Vertical cut | 垂直切断 | 세로 자르기 | Corte vertical | Corte vertical | Coupe verticale | Vertikaler Schnitt | Вертикальный разрез | Taglio verticale
+View | ビュー | 보기 | Vista | Vista | Vue | Ansicht | Вид | Vista
+View and creation | ビューと作成 | 보기 및 생성 | Vista y creación | Vista e criação | Vue et création | Ansicht und Erstellung | Просмотр и создание | Vista e creazione
+View mode | 表示モード | 보기 모드 | Modo de vista | Modo de visualização | Mode de vue | Ansichtsmodus | Режим просмотра | Modalità vista
+Viewport background | ビューポートの背景 | 뷰포트 배경 | Fondo de la vista | Fundo da área de visualização | Arrière-plan de la vue | Hintergrund der Ansicht | Фон области просмотра | Sfondo vista
+Viewport projection | ビューポートの投影 | 뷰포트 투영 | Proyección de la vista | Projeção da área de visualização | Projection de la vue | Projektion der Ansicht | Проекция области просмотра | Proiezione vista
+Volume gradient | 立体グラデーション | 입체 그라데이션 | Degradado volumétrico | Gradiente volumétrico | Dégradé volumétrique | Volumenverlauf | Объёмный градиент | Gradiente volumetrico
+Warm Rock | 暖かな岩 | 따뜻한 바위 | Roca cálida | Rocha quente | Roche chaude | Warmer Fels | Тёплый камень | Roccia calda
+Wheel | ホイール | 마우스 휠 | Rueda | Roda do mouse | Molette | Mausrad | Колёсико | Rotella
+Wireframe bounds | 境界ワイヤーフレーム | 경계 와이어프레임 | Límites en alambre | Limites em arame | Cadre en fil de fer | Drahtgitterbegrenzung | Каркас границ | Limiti del reticolo
+Workspace | 作業フォルダー | 작업 공간 | Espacio de trabajo | Espaço de trabalho | Espace de travail | Arbeitsbereich | Рабочее пространство | Area di lavoro

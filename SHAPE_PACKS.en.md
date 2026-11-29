@@ -1,6 +1,6 @@
 # CubeBricks Shape Pack Authoring
 
-[简体中文](SHAPE_PACKS.md) · [README](README.md) · [Add-on pack index](docs/ADDON_PACKS.en.md) · [Architecture](ARCHITECTURE.en.md)
+[Documentation](docs/README.en.md) · [简体中文](SHAPE_PACKS.md) · [README](README.md) · [Add-on pack index](docs/ADDON_PACKS.en.md) · [Architecture](ARCHITECTURE.en.md)
 
 The desktop app reads `shapepacks/` under the configured workspace. A pack can be a folder or a `.zip` containing the same structure. A ZIP may put `package.json` at its root or wrap the package in one top-level folder. The displayed pack name comes from the outer folder or ZIP filename, not from a name inside `package.json`. Use **Settings → General → Manage Resource Packs** to install ZIPs, reorder, remove, or hot-reload packs. Folder packs can also be placed into the directory manually, followed by a refresh.
 

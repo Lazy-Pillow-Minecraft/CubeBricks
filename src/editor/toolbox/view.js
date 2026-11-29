@@ -3,9 +3,9 @@ const categories = [['scale', 'scale-uniform'], ['flip', 'symmetry'], ['rotate',
 const picker = (id, items) => `<div class="toolbox-picker"><button type="button" class="toolbox-select" data-toolbox-picker="${id}" aria-haspopup="menu" aria-expanded="false"><span data-toolbox-label="${id}"></span><b aria-hidden="true">⌄</b></button><div class="paint-tool-menu" data-toolbox-menu="${id}" role="menu" hidden>${items.map(([value, label, asset]) => `<button type="button" data-toolbox-choice="${id}" data-value="${value}" role="menuitem">${asset ? icon(asset) : ''}<span>${label}</span></button>`).join('')}</div></div>`;
 const button = (action, axis, asset, options = '', colorAxis = axis === 'all' ? '' : axis) => `<button type="button" class="toolbox-action" data-toolbox-action="${action}" data-axis="${axis}" ${options}>${icon(asset, colorAxis)}</button>`;
 
-// Each mode owns its toolbox contents. Animation remains empty until its tools
-// are defined, without borrowing the editing mode's controls.
-const modeViews = { edit: editToolboxMarkup };
+// Each mode owns its toolbox contents independently of the editing controls.
+const modeViews = { edit: editToolboxMarkup, animate: () =>
+  `<button type="button" class="toolbox-action" data-toolbox-action="mirror-animation" title="ui.animation-mirror-keys" aria-label="ui.animation-mirror-keys">${icon('animation-mirror')}</button>` };
 export const toolboxMarkup = (mode = 'edit') => modeViews[mode]?.() || '';
 
 function editToolboxMarkup() {

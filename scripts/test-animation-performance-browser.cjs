@@ -10,6 +10,7 @@ async function runChecks() {
   const { createAnimationTimeline } = await import('./animation/timeline-view.js');
   const { TIMELINE_RULER_HEIGHT } = await import('./animation/timeline-layout.js');
   const { bindAnimationTimeline } = await import('./animation/timeline-interaction.js');
+  const { projectKeyTimeMove } = await import('./animation/key-time-move.js');
   const { state } = await import('./editor/state.js');
   const canvas = document.createElement('canvas'); canvas.style.cssText = 'position:fixed;width:256px;height:256px;left:0;top:0'; document.body.append(canvas);
   const renderer = new WebGLSceneRenderer(canvas), elements = [], groups = [];
@@ -126,7 +127,12 @@ async function runChecks() {
       gestureState.selectedAnimationKeys = [{ clipUid: gestureClip.uid, uid, frame, ...(channel ? { channel } : {}) }];
       gestureTimeline.refresh();
     },
-    moveKey(uid, from, to, clamp, channel) { moveAnimationKey(gestureClip, uid, from, to, clamp, channel); gestureTimeline.render(gestureClip, gestureGroups); }
+    moveKey(uid, from, to, clamp, channel) { moveAnimationKey(gestureClip, uid, from, to, clamp, channel); gestureTimeline.render(gestureClip, gestureGroups); },
+    moveKeys(move, target, clamp) {
+      const projected = projectKeyTimeMove(move, target, clamp);
+      Object.assign(gestureClip.tracks, projected.tracks); gestureClip.length = projected.length;
+      gestureState.selectedAnimationKeys = projected.selection; gestureTimeline.render(gestureClip, gestureGroups);
+    }
   });
   function dragGesture(key, frames, inspect = () => {}, modifiers = {}) {
     const rect = key.getBoundingClientRect(), options = { bubbles: true, cancelable: true, button: 0, pointerId: 77, clientX: rect.left + 7, clientY: rect.top + 7, ...modifiers };
@@ -137,10 +143,11 @@ async function runChecks() {
   }
   const folded = gestureHost.querySelector('[data-animation-bone-row="middle"] [data-animation-key="6"]');
   dragGesture(folded, 2, () => {
-    checks.multiFoldedDragRebindsExpandedMarkers = gestureHost.querySelectorAll('[data-animation-bone-row="middle"] .is-dragging').length === 2
-      && [...gestureHost.querySelectorAll('[data-animation-bone-row="middle"] .is-dragging')].every(key => key.style.getPropertyValue('--animation-key-frame') === '8');
+    checks.multiFoldedDragRebindsExpandedMarkers = gestureHost.querySelectorAll('[data-animation-bone-row="middle"] [data-animation-key="8"]').length === 2
+      && gestureClip.tracks.middle.position[0].frame === 6 && gestureClip.tracks.middle.rotation[0].frame === 6;
   }, { shiftKey: true });
   checks.multiFoldedDragRetimesItsChannels = gestureClip.tracks.middle.position[0].frame === 8 && gestureClip.tracks.middle.rotation[0].frame === 8 && gestureClip.tracks.middle.scale[0].frame === 12;
+  gestureState.selectedAnimationKeys = [{ clipUid: gestureClip.uid, uid: 'middle', frame: 8, channel: 'rotation' }]; gestureTimeline.refresh();
   dragGesture(gestureHost.querySelector('[data-animation-bone-row="middle"][data-animation-channel="rotation"] [data-animation-key="8"]'), 1);
   checks.expandedDragRetimesOnlyItsChannel = gestureClip.tracks.middle.position[0].frame === 8 && gestureClip.tracks.middle.rotation[0].frame === 9 && gestureClip.tracks.middle.scale[0].frame === 12;
   const dragTop = gestureHost.scrollTop;
@@ -239,6 +246,8 @@ async function runChecks() {
     && getComputedStyle(captions).opacity === reversingCaptionOpacity && Math.abs(centerOf(fanName) - reversingNameCenter) < 1
     && getComputedStyle(fanName).color === reversingNameColor;
   await wait(450);
+  await Promise.all(transitionHost.getAnimations({ subtree: true }).map(animation => animation.finished.catch(() => {})));
+  await wait(20);
   checks.reversalSettlesWithoutGhosts = trackRows().length === 3 && !transitionHost.querySelector('.animation-transition-ghost')
     && !transitionHost.getAnimations({ subtree: true }).length;
   selectFan(false);
@@ -281,7 +290,7 @@ if (!process.versions.electron) {
   app.whenReady().then(async () => {
     const window = new BrowserWindow({ show: false, width: 1200, height: 800, webPreferences: { backgroundThrottling: false, offscreen: true } });
     await window.loadFile(path.resolve('src/index.html'));
-    const result = await window.webContents.executeJavaScript(`(${runChecks.toString()})()`);
+    const result = await window.webContents.executeJavaScript(`(${runChecks.toString()})().catch(error => { throw new Error(error.stack); })`);
     console.log(JSON.stringify(result)); clearTimeout(timer);
     app.exit(Object.values(result.checks).every(Boolean) ? 0 : 1);
   }).catch(error => { clearTimeout(timer); console.error(error); app.exit(1); });

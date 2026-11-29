@@ -27,7 +27,8 @@ async function visit(folder) {
     const contents = await fs.readFile(file, 'utf8');
     const relative = path.relative(root, file).replaceAll('\\', '/');
     // Skin model names already contain explicit Simplified, Traditional and English values.
-    if (relative === 'src/common/i18n/simplified.js' || relative === 'src/common/i18n/messages.js'
+    if (relative.startsWith('src/common/i18n/locales/') || relative === 'src/common/i18n/builtins.js'
+      || relative === 'src/common/i18n/simplified.js' || relative === 'src/common/i18n/messages.js'
       || relative === 'src/project/skin-model-labels.js') continue;
     const conversionTableStart = entry.name === 'app-config.js' ? contents.indexOf('const SIMPLIFIED_PHRASES') : -1;
     const conversionTableEnd = conversionTableStart < 0 ? -1 : contents.indexOf('function toSimplified', conversionTableStart);
@@ -73,8 +74,12 @@ const entries = [...locations].sort(([a], [b]) => a.localeCompare(b, 'zh-Hant'))
     locations: [...used].sort()
   };
 });
+// A source literal may have been replaced by its stable ui.* ID. Retain the
+// existing entry until it is deliberately removed, rather than deleting a
+// still-used translation just because its original wording left the source.
+const extractedKeys = new Set(entries.map(entry => entry.key));
 for (const old of previous.entries) {
-  if (!old.locations?.length && !locations.has(old.zhHant)) entries.push(old);
+  if (!extractedKeys.has(old.key)) entries.push(old);
 }
 entries.sort((a, b) => a.key.localeCompare(b.key));
 await fs.writeFile(catalogPath,

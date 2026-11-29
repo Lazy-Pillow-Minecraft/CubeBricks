@@ -1,6 +1,6 @@
 # UV records and batch texture remapping
 
-[简体中文](UV_REMAP.md) · [README](../README.md) · [User guide](USER_GUIDE.en.md)
+[Documentation](README.en.md) · [简体中文](UV_REMAP.md) · [README](../README.md) · [User guide](USER_GUIDE.en.md)
 
 ## Automatic records
 

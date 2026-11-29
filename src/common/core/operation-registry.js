@@ -43,6 +43,8 @@ const coreOperations = {
   'core.animation.key_remove': '刪除動畫關鍵幀',
   'core.animation.key_move': '移動動畫關鍵幀',
   'core.animation.key_scale': '缩放动画关键帧时间',
+  'core.animation.key_mirror': '左右鏡像複製動畫關鍵幀',
+  'core.animation.key_difference': '切換關鍵幀前後差異',
   'core.animation.transition_paste': 'ui.animation-paste-transition',
   'core.animation.end_frame': '設置動畫結束幀',
   'core.project.create': '建立項目',

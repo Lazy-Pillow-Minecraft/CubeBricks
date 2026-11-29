@@ -1,5 +1,5 @@
 import { createThemeController } from './theme/controller.js';
-import { ConfigKey, applyLanguage, getLanguageLabel, translateUiText, TOOL_TRANSFORM_SPACE } from '../common/config/app-config.js';
+import { ConfigKey, applyLanguage, getLanguageLabel, populateLanguageSelect, translateUiText, TOOL_TRANSFORM_SPACE } from '../common/config/app-config.js';
 
 export function createSettingsController({
   state, $, $$, sceneRenderer, hexToRgb, renderScene, toast,
@@ -13,6 +13,7 @@ export function createSettingsController({
   });
 
   function initializeConfigRegistry() {
+    populateLanguageSelect(languageSelect);
     configRegistry.list().forEach(definition => applyRegisteredConfig(definition.id, configRegistry.get(definition.id), false));
     configRegistry.subscribe(change => applyRegisteredConfig(change.id, change.value, true));
 

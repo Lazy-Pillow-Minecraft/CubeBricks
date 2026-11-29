@@ -1,6 +1,7 @@
 import { JavaBlockVersion, normalizeJavaBlockVersion } from './java-block-version.js';
 import { foldJavaCubeRotation } from '../../utils/math/cube-quarter-turn.js';
 import { bindFormatContext, boundFormatContext, invokeFormatHook } from './format-hooks.js';
+import { inflatedCubeEndpoints } from './cube-inflate.js';
 export { JavaBlockVersion } from './java-block-version.js';
 
 export function formatRules(project) {
@@ -151,9 +152,10 @@ export function projectSizeBounds(project, { includeModifiers = true } = {}) {
       if (!Array.isArray(cube.position) || !Array.isArray(cube.size)) continue;
       const cubeMin = [Infinity, Infinity, Infinity], cubeMax = [-Infinity, -Infinity, -Infinity];
       const extra = inflate + (Number(cube.inflate) || 0);
-      const axes = cube.position.map((value, axis) => {
-        const first = value + offset[axis], last = first + cube.size[axis];
-        return [Math.min(first, last) - extra, Math.max(first, last) + extra];
+      const endpoints = inflatedCubeEndpoints(cube.position, cube.size, extra, offset);
+      const axes = endpoints.from.map((first, axis) => {
+        const last = endpoints.to[axis];
+        return [Math.min(first, last), Math.max(first, last)];
       });
       const cubeRotated = cube.rotation?.some(value => Math.abs(Number(value) || 0) > 1e-8);
       if (!cubeRotated && !ownerRotated && !groupRotated) {

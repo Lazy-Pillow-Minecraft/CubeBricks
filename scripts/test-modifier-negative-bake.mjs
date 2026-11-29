@@ -114,6 +114,10 @@ const negative = new Cube({ uid: 'negative', position: [-1, 0, 0], size: [-2, 2,
 const occupied = new Cube({ uid: 'occupied', position: [3.25, -.25, -.25], size: [-2.5, 2.5, 2.5], pivot: [0, 0, 0] });
 addModifier(negative, 'symmetry', { axes: { x: true, y: false, z: false }, ignoreDuplicateCubes: true });
 const inflated = new CubeBricksProject({ formatId: 'bedrock_entity', elements: [negative, occupied], outliner: [negative.uid, occupied.uid] });
-assert.equal(buildModifierRenderInstances(inflated).some(instance => instance.sourceUids.includes(negative.uid)), false,
-  'deduplication computes the actual outward inflation of negative dimensions');
+assert.equal(buildModifierRenderInstances(inflated).some(instance => instance.sourceUids.includes(negative.uid)), true,
+  'an outward-expanded negative axis is not the same geometry as its inward-inflated result');
+const inwardOccupied = new Cube({ uid: 'inward', position: [2.75, -.25, -.25], size: [-1.5, 2.5, 2.5], pivot: [0, 0, 0] });
+const inward = new CubeBricksProject({ formatId: 'bedrock_entity', elements: [negative, inwardOccupied], outliner: [negative.uid, inwardOccupied.uid] });
+assert.equal(buildModifierRenderInstances(inward).some(instance => instance.sourceUids.includes(negative.uid)), false,
+  'deduplication shrinks the negative X axis while expanding the positive Y/Z axes');
 console.log('Signed modifier geometry, winding, UVs and inflation survive baking and export.');

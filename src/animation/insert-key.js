@@ -7,7 +7,7 @@ import { materializeCurveFunctions } from './curve-function-sources.js';
 
 // Called only by the timeline's explicit + actions. Ordinary live transform
 // recording keeps its existing key-writing behavior.
-export function insertAnimationKey(clip, uid, channel, frame, value) {
+export function insertAnimationKey(clip, uid, channel, frame, value, options) {
   if (!clip || !ANIMATION_CHANNELS.includes(channel) || !Number.isFinite(frame) || frame < 0) return false;
   const track = clip.tracks[uid], keys = track?.[channel] || [];
   if (findAnimationKey(keys, frame)) return false;
@@ -24,13 +24,13 @@ export function insertAnimationKey(clip, uid, channel, frame, value) {
     const part = (from, to, start, end) => ({ from, to, type: 'custom', args: [], curve: sliceCurve(source, start, end) });
     replacements.push(part(segment.from, frame, 0, u), part(frame, segment.to, u, 1));
   }
-  setAnimationKey(clip, uid, channel, frame, value || restChannel(channel));
+  setAnimationKey(clip, uid, channel, frame, value || restChannel(channel), options);
   const updated = clip.tracks[uid];
   updated.transitions ||= {};
   const byRange = new Map(replacements.map(segment => [`${segment.from}:${segment.to}`, segment]));
   updated.transitions[channel] = channelTransitions(updated, channel).map(segment => byRange.get(`${segment.from}:${segment.to}`) || segment);
-  simplifyTrackTransitions(updated, channel);
+  if (!options?.nativeCurves) simplifyTrackTransitions(updated, channel);
   syncTrackTransitions(updated);
-  materializeCurveFunctions(updated, channel);
+  if (!options?.nativeCurves) materializeCurveFunctions(updated, channel);
   return true;
 }

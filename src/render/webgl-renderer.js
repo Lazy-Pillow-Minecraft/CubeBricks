@@ -1824,8 +1824,11 @@ export class WebGLSceneRenderer {
     if (camera.mode === 'animate' && this.animationMeshes?.ready(project, this.staticCache)) {
       this.lastOwnerPoints = new Map(); this.lastHelperPoints = [];
       const animationCamera = camera.captureModelOnly ? { ...camera, selectedUids: EMPTY_FACE_SELECTION } : camera;
-      if (!camera.captureModelOnly) { this.drawGrid(project, camera, viewProjection); this.drawPlayerReference(camera, viewProjection); }
-      this.animationMeshes.draw(animationCamera, viewProjection);
+      if (!camera.captureModelOnly) {
+        if (!useMippedAntialias) this.drawGrid(project, camera, viewProjection);
+        this.drawPlayerReference(camera, viewProjection);
+      }
+      this.animationMeshes.draw(animationCamera, viewProjection, { outlines: !useMippedAntialias });
       if (camera.modifierResultGhost && this.animationMeshes.instances?.length) {
         this.ensureLockedLayerTarget(renderWidth, renderHeight);
         gl.bindFramebuffer(gl.FRAMEBUFFER, this.lockedFramebuffer);
@@ -1838,8 +1841,27 @@ export class WebGLSceneRenderer {
           useMippedAntialias ? this.postFramebuffer : null, renderWidth, renderHeight);
       }
       this.drawAnimationParticles(camera, cameraState, viewProjection);
+      if (useMippedAntialias) {
+        if (!camera.captureModelOnly) {
+          gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+          gl.viewport(0, 0, pixelWidth, pixelHeight);
+          this.selectionStripeViewport = [rect.left, rect.top, pixelWidth / width, pixelHeight];
+          this.selectionPixelRadius = Math.max(1.5, pixelWidth / width * 1.5);
+          gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+          // Reuse cached GPU geometry to restore native-resolution depth. Lines
+          // stay in display pixels instead of shrinking by 1 / 1.5 on resolve.
+          gl.colorMask(false, false, false, false);
+          this.drawPlayerReference(camera, viewProjection);
+          this.animationMeshes.draw(animationCamera, viewProjection, { outlines: false });
+          gl.colorMask(true, true, true, true);
+        }
+        this.presentAntialiased(pixelWidth, pixelHeight, renderWidth, renderHeight);
+        if (!camera.captureModelOnly) {
+          this.drawGrid(project, camera, viewProjection);
+          this.animationMeshes.draw(animationCamera, viewProjection, { surfaces: false });
+        }
+      }
       this.drawBoneElements(project, camera, viewProjection);
-      if (useMippedAntialias) this.presentAntialiased(pixelWidth, pixelHeight, renderWidth, renderHeight);
       return;
     }
 
@@ -2006,6 +2028,7 @@ export class WebGLSceneRenderer {
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, pixelWidth, pixelHeight);
       this.selectionStripeViewport = [rect.left, rect.top, pixelWidth / width, pixelHeight];
+      this.selectionPixelRadius = Math.max(1.5, pixelWidth / width * 1.5);
       gl.clearColor(0, 0, 0, 0);
       gl.clearDepth(1);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);

@@ -20,9 +20,9 @@ export function lastAnimationFrame(clip) {
 export function constrainAnimationEnd(clip, frame) {
   return Math.max(0, lastAnimationFrame(clip), Number(frame) || 0);
 }
-export function keyedChannel(clip, uid, channel, frame) {
+export function keyedChannel(clip, uid, channel, frame, side = 'post') {
   const key = findAnimationKey(clip?.tracks?.[uid]?.[channel], frame);
-  return key ? [...key.value] : null;
+  return key ? [...(side === 'pre' && key.pre || key.value)] : null;
 }
 // A row with later keys needs one explicit rest frame. An existing frame zero
 // is authoritative, even when it defines only one of the three channels.
@@ -71,7 +71,7 @@ export function sampleGroup(clip, uid, frame, evaluate = null) {
   return Object.fromEntries(ANIMATION_CHANNELS.map(channel => [channel,
     sampleChannel(track?.[channel], frame, channel, evaluate, null, channelTransitions(track, channel))]));
 }
-export function setAnimationKey(clip, uid, channel, frame, value) {
+export function setAnimationKey(clip, uid, channel, frame, value, options) {
   if (!ANIMATION_CHANNELS.includes(channel)) return;
   frame = Math.max(0, frame);
   if (!Number.isFinite(frame)) return;
@@ -79,7 +79,11 @@ export function setAnimationKey(clip, uid, channel, frame, value) {
   const keys = track[channel] ||= [];
   const key = findAnimationKey(keys, frame);
   if (key) {
-    key.value = [...value]; delete key.uniform; delete key.uniformFactors;
+    if (options?.keySide === 'pre') {
+      key.pre = [...value]; delete key.uniformPre; delete key.uniformPreFactors;
+    } else {
+      key.value = [...value]; delete key.uniform; delete key.uniformFactors;
+    }
     clip.length = Math.max(clip.length, frame);
     reconcileBezierJoints(clip, uid, channel, [frame]);
     return;
@@ -101,12 +105,12 @@ export function setAnimationKey(clip, uid, channel, frame, value) {
       if (keys[middle].frame < frame) low = middle + 1;
       else high = middle;
     }
-    keys.splice(low, 0, { frame, value: [...value] });
+    keys.splice(low, 0, { frame, value: [...value], ...(options?.keySide === 'pre' ? { pre: [...value] } : {}) });
   }
   ensureAnimationStart(clip, uid);
-  if (track.transitions?.[channel]?.some(segment => segment.type === 'custom')) simplifyTrackTransitions(track, channel);
+  if (!options?.nativeCurves && track.transitions?.[channel]?.some(segment => segment.type === 'custom')) simplifyTrackTransitions(track, channel);
   syncTrackTransitions(track);
-  materializeCurveFunctions(track, channel);
+  if (!options?.nativeCurves) materializeCurveFunctions(track, channel);
   reconcileBezierJoints(clip, uid, channel, [frame]);
   clip.length = Math.max(clip.length, frame);
 }

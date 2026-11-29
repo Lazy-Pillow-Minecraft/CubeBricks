@@ -8,7 +8,8 @@ import { renameFlippedNodes } from '../../model.js';
 
 export function createToolboxController({ state, $, sceneCanvas, sceneRenderer, selectedTopLevelNodes,
   isEffectivelyLocked, getSnapStep, snapshot, markDirty, renderAll, renderScene,
-  invalidateSelectionRenderGeometry, updateToolOptions, discardSubdivisionEdits }) {
+  invalidateSelectionRenderGeometry, updateToolOptions, discardSubdivisionEdits,
+  canMirrorAnimation = () => false, mirrorAnimation = () => false }) {
   let frameRequest = null, renderedMode = null;
   const root = () => $('#toolboxOptions');
   const roots = () => selectedTopLevelNodes().filter(node => !isEffectivelyLocked(node.uid));
@@ -29,6 +30,10 @@ export function createToolboxController({ state, $, sceneCanvas, sceneRenderer, 
     }
     container.hidden = !container.childElementCount || state.tool !== 'toolbox';
     if (container.hidden) { closeMenus(); return; }
+    if (state.mode === 'animate') {
+      container.querySelector('[data-toolbox-action="mirror-animation"]').disabled = !canMirrorAnimation();
+      return;
+    }
     const values = { category: state.toolboxCategory, snap: state.toolboxSnap, centerBase: state.toolboxCenterBase };
     for (const [id, value] of Object.entries(values)) {
       const item = container.querySelector(`[data-toolbox-choice="${id}"][data-value="${value}"]`);
@@ -49,6 +54,11 @@ export function createToolboxController({ state, $, sceneCanvas, sceneRenderer, 
       configRegistry.set(ConfigKey.TOOLBOX_FLIP_NAMES, event.target.checked, { source: 'toolbox' });
     });
     root().addEventListener('click', event => {
+      if (state.mode === 'animate') {
+        const action = event.target.closest('[data-toolbox-action]');
+        if (action && !action.disabled) applyAction(action.dataset.toolboxAction);
+        return;
+      }
       if (state.mode !== 'edit') return;
       const choice = event.target.closest('[data-toolbox-choice]');
       if (choice) {
@@ -88,6 +98,7 @@ export function createToolboxController({ state, $, sceneCanvas, sceneRenderer, 
     return true;
   }
   function applyAction(action, options = {}) {
+    if (state.mode === 'animate' && action === 'mirror-animation') return mirrorAnimation();
     if (state.mode !== 'edit' || !roots().length) return false;
     const capture = captureToolboxSelection(state.project, roots()), frame = selectionFrame();
     const pivot = generatedPoint(frame, capture.pivot);
