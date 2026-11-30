@@ -6,12 +6,25 @@ export function bindSelectLabels(doc = document) {
   const win = doc.defaultView;
   if (!win.CSS.supports('appearance', 'base-select')) return () => {};
   const entries = new Map(), targets = new WeakMap();
+  function syncIntrinsicSize(select, button) {
+    let sizer = button.querySelector('.select-label-sizer');
+    if (!sizer) {
+      sizer = doc.createElement('span');
+      sizer.className = 'select-label-sizer'; sizer.setAttribute('aria-hidden', 'true');
+      button.prepend(sizer);
+    }
+    // The visible scrolling label is absolute. Keep the widest option in
+    // intrinsic sizing so an auto-width picker cannot collapse to its padding.
+    const text = [...select.options].map(option => option.label).join('\n');
+    if (sizer.textContent !== text) sizer.textContent = text;
+  }
   const resize = new win.ResizeObserver(changes => {
     const dirty = new Set(changes.map(change => targets.get(change.target)).filter(Boolean));
     for (const { select, label } of dirty) {
       const style = win.getComputedStyle(select), icon = win.getComputedStyle(select, '::picker-icon');
       const left = parseFloat(style.paddingInlineStart) || 0, right = parseFloat(style.paddingInlineEnd) || 0;
       const reserved = (parseFloat(icon.width) || 8) + (parseFloat(style.columnGap) || 0);
+      select.style.setProperty('--select-label-reserved', `${reserved}px`);
       select.style.setProperty('--select-label-left', `${left}px`);
       select.style.setProperty('--select-label-right', `${right + reserved}px`);
       select.style.setProperty('--select-label-arrow-inset', `${right}px`);
@@ -43,6 +56,7 @@ export function bindSelectLabels(doc = document) {
       // Reuse the native selectedcontent association when options are rebuilt.
       if (!select.querySelector(':scope > button')) {
         select.prepend(current.button);
+        syncIntrinsicSize(select, current.button);
         current.label.textContent = select.selectedOptions[0]?.label || '';
         return;
       }
@@ -58,13 +72,15 @@ export function bindSelectLabels(doc = document) {
       viewport.append(label); button.append(viewport); select.prepend(button);
     }
     if (!label.hasChildNodes()) label.textContent = select.selectedOptions[0]?.label || '';
+    syncIntrinsicSize(select, button);
     // Some Chromium versions retain their anonymous fallback label after a
     // button is inserted dynamically. Hide its ink, leaving native semantics
     // intact, and clip our selectedcontent independently of the fixed arrow.
     select.classList.add('select-label-control');
     const options = new win.MutationObserver(changes => {
       if (!changes.some(change => change.target === select
-        || (change.target.nodeType === 1 ? change.target : change.target.parentElement)?.closest('option')?.selected)) return;
+        || (change.target.nodeType === 1 ? change.target : change.target.parentElement)?.closest('option'))) return;
+      syncIntrinsicSize(select, button);
       const text = select.selectedOptions[0]?.label || '';
       if (label.textContent !== text) label.textContent = text;
     });

@@ -1047,11 +1047,15 @@ export class CubeBricksProject {
       if (!element || ['node', 'locator'].includes(element.type)) continue;
       const owners = modifierEvaluationOwners(this, element, owner);
       const variants = evaluateModifierStack(this, owners.map(entry => entry.uid === owner.uid ? prefix : entry), null, evaluation);
-      for (const source of sourceCubeEntries(this, element)) {
+      // Several nested reflections can reach the same transform. Format
+      // validity depends on geometry, not on how many paths reached it.
+      const unique = new Map([['identity', { affine: affineIdentity() }]]);
+      for (const variant of variants) if (!affineIsIdentity(variant.affine)) unique.set(JSON.stringify(variant.affine), variant);
+      for (const source of sourceCubeEntries(this, element, evaluation)) {
         if (rules.javaBlock) {
-          for (const variant of [{ affine: affineIdentity() }, ...variants.filter(variant => !affineIsIdentity(variant.affine))]) {
-            const cube = bakedCubeFromWorld(source, variant.affine, []);
-            if (rules.singleAxisRotation) foldJavaCubeRotation(cube, rules);
+          for (const variant of unique.values()) {
+            const cube = transformCubeGeometryFromWorld(source, variant.affine, []);
+            if (rules.singleAxisRotation) foldJavaCubeRotation(cube, { ...rules, geometryOnly: true });
             boxes.push({ position: cube.position, size: cube.size, pivot: cube.pivot, rotation: cube.rotation });
             for (let mask = 0; mask < 8; mask++) points.push(cube.position.map((value, axis) => value + ((mask >> axis) & 1) * cube.size[axis]));
           }
@@ -1059,7 +1063,7 @@ export class CubeBricksProject {
         }
         const corners = sourceWorldVertices(source);
         points.push(...corners);
-        for (const variant of variants) if (!affineIsIdentity(variant.affine)) points.push(...corners.map(point => affinePoint(variant.affine, point)));
+        for (const variant of unique.values()) if (!affineIsIdentity(variant.affine)) points.push(...corners.map(point => affinePoint(variant.affine, point)));
       }
     }
     if (rules.javaBlock) Object.defineProperty(points, 'formatBoxes', { value: boxes });
@@ -1078,8 +1082,8 @@ export class CubeBricksProject {
         ownerOrigin: [0, 0, 0],
         chain: []
       };
-      const cube = bakedCubeFromWorld(source, { matrix, translation: [0, 0, 0] }, []);
-      if (rules.singleAxisRotation) foldJavaCubeRotation(cube, rules);
+      const cube = transformCubeGeometryFromWorld(source, { matrix, translation: [0, 0, 0] }, []);
+      if (rules.singleAxisRotation) foldJavaCubeRotation(cube, { ...rules, geometryOnly: true });
       for (let mask = 0; mask < 8; mask++) result.push(cube.position.map((value, axis) => value + ((mask >> axis) & 1) * cube.size[axis]));
     }
     return result;
@@ -1096,8 +1100,8 @@ export class CubeBricksProject {
         ownerOrigin: [0, 0, 0],
         chain: []
       };
-      const cube = bakedCubeFromWorld(source, { matrix, translation: [0, 0, 0] }, []);
-      return foldJavaCubeRotation(cube, { ...rules, strict: true });
+      const cube = transformCubeGeometryFromWorld(source, { matrix, translation: [0, 0, 0] }, []);
+      return foldJavaCubeRotation(cube, { ...rules, strict: true, geometryOnly: true });
     });
   }
 
@@ -1136,10 +1140,11 @@ export class CubeBricksProject {
   getModifierFormatBounds({ raw = false } = {}) {
     const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
     const sources = new Map();
-    for (const instance of buildModifierRenderInstances(this)) for (const sourceUid of instance.sourceUids) {
+    const evaluation = new Map();
+    for (const instance of buildModifierRenderInstances(this, evaluation)) for (const sourceUid of instance.sourceUids) {
       let entries = sources.get(sourceUid);
       if (!entries) {
-        entries = sourceCubeEntries(this, this.getNode(sourceUid));
+        entries = sourceCubeEntries(this, this.getNode(sourceUid), evaluation);
         sources.set(sourceUid, entries);
       }
       for (const source of entries) {
@@ -1147,8 +1152,8 @@ export class CubeBricksProject {
         if (indices && !indices.includes(source.index)) continue;
         let points;
         if (raw) {
-          const cube = bakedCubeFromWorld(source, { matrix: instance.matrix, translation: instance.translation }, []);
-          if (formatRules(this).singleAxisRotation) foldJavaCubeRotation(cube, formatRules(this));
+          const cube = transformCubeGeometryFromWorld(source, { matrix: instance.matrix, translation: instance.translation }, []);
+          if (formatRules(this).singleAxisRotation) foldJavaCubeRotation(cube, { ...formatRules(this), geometryOnly: true });
           points = Array.from({ length: 8 }, (_, mask) => cube.position.map((value, axis) => value + ((mask >> axis) & 1) * cube.size[axis]));
         } else points = sourceWorldVertices(source).map(point => instance.matrix.map((row, axis) => row.reduce((sum, value, col) => sum + value * point[col], instance.translation[axis])));
         for (const transformed of points) {
@@ -1624,7 +1629,9 @@ function symmetrySourceUids(project, owner) {
   return owner.type === 'group' ? project.getDescendantElementUids(owner.uid) : [owner.uid];
 }
 
-export function transformCubeFromWorld(source, affine, parentChain, preserveUid = false) {
+// Bounds/format checks need the same signed geometry as baking, without
+// allocating model objects, UUIDs, UV faces, or attached editing metadata.
+export function transformCubeGeometryFromWorld(source, affine, parentChain) {
   const { cube, offset, ownerRotation, ownerOrigin, chain } = source;
   const baseFrom = cube.position.map((value, axis) => value + offset[axis]);
   const baseTo = baseFrom.map((value, axis) => value + cube.size[axis]);
@@ -1658,14 +1665,19 @@ export function transformCubeFromWorld(source, affine, parentChain, preserveUid 
     ? Math.max(fromOffset[axis], toOffset[axis]) : Math.min(fromOffset[axis], toOffset[axis])) / nextScale[axis] + rescaledInflate);
   const to = localPivot.map((value, axis) => value + (cube.size[axis] < 0
     ? Math.min(fromOffset[axis], toOffset[axis]) : Math.max(fromOffset[axis], toOffset[axis])) / nextScale[axis] - rescaledInflate);
+  return { position: from, size: to.map((value, axis) => value - from[axis]),
+    pivot: localPivot, rotation: localRotation, inflate: cube.inflate ?? 0, rescale: cube.rescale === true };
+}
+
+export function transformCubeFromWorld(source, affine, parentChain, preserveUid = false) {
+  const { cube } = source;
+  const geometry = transformCubeGeometryFromWorld(source, affine, parentChain);
+  const mirrored = matrixDeterminant(affine.matrix) < 0;
   const faces = mirrored ? mirrorCubeFacesAcrossLocalX(cube.faces, cube.uvMode === 'face') : cloneData(cube.faces);
   return new Cube({
     ...cloneData(cube), uid: preserveUid ? cube.uid : undefined,
     name: cube.name,
-    position: from,
-    size: to.map((value, axis) => value - from[axis]),
-    pivot: localPivot,
-    rotation: localRotation,
+    ...geometry,
     faces,
     mirrorUv: mirrored && cube.uvMode !== 'face' ? !Boolean(cube.mirrorUv) : cube.mirrorUv,
     modifiers: []

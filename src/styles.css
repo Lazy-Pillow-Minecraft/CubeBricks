@@ -78,16 +78,24 @@ button, input, select {
   select:not([multiple]):not([size])::picker-icon { color: var(--accent); flex-shrink: 0; }
   select.select-label-control {
     position: relative;
+    min-inline-size: 0;
     -webkit-text-fill-color: transparent;
   }
   :root select > button.select-label-button {
     all: unset;
     display: block;
-    flex: 0 0 0;
-    inline-size: 0;
+    flex: 1 1 auto;
+    min-inline-size: 0;
     /* The scrolling layer is absolute; retain a text line in normal flow so
        auto-height selects still include their vertical padding. */
     min-block-size: 1lh;
+  }
+  .select-label-sizer {
+    display: block;
+    block-size: 0;
+    visibility: hidden;
+    white-space: pre;
+    padding-inline-end: var(--select-label-reserved, 16px);
   }
   .select-label-viewport {
     position: absolute;
@@ -6155,6 +6163,7 @@ body[data-skin-project="true"] .mode-tab:not([data-mode="paint"]) { display: non
   font: .55rem var(--ui-font);
 }
 .config-select-label select {
+  width: 145px;
   min-width: 145px;
   padding: 7px 28px 7px 9px;
   color: var(--text);

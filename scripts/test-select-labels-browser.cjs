@@ -47,6 +47,24 @@ async function runChecks() {
   document.body.append(custom); custom.style.width = `${selected().scrollWidth + 80}px`; await wait(); await wait();
   check(!selected().hasAttribute('data-overflow') && custom.querySelectorAll(':scope > button').length === 1, 'reattached controls resume observing sizes without duplicate labels');
   custom.remove();
+  const row = document.createElement('div'); row.className = 'option-row'; row.style.cssText = 'position:fixed;left:10px;top:250px;width:300px';
+  row.innerHTML = '<span>Symmetry mode</span><select><option>XYZ mirror</option><option>Radial rotation</option><option>Mandala</option></select>';
+  document.body.append(row); await wait(); await wait();
+  const auto = row.querySelector('select'), autoLabel = auto.querySelector('selectedcontent');
+  const autoWidth = auto.clientWidth;
+  check(autoWidth > 90 && autoLabel.parentElement.clientWidth >= autoLabel.scrollWidth, 'auto-width inspector selects retain room for their label and arrow: ' + JSON.stringify({ width:autoWidth, viewport:autoLabel.parentElement.clientWidth, label:autoLabel.scrollWidth, button:auto.querySelector('button').clientWidth, sizer:auto.querySelector('.select-label-sizer').getBoundingClientRect().toJSON() }));
+  auto.options[1].textContent = 'Longer translated radial rotation'; await wait(); await wait();
+  check(auto.clientWidth > autoWidth, 'changing an unselected option updates intrinsic picker width');
+  row.remove();
+  document.querySelector('[data-action="addCube"]').click(); await wait(); await wait();
+  document.querySelector('[data-inspector-page="operators"]').click();
+  document.querySelector('[data-action="addOperator"]').click(); await wait(); await wait();
+  const symmetry = document.querySelector('[data-operator-field="mode"]');
+  symmetry.value = 'mandala'; symmetry.dispatchEvent(new Event('change', { bubbles: true })); await wait(); await wait();
+  for (const field of ['mode', 'distribution']) {
+    const select = document.querySelector(`[data-operator-field="${field}"]`), text = select.querySelector('selectedcontent');
+    check(select.clientWidth > 60 && text.parentElement.clientWidth >= text.scrollWidth - 1, `painting symmetry ${field} displays its text and arrow`);
+  }
   return checks;
 }
 

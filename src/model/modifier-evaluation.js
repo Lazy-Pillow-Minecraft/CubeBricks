@@ -109,7 +109,9 @@ export function rebaseCopyNode(project, oldOwner, newOwner, node, parentChain, b
   return { ...cloneData(node), position, rotation };
 }
 
-export function sourceCubeEntries(project, element) {
+export function sourceCubeEntries(project, element, evaluation = null) {
+  const key = `source-cubes:${element.uid}`;
+  if (evaluation?.has(key)) return evaluation.get(key);
   if (element.type === 'locator' || element.type === 'node' || element.type === 'bone') return [];
   const cubes = typeof element.toCubes === 'function' ? element.toCubes(project) : element.type === 'cube' ? [constrainElementCube(project, element)] : [];
   const chain = project.getGroupChain(element.uid);
@@ -118,9 +120,11 @@ export function sourceCubeEntries(project, element) {
   const offset = element.type === 'cube' ? [0, 0, 0] : element.origin || [0, 0, 0];
   const ownerRotation = element.type === 'cube' ? [0, 0, 0] : element.rotation || [0, 0, 0];
   const ownerOrigin = element.type === 'cube' ? element.pivot : element.pivot || element.origin || [0, 0, 0];
-  return cubes.map((cube, index) => ({
+  const entries = cubes.map((cube, index) => ({
     cube, index, offset, ownerRotation, ownerOrigin, chain, chainFrames, groupInflate
   }));
+  evaluation?.set(key, entries);
+  return entries;
 }
 
 export function sourceWorldVertices(source) {
@@ -161,12 +165,12 @@ export function cubeVertexKey(source, affine = null) {
   return `${source.cube.size.map(value => Math.sign(value)).join(',')}:${keys.sort().join('|')}`;
 }
 
-export function originalCubeKeys(project, sourcesByUid = null, excludedUids = null) {
+export function originalCubeKeys(project, sourcesByUid = null, excludedUids = null, evaluation = null) {
   const keys = new CubeOverlapIndex(sourceWorldVertices);
   for (const element of project.elements) {
     if (excludedUids?.has(element.uid)) continue;
     if (element.visible === false || project.getGroupChain(element.uid).some(group => group.visible === false)) continue;
-    const sources = sourceCubeEntries(project, element);
+    const sources = sourceCubeEntries(project, element, evaluation);
     sourcesByUid?.set(element.uid, sources);
     for (const source of sources) keys.add(keys.key(source));
   }
@@ -187,14 +191,28 @@ export function modifierEvaluationOwners(project, element, terminalOwner = null,
 }
 
 export function evaluateModifierStack(project, owners, initialVariants = null, evaluation = new Map()) {
+  const key = initialVariants ? null : `modifier-stack:${JSON.stringify(owners.filter(owner =>
+    owner.modifiers?.some(modifier => modifier?.enabled)).map(owner =>
+    [owner.uid, ...(owner.modifiers || []).filter(modifier => modifier?.enabled).map(modifier => modifier.uid)]))}`;
+  if (key && evaluation.has(key)) return evaluation.get(key);
   let variants = initialVariants || [{ affine: affineIdentity(), modifierUids: [], names: [] }];
   const rules = formatRules(project);
   for (const owner of owners) {
     for (const original of owner.modifiers || []) {
       if (!original?.enabled) continue;
       if (modifierRegistry.get(original.type)?.supportsFormat(rules) === false) continue;
-      const modifier = modifierRegistry.get(original.type)?.hasFormatHook ? cloneData(original) : original;
-      invokeFormatHook('modifier', modifier.type, modifier, { phase: 'parameters', rules, owner, project, evaluation });
+      // Descendant stacks are revisited while an outer modifier checks its
+      // source geometry. Adapt each modifier once per evaluation, never across
+      // edits: a long-lived cache would retain stale anchors and source bounds.
+      const key = `adapted-modifiers:${owner.uid}`;
+      if (!evaluation.has(key)) evaluation.set(key, new WeakMap());
+      const adapted = evaluation.get(key);
+      let modifier = adapted.get(original);
+      if (!modifier) {
+        modifier = modifierRegistry.get(original.type)?.hasFormatHook ? cloneData(original) : original;
+        invokeFormatHook('modifier', modifier.type, modifier, { phase: 'parameters', rules, owner, project, evaluation });
+        adapted.set(original, modifier);
+      }
       if (modifier.type === 'element_copy') {
         const definitions = [{ affine: affineIdentity(), name: null, nodeUid: null },
         ...(modifier.nodes || []).map((node, index) => ({ affine: copyNodeAffine(project, owner, node), name: `copy_${index + 1}`, nodeUid: node.uid }))];
@@ -225,13 +243,14 @@ export function evaluateModifierStack(project, owners, initialVariants = null, e
       }));
     }
   }
+  if (key) evaluation.set(key, variants);
   return variants;
 }
 
 // Describe render-only symmetry instances without duplicating any Cube or mesh.
 // The renderer reuses the source element ranges already uploaded to the GPU and
 // applies these world-space matrices at draw time.
-export function buildModifierRenderInstances(project) {
+export function buildModifierRenderInstances(project, evaluation = new Map()) {
   if (![...project.elements, ...project.groups].some(owner =>
     owner.modifiers?.some(modifier => modifier?.enabled && ['symmetry', 'element_copy'].includes(modifier.type)))) return [];
   const byTransform = new Map();
@@ -240,7 +259,7 @@ export function buildModifierRenderInstances(project) {
   const variantsByOwners = new Map();
   const deduplicate = [...project.elements, ...project.groups].some(owner =>
     owner.modifiers?.some(modifier => modifier?.enabled && modifier.type === 'symmetry' && modifier.ignoreDuplicateCubes));
-  const occupied = deduplicate ? originalCubeKeys(project, sourcesByUid) : null;
+  const occupied = deduplicate ? originalCubeKeys(project, sourcesByUid, null, evaluation) : null;
   for (const element of project.elements) {
     const owners = modifierEvaluationOwners(project, element);
     if (element.visible === false || owners.some(owner => owner.visible === false)) continue;
@@ -248,7 +267,7 @@ export function buildModifierRenderInstances(project) {
     const ownersKey = JSON.stringify(activeOwners.map(owner => owner.uid));
     let variants = variantsByOwners.get(ownersKey);
     if (!variants) {
-      variants = evaluateModifierStack(project, activeOwners);
+      variants = evaluateModifierStack(project, activeOwners, null, evaluation);
       variantsByOwners.set(ownersKey, variants);
     }
     for (const variant of variants) {
@@ -275,7 +294,7 @@ export function buildModifierRenderInstances(project) {
       }
       let sources = sourcesByUid.get(element.uid);
       if (!sources) {
-        sources = sourceCubeEntries(project, element);
+        sources = sourceCubeEntries(project, element, evaluation);
         sourcesByUid.set(element.uid, sources);
       }
       const ignoreDuplicates = variantIgnoresDuplicates(owners, variant);

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { Cube, Group, CubeBricksProject, addModifier, buildModifierRenderInstances } from '../src/model.js';
-import { sourceCubeEntries, sourceWorldVertices } from '../src/model/modifier-evaluation.js';
-import { matrixMultiply, rotationMatrix } from '../src/model/transform-math.js';
+import { Cube, Group, CubeBricksProject, addModifier, addOperator, buildModifierRenderInstances } from '../src/model.js';
+import { sourceCubeEntries, sourceWorldVertices, symmetryWorldFrame } from '../src/model/modifier-evaluation.js';
+import { matrixMultiply, matrixTranspose, rotationMatrix } from '../src/model/transform-math.js';
 import { generatedSelection, findGeneratedInstance, generatedPoint, generatedVector, sourcePoint, sourceVector } from '../src/common/core/modifier-selection.js';
 import { createSelectionController } from '../src/editor/selection-controller.js';
 import { createTransformContext } from '../src/editor/transform-context.js';
@@ -22,6 +22,7 @@ function uiElement() {
     setAttribute: (key, value) => attributes.set(key, value), removeAttribute: key => attributes.delete(key),
     hasAttribute: key => attributes.has(key), querySelector: selector => selector === '[data-gizmo-controls]' ? controls : null,
     querySelectorAll: () => [], contains: () => false, setPointerCapture: noop, hasPointerCapture: () => false,
+    replaceChildren() { this.children = []; this.innerHTML = ''; },
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 900, height: 700 }) };
 }
 
@@ -73,22 +74,25 @@ function fixture(kind = 'axes', projection = 'orthographic') {
     invalidateMirrorGeometry: noop, setSelectionPreviewTransform: () => { throw Error('generated drags use evaluated source transforms'); }
   });
   let context;
+  const geometryInvalidations = [];
   const targets = createTransformTargets({ state, isShapeElement: shape, subdivisionOwner: () => null,
     getTransformPivot: item => context.getTransformPivot(item), getTransformAxes: item => context.getTransformAxes(item) });
   context = createTransformContext({ state, $: () => element, $$: () => [], sceneRenderer: renderer,
     deepestCommonSelectionGroup: () => group, isBezierElement: () => false, isShapeElement: shape, selected,
     selectedElementUids, selectedTopLevelNodes, subdivisionOwner: () => null });
   const gizmo = createGizmoController({ state, $: () => element, sceneCanvas: element, sceneRenderer: renderer, selected,
+    mirrorControllerWorldFrame: (owner, modifier) => { const frame = symmetryWorldFrame(project, owner, modifier);
+      return { origin: frame.center, axes: matrixTranspose(frame.matrix) }; },
     isBezierElement: () => false, isShapeElement: shape, ...context, isEffectivelyLocked: () => false,
     selectedMirrorGuideGroup: () => null, finiteWorldGuideMarkup: () => '' });
-  const interaction = createTransformInteraction({ state, $: () => element, sceneCanvas: element, sceneRenderer: renderer,
+  const interaction = createTransformInteraction({ state, $: () => element, sceneCanvas: element, viewport: element, sceneRenderer: renderer,
     selectionMarquee: { classList: { remove: noop } }, ...context, ...targets, intersectRayPlane: gizmo.intersectRayPlane,
     selected, selectedElementUids, isBezierElement: () => false, isShapeElement: shape, subdivisionOwner: () => null,
     snapValue: value => Math.round(value), snapShapeDimension: (_item, _key, value) => Math.round(value),
     snapAngle: (value, step) => Math.round(value / step) * step, getAngleSnapStep: () => 2.5,
     currentProjection: () => projection, viewportSelectionMode: () => 'replace',
     updateToolOptions: noop, renderScene: noop, renderInspector: noop, freezeCubeUvs: noop,
-    syncInspectorValues: noop, invalidateSelectionRenderGeometry: noop,
+    syncInspectorValues: noop, invalidateSelectionRenderGeometry: changed => geometryInvalidations.push(changed),
     clearSelectionTransformContext: context.clearCache, formatSigned: value => String(value), markDirty: noop,
     snapshot: id => state.history.push(id), toast: noop, selectItem: (...args) => selection.selectItem(...args) });
   const selection = createSelectionController({ state, $$: () => [], outliner: element, inspector: element,
@@ -103,10 +107,29 @@ function fixture(kind = 'axes', projection = 'orthographic') {
     interaction.startTransformDrag(event, axis, element, kind, sign, null);
     return state.dragging;
   }
-  return { project, node, group, state, instance, renderer, context, targets, gizmo, interaction, selection, element, start, center };
+  return { project, node, group, state, instance, renderer, context, targets, gizmo, interaction, selection, element, start, center, geometryInvalidations };
 }
 
 globalThis.document = { activeElement: null, getElementById: () => null };
+
+test('painting anchor drags skip model bounds and keep editing the live operator after restoration', () => {
+  const f = fixture('axes');
+  f.project.formatId = 'java_block_item';
+  f.group.rotation = [0, 0, 0];
+  f.state.selectedUid = f.group.uid; f.state.selectedUids = new Set([f.group.uid]); f.state.selectedGenerated = null;
+  const operator = addOperator(f.group, 'paint_symmetry');
+  f.state.selectedModifierUid = operator.uid;
+  f.project.getModifierFormatBounds = () => { throw Error('Painting guide movement must not evaluate model bounds'); };
+  const before = JSON.stringify(f.project.elements), drag = f.start('move');
+  f.group.operators = structuredClone(f.group.operators);
+  const dx = drag.axis.screen[0] * 3 / drag.axis.worldPerPixel;
+  const dy = -drag.axis.screen[1] * 3 / drag.axis.worldPerPixel;
+  drag.pendingTransform = { dx, dy, event: { clientX: dx, clientY: dy } };
+  f.interaction.applyPendingTransform(drag);
+  assert.notDeepEqual(f.group.operators[0].anchor.position, operator.anchor.position, 'restoring operators cannot detach an ongoing drag');
+  assert.equal(JSON.stringify(f.project.elements), before);
+  assert.deepEqual(f.geometryInvalidations, [], 'moving a painting guide does not invalidate model geometry');
+});
 
 for (const kind of ['axes', 'radial', 'mandala', 'copy', 'stack']) {
   test(`${kind}: virtual click selects the editable source; branch survives frame changes`, () => {

@@ -29,7 +29,13 @@ for (let index = 0; index < rotations.length; index++) for (const axis of [0, 1,
   }
 }
 
+// Moving an anchor changes translation, but usually leaves the same handful
+// of Cube orientations. The decomposition depends only on these numbers,
+// never on geometry or project state. Bound the cache during rotation drags.
+const decompositionCache = new Map();
 function decompose(rotation, step, weights = [1, 1, 1]) {
+  const key = `${rotation.join(',')};${step};${weights.join(',')}`;
+  if (decompositionCache.has(key)) return decompositionCache.get(key);
   const target = rotationMatrix(rotation);
   let best = null;
   for (const quarter of rotations) {
@@ -51,6 +57,8 @@ function decompose(rotation, step, weights = [1, 1, 1]) {
         best = { quarter, rotation: residual, angle, score, fitScore };
     }
   }
+  if (decompositionCache.size >= 128) decompositionCache.delete(decompositionCache.keys().next().value);
+  decompositionCache.set(key, best);
   return best;
 }
 
@@ -104,7 +112,7 @@ function rebaseAttachedFrames(cube, quarter, pivot) {
 
 // R = residual * quarter: only the proper, integer orthogonal part is baked
 // into geometry. Face corner correspondence preserves UV rotation and mirrors.
-export function foldJavaCubeRotation(cube, { rotationStep = null, strict = false, onQuarterTurn = null, rotationWeights = null } = {}) {
+export function foldJavaCubeRotation(cube, { rotationStep = null, strict = false, onQuarterTurn = null, rotationWeights = null, geometryOnly = false } = {}) {
   const rotation = (cube.rotation || [0, 0, 0]).map(value => Number(value) || 0);
   if (rotation.filter(value => Math.abs(value) > 1e-7).length <= 1 && rotation.every(value => Math.abs(value) <= 45 + 1e-7)) {
     if (strict && rotationStep && rotation.some(value => Math.abs(value / rotationStep - Math.round(value / rotationStep)) > 1e-6)) return false;
@@ -116,10 +124,13 @@ export function foldJavaCubeRotation(cube, { rotationStep = null, strict = false
   const { quarter } = result;
   onQuarterTurn?.(quarter);
   const axes = quarter.map(row => row.findIndex(value => value !== 0));
-  const cornerMap = CORNERS.map(bits => CORNERS.findIndex(candidate => equal(candidate,
-    axes.map((source, axis) => quarter[axis][source] < 0 ? 1 - bits[source] : bits[source]))));
-  const faces = remapFaces(cube, cornerMap, quarter), pivot = cube.pivot || [0, 0, 0];
-  rebaseAttachedFrames(cube, quarter, pivot);
+  const pivot = cube.pivot || [0, 0, 0];
+  if (!geometryOnly) {
+    const cornerMap = CORNERS.map(bits => CORNERS.findIndex(candidate => equal(candidate,
+      axes.map((source, axis) => quarter[axis][source] < 0 ? 1 - bits[source] : bits[source]))));
+    cube.faces = remapFaces(cube, cornerMap, quarter);
+    rebaseAttachedFrames(cube, quarter, pivot);
+  }
   const signs = cube.size.map(value => value < 0 ? -1 : 1);
   const bakedInflate = cube.rescale ? Number(cube.inflate) || 0 : 0;
   const { from, to } = inflatedCubeEndpoints(cube.position, cube.size, bakedInflate);
@@ -131,9 +142,8 @@ export function foldJavaCubeRotation(cube, { rotationStep = null, strict = false
   if (cube.appliedTransform?.position) cube.appliedTransform.position = cube.appliedTransform.position
     .map((value, axis) => value + cube.position[axis] - previousPosition[axis]);
   cube.size = start.map((value, axis) => clean(signs[axes[axis]] * Math.abs(end[axis] - value)));
-  cube.faces = faces;
   cube.uvMode = 'face';
-  cube.rotation = result.rotation;
+  cube.rotation = [...result.rotation];
   if (cube.rescale) {
     cube.rescale = false;
     cube.inflate = 0;

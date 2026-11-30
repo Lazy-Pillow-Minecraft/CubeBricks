@@ -34,6 +34,7 @@
     "test:config": "node scripts/test-config-registry.mjs && node scripts/test-shortcuts.mjs && node scripts/test-workspace-shortcuts.mjs && node scripts/test-theme-modes.mjs && node scripts/test-dock-layout.mjs && node --test scripts/test-appearance-store.cjs scripts/test-dock-layout-store.cjs",
     "test:group-commands": "node scripts/test-group-commands.mjs",
     "test:copy-nodes": "node scripts/test-copy-node-parent-space.mjs",
+    "test:modifier-evaluation": "node scripts/test-modifier-evaluation.mjs && node scripts/test-generated-editing.mjs",
     "test:envelope-bake": "node scripts/test-envelope-modifier-bake.mjs",
     "test:number-inputs": "node scripts/test-number-inputs.mjs && node scripts/test-number-input-browser.cjs",
     "test:transform-feedback": "node scripts/test-transform-feedback.mjs",

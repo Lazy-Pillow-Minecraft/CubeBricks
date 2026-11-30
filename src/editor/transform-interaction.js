@@ -1,5 +1,6 @@
 import { Cube, Group, setPivotPreservingGeometry } from '../model.js';
 import { constrainNode, formatRules, captureFormatGeometry, restoreFormatGeometry, keepFormatEditWithinLimit } from '../common/core/format-constraints.js';
+import { invokeFormatHook } from '../common/core/format-hooks.js';
 import { paintSymmetryRelationCache } from '../paint/symmetry-relations.js';
 import { canPreviewRigidGroup } from './rigid-transform-preview.js';
 import { viewportGroupSelection } from './viewport-pointer-controller.js';
@@ -537,20 +538,45 @@ export function createTransformInteraction({
     const pending = drag?.pendingTransform;
     if (!pending) return false;
     drag.pendingTransform = null;
-    const before = (formatRules(state.project).bedrockBlock || formatRules(state.project).javaBlock)
+    if (drag.modifierAnchorContext) {
+      // A rejected format edit restores modifier objects from a snapshot.
+      // Reconnect the drag to the live anchor rather than editing that old object.
+      drag.modifierAnchorContext = activeModifierAnchorContext() || drag.modifierAnchorContext;
+    }
+    const rules = formatRules(state.project);
+    const paintAnchor = drag.modifierAnchorContext?.modifier.type === 'paint_symmetry';
+    if (drag.modifierAnchorContext && !paintAnchor && (rules.javaBlock || rules.bedrockBlock)) {
+      const { owner, modifier } = drag.modifierAnchorContext;
+      // An anchor cannot change its own input geometry. Keep that prefix only
+      // for this drag; downstream results still get evaluated after every move.
+      drag.formatAnchorSource ||= state.project.getFormatSourcePoints(owner, modifier);
+    }
+    const before = !paintAnchor && (rules.bedrockBlock || rules.javaBlock)
       ? captureFormatGeometry([drag.item, ...(drag.targets || []).map(target => target.node)]) : null;
     if (drag.javaRotationGeometry?.length) restoreFormatGeometry(drag.javaRotationGeometry);
     applyTransformDrag(drag, pending.dx, pending.dy, pending.event);
-    const rules = formatRules(state.project);
-    if (rules.javaBlock || rules.moddedEntity || rules.bedrockBlock) {
-      constrainNode(drag.item, rules);
-      for (const target of drag.targets || []) constrainNode(target.node, rules);
+    if (!paintAnchor && (rules.javaBlock || rules.moddedEntity || rules.bedrockBlock)) {
+      if (drag.modifierAnchorContext) {
+        const { owner, modifier } = drag.modifierAnchorContext;
+        const live = owner.modifiers.find(entry => entry.uid === modifier.uid);
+        const evaluation = new Map();
+        if (drag.formatAnchorSource) evaluation.set(`format-source:${owner.uid}:${modifier.uid}`, drag.formatAnchorSource);
+        if (live) invokeFormatHook('modifier', live.type, live, { phase: 'parameters', owner, project: state.project, rules, evaluation });
+      } else {
+        const nodes = new Set([drag.item, ...(drag.targets || []).map(target => target.node)]);
+        for (const node of nodes) constrainNode(node, rules);
+      }
     }
     if (before) keepFormatEditWithinLimit(state.project, before);
     drag.tooltipText = transformFeedback(drag, { formatSigned });
     updateTransformTooltip(pending.event, drag);
-    if (!drag.batchPreview) invalidateSelectionRenderGeometry();
-    if (drag.modifierAnchorContext) sceneRenderer.invalidateMirrorGeometry();
+    // A painting guide moves no model geometry. Keep its gizmo responsive
+    // without rebuilding every Cube and evaluating all modelling modifiers.
+    if (paintAnchor) clearSelectionTransformContext();
+    else {
+      if (!drag.batchPreview) invalidateSelectionRenderGeometry(!drag.modifierAnchorContext);
+      if (drag.modifierAnchorContext) sceneRenderer.invalidateMirrorGeometry();
+    }
     if (!state.dirty) markDirty();
     if (!drag.selectionContext.multiple) syncInspectorValues();
     return true;

@@ -9,7 +9,7 @@ import { screenLineVertices } from './screen-line-geometry.js';
 export { buildFaceBvh, refitFaceBvh, queryFaceBvh } from './face-bvh.js';
 import { buildModifierRenderInstances } from '../model.js';
 import { findGeneratedInstance } from '../common/core/modifier-selection.js';
-import { formatRules, projectSizeBounds, bedrockLimitBox, javaBlockSizeIsValid } from '../common/core/format-constraints.js';
+import { formatRules, projectSizeBounds, bedrockLimitBox } from '../common/core/format-constraints.js';
 import { buildPaintExplodeOffsets, applyPaintExplodeOffsets } from './paint-explode.js';
 import { SELECTION_STRIPE_SIZE, SELECTION_STRIPE_PIXELS, selectionStripePhase } from '../utils/selection-stripes.js';
 import { performanceMonitor } from '../utils/performance-monitor.js';
@@ -1630,10 +1630,10 @@ export class WebGLSceneRenderer {
     if (camera.mode === 'paint' || camera.geometryOnly) return;
     const rules = formatRules(project);
     if (!rules.javaBlockBounds && !rules.bedrockBlock) return;
-    const revision = `${this.geometryRevision}:${this.selectionRevision}:${this.mirrorRevision}`;
+    const revision = rules.javaBlock ? 'java' : `${this.geometryRevision}:${this.selectionRevision}:${this.mirrorRevision}`;
     if (this.formatLimitGuideCache?.project !== project || this.formatLimitGuideCache.revision !== revision) {
       const box = rules.javaBlock
-        ? { min: [-16, -16, -16], max: [32, 32, 32], valid: javaBlockSizeIsValid(project) }
+        ? { min: [-16, -16, -16], max: [32, 32, 32] }
         : bedrockLimitBox(projectSizeBounds(project));
       const vertices = boundsWireGeometry([box.min, box.max], GRID_MAJOR_COLOR);
       this.uploadBuffer(this.formatLimitGuideBuffer, vertices, this.gl.STATIC_DRAW);
