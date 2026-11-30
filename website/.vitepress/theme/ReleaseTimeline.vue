@@ -11,9 +11,6 @@ const sourceUrl = (source: string) => `https://github.com/Lazy-Pillow-Minecraft/
 
 <template>
   <div class="release-timeline" :class="{ 'is-english': english }">
-    <div class="change-legend" :aria-label="english ? 'Change categories' : '更新条目类型'">
-      <span v-for="(label, kind) in changeLabels" :key="kind" class="change-label" :data-kind="kind">{{ text(label) }}</span>
-    </div>
     <div class="release-list">
       <article v-for="update in updates" :key="update.id" :id="update.id" class="release-card" :aria-labelledby="`${update.id}-heading`">
         <header>
@@ -29,7 +26,6 @@ const sourceUrl = (source: string) => `https://github.com/Lazy-Pillow-Minecraft/
 </template>
 
 <style scoped>
-.change-legend { display: flex; flex-wrap: wrap; gap: 8px; margin: 25px 0; }
 .release-list { display: flex; flex-direction: column; gap: 20px; }
 .release-card { scroll-margin-top: 90px; padding: 25px 28px; border: 1px solid var(--vp-c-divider); background: var(--vp-c-bg-soft); border-radius: 15px; }
 .release-card header { display: flex; justify-content: space-between; align-items: start; gap: 20px; padding-bottom: 18px; margin-bottom: 18px; border-bottom: 1px solid var(--vp-c-divider); }
