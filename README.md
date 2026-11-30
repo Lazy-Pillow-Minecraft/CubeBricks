@@ -4,7 +4,7 @@
 
 **Minecraft 建模、图层绘画与动画编辑工作台 · 0.2.4-beta**
 
-[官网 / Website](https://lazy-pillow-minecraft.github.io/CubeBricks/) · [实机教程 / Tutorials](https://lazy-pillow-minecraft.github.io/CubeBricks/guide/start) · [与 BB 的流程差异 / Workflows](https://lazy-pillow-minecraft.github.io/CubeBricks/workflow) · [下载与校验 / Download](https://lazy-pillow-minecraft.github.io/CubeBricks/download) · [简体中文](#简体中文) · [English](#english) · [文档中心 / Documentation](docs/README.md) · [更新日志 / Changelog](docs/RELEASES.md) · [Issues](https://github.com/Lazy-Pillow-Minecraft/CubeBricks/issues)
+[官网 / Website](https://lazy-pillow-minecraft.github.io/CubeBricks/) · [English website](https://lazy-pillow-minecraft.github.io/CubeBricks/en/) · [实机教程 / Tutorials](https://lazy-pillow-minecraft.github.io/CubeBricks/guide/start) · [与 BB 的流程差异 / Workflows](https://lazy-pillow-minecraft.github.io/CubeBricks/workflow) · [下载与校验 / Download](https://lazy-pillow-minecraft.github.io/CubeBricks/download) · [简体中文](#简体中文) · [English](#english) · [文档中心 / Documentation](docs/README.md) · [更新日志 / Changelog](docs/RELEASES.md) · [Issues](https://github.com/Lazy-Pillow-Minecraft/CubeBricks/issues)
 
 ## 简体中文
 

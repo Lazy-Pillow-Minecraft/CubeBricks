@@ -2,10 +2,13 @@
 import { ref, computed } from 'vue'
 import { withBase } from 'vitepress'
 import Screenshot from './Screenshot.vue'
+import { useSiteLanguage } from './site-language'
+import { englishScenarios } from './workflow-copy'
 
 defineProps<{ compact?: boolean }>()
 const selected = ref(0)
-const scenarios = [
+const { english } = useSiteLanguage()
+const chineseScenarios = [
   {
     label: '重复结构', question: '做出一侧，再反复调整整个结构。',
     bb: ['建立方块和组，确定枢轴。', '使用复制、翻转或镜像建模组织对称部分。', '根据所用工具继续调整元素，完成最终几何。'],
@@ -31,19 +34,20 @@ const scenarios = [
     link: '/guide/curves', action: '了解帧间线与曲线'
   }
 ]
-const scenario = computed(() => scenarios[selected.value])
+const scenarios = computed(() => english.value ? englishScenarios : chineseScenarios)
+const scenario = computed(() => scenarios.value[selected.value])
 const change = (event: KeyboardEvent) => {
   if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
   event.preventDefault()
-  selected.value = event.key === 'Home' ? 0 : event.key === 'End' ? scenarios.length - 1
-    : (selected.value + (event.key === 'ArrowRight' ? 1 : -1) + scenarios.length) % scenarios.length
+  selected.value = event.key === 'Home' ? 0 : event.key === 'End' ? scenarios.value.length - 1
+    : (selected.value + (event.key === 'ArrowRight' ? 1 : -1) + scenarios.value.length) % scenarios.value.length
   ;(event.currentTarget as HTMLElement).querySelectorAll<HTMLButtonElement>('[role="tab"]')[selected.value]?.focus()
 }
 </script>
 
 <template>
   <div class="workflow-comparison" :class="{ compact }">
-    <div class="scenario-tabs" role="tablist" aria-label="选择制作情景" @keydown="change">
+    <div class="scenario-tabs" role="tablist" :aria-label="english ? 'Choose a workflow scenario' : '选择制作情景'" @keydown="change">
       <button v-for="(item, index) in scenarios" :key="item.label" type="button" role="tab"
         :id="`scenario-tab-${index}`" :aria-selected="selected === index" :tabindex="selected === index ? 0 : -1"
         aria-controls="scenario-panel" @click="selected = index">{{ item.label }}</button>
@@ -52,11 +56,11 @@ const change = (event: KeyboardEvent) => {
       <h3>{{ scenario.question }}</h3>
       <div class="workflow-columns">
         <div class="workflow-column bb-flow">
-          <div class="flow-heading"><span class="flow-short">BB</span><strong>Blockbench</strong><span>常见操作路径</span></div>
+          <div class="flow-heading"><span class="flow-short">BB</span><strong>Blockbench</strong><span>{{ english ? 'A common workflow' : '常见操作路径' }}</span></div>
           <ol><li v-for="step in scenario.bb" :key="step">{{ step }}</li></ol>
         </div>
         <div class="workflow-column cb-flow">
-          <div class="flow-heading"><span class="flow-short">CB</span><strong>CubeBricks</strong><span>本项目的组织方式</span></div>
+          <div class="flow-heading"><span class="flow-short">CB</span><strong>CubeBricks</strong><span>{{ english ? 'How CB organizes the task' : '本项目的组织方式' }}</span></div>
           <ol><li v-for="step in scenario.cb" :key="step">{{ step }}</li></ol>
         </div>
       </div>
@@ -64,7 +68,7 @@ const change = (event: KeyboardEvent) => {
       <Screenshot v-if="!compact" :key="selected" :src="scenario.image" :alt="scenario.alt" />
       <a class="workflow-link" :href="withBase(scenario.link)">{{ scenario.action }}</a>
     </div>
-    <p class="comparison-context">比较的是这些情景下的操作路径。BB 同样具备绘画、镜像建模、曲线与表达式，插件也会改变具体流程。</p>
+    <p class="comparison-context">{{ english ? 'These examples compare workflows, not exclusive features. BB also supports painting, mirror modeling, curves and expressions; plugins can change the exact steps.' : '比较的是这些情景下的操作路径。BB 同样具备绘画、镜像建模、曲线与表达式，插件也会改变具体流程。' }}</p>
   </div>
 </template>
 

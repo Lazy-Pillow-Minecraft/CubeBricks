@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount } from 'vue'
-import { withBase } from 'vitepress'
+import { ref, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
+import { withBase, useData } from 'vitepress'
 
 const progress = ref(1)
+const { lang } = useData()
 let home: HTMLElement | null = null
 let compactHeight = 450
 let expandedHeight = 820
@@ -38,6 +39,7 @@ const wheel = (event: WheelEvent) => {
   progress.value = Math.max(0, Math.min(1, progress.value - delta / 240))
   renderSize()
 }
+watch(lang, async () => { await nextTick(); measure() })
 onMounted(() => {
   home = document.querySelector('.VPHome')
   if (reducedMotion()) progress.value = 0

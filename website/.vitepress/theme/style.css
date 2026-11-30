@@ -49,6 +49,8 @@
 .vp-doc p, .vp-doc li { line-height: 1.9; }
 .vp-doc h2 { margin-top: 42px; }
 .vp-doc table { font-size: 14px; }
+.cb-changelog-page .content-container { max-width: 1000px !important; }
+.cb-changelog-page .VPDoc .content { max-width: 1064px !important; }
 .vp-doc kbd { padding: 1px 5px; border: 1px solid var(--vp-c-divider); border-radius: 4px; background: var(--vp-c-bg-soft); }
 .cb-screenshot { margin: 28px 0; }
 .cb-screenshot-detail { max-width: 390px; }

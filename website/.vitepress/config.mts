@@ -11,6 +11,39 @@ export default defineConfig({
   cleanUrls: true,
   srcExclude: ['README.md'],
   lastUpdated: true,
+  locales: {
+    root: { label: '简体中文', lang: 'zh-CN' },
+    en: {
+      label: 'English', lang: 'en-US',
+      description: 'CubeBricks: a Minecraft modeling, UV, layered painting and group animation workspace. Downloads, workflows and tutorials.',
+      themeConfig: {
+        nav: [
+          { text: 'Features', link: '/en/features' },
+          { text: 'Workflows', link: '/en/workflow' },
+          { text: 'Learn', items: [
+            { text: 'Getting started', link: '/en/guide/' },
+            { text: 'Illustrated tutorials (中文)', link: '/guide/start' },
+            { text: 'English user guide', link: 'https://github.com/Lazy-Pillow-Minecraft/CubeBricks/blob/master/docs/USER_GUIDE.en.md' }
+          ] },
+          { text: 'Download', link: '/en/download' },
+          { text: 'Updates', link: '/en/changelog' },
+          { text: 'About', link: '/en/about' }
+        ],
+        outline: { level: [2, 3], label: 'On this page' },
+        langMenuLabel: 'Change language',
+        editLink: {
+          pattern: 'https://github.com/Lazy-Pillow-Minecraft/CubeBricks/edit/master/website/:path',
+          text: 'Edit this page on GitHub'
+        },
+        lastUpdated: { text: 'Last updated', formatOptions: { dateStyle: 'medium' } },
+        docFooter: { prev: 'Previous page', next: 'Next page' },
+        darkModeSwitchLabel: 'Appearance', lightModeSwitchTitle: 'Switch to light theme', darkModeSwitchTitle: 'Switch to dark theme',
+        sidebarMenuLabel: 'Menu', returnToTopLabel: 'Back to top',
+        footer: { message: 'CubeBricks · Minecraft modeling, painting and animation', copyright: `${version} · Screenshots captured from the app · Independent of Blockbench` },
+        notFound: { title: 'Page not found', quote: 'This page is unavailable. The illustrated tutorials are currently in Chinese.', linkLabel: 'Go to the English homepage', linkText: 'English homepage' }
+      }
+    }
+  },
   head: [
     ['link', { rel: 'icon', type: 'image/png', href: '/CubeBricks/icon.png' }],
     ['meta', { name: 'theme-color', content: '#9061c9' }],
@@ -21,6 +54,10 @@ export default defineConfig({
   themeConfig: {
     logo: '/icon.png',
     siteTitle: 'CubeBricks',
+    // Guides are not mirrored yet. Native language menus link to each locale's
+    // homepage instead of producing nonexistent /en/guide/... counterparts.
+    i18nRouting: false,
+    langMenuLabel: '切换语言',
     outline: { level: [2, 3], label: '本页内容' },
     nav: [
       { text: '功能', link: '/features' },
@@ -90,6 +127,10 @@ export default defineConfig({
       button: { buttonText: '搜索文档', buttonAriaLabel: '搜索文档' },
       modal: { noResultsText: '没有找到相关内容', resetButtonTitle: '清空',
         displayDetails: '显示摘要', footer: { selectText: '选择', navigateText: '切换', closeText: '关闭' } }
+    } }, en: { translations: {
+      button: { buttonText: 'Search', buttonAriaLabel: 'Search the site' },
+      modal: { noResultsText: 'No results found', resetButtonTitle: 'Clear search', displayDetails: 'Show details',
+        footer: { selectText: 'Select', navigateText: 'Navigate', closeText: 'Close' } }
     } } } } },
     editLink: {
       pattern: ({ filePath }) => filePath.startsWith('reference/')

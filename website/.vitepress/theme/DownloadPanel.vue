@@ -1,21 +1,27 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { withBase } from 'vitepress'
 import release from '../../data/release.json'
-const copied = ref(false)
-const copyMessage = ref('复制 SHA256')
+import { useSiteLanguage } from './site-language'
+const { english, siteLink } = useSiteLanguage()
+const copyStatus = ref<'idle' | 'copied' | 'manual'>('idle')
+const copyMessage = computed(() => ({
+  idle: english.value ? 'Copy SHA256' : '复制 SHA256',
+  copied: english.value ? 'Copied' : '已复制',
+  manual: english.value ? 'Select and copy the checksum below' : '请选中下方校验值复制'
+})[copyStatus.value])
 const copy = async () => {
-  try { await navigator.clipboard.writeText(release.sha256); copied.value = true; copyMessage.value = '已复制' }
-  catch { copyMessage.value = '请选中下方校验值复制' }
+  try { await navigator.clipboard.writeText(release.sha256); copyStatus.value = 'copied' }
+  catch { copyStatus.value = 'manual' }
 }
 </script>
 
 <template>
   <div class="download-panel">
-    <div class="download-top"><div><p class="download-label">当前测试版</p><h2>CubeBricks <span>{{ release.version.replace('-beta', ' Beta') }}</span></h2><p>Windows x64 · {{ (release.bytes / 1024 / 1024).toFixed(1) }} MiB · {{ release.date }} 重新打包</p></div><img :src="withBase('/icon.png')" alt="CubeBricks" width="80" height="80" /></div>
-    <a class="download-primary" :href="release.url">下载 Windows 安装包</a>
-    <div class="download-links"><a :href="release.releaseUrl">GitHub 版本页</a><a :href="withBase('/changelog')">本版更新内容</a><a :href="release.checksumUrl">下载校验文件</a></div>
-    <div class="checksum"><div><span>SHA256</span><button type="button" @click="copy">{{ copyMessage }}</button><span class="sr-only" aria-live="polite">{{ copied ? '校验值已复制' : '' }}</span></div><code>{{ release.sha256 }}</code></div>
+    <div class="download-top"><div><p class="download-label">{{ english ? 'Current Beta' : '当前测试版' }}</p><h2>CubeBricks <span>{{ release.version.replace('-beta', ' Beta') }}</span></h2><p>Windows x64 · {{ (release.bytes / 1024 / 1024).toFixed(1) }} MiB · {{ english ? `Rebuilt ${release.date}` : `${release.date} 重新打包` }}</p></div><img :src="withBase('/icon.png')" alt="CubeBricks" width="80" height="80" /></div>
+    <a class="download-primary" :href="release.url">{{ english ? 'Download for Windows' : '下载 Windows 安装包' }}</a>
+    <div class="download-links"><a :href="release.releaseUrl">{{ english ? 'GitHub release' : 'GitHub 版本页' }}</a><a :href="siteLink('/changelog')">{{ english ? 'What changed' : '本版更新内容' }}</a><a :href="release.checksumUrl">{{ english ? 'Checksum file' : '下载校验文件' }}</a></div>
+    <div class="checksum"><div><span>SHA256</span><button type="button" @click="copy">{{ copyMessage }}</button><span class="sr-only" aria-live="polite">{{ copyStatus === 'copied' ? copyMessage : '' }}</span></div><code>{{ release.sha256 }}</code></div>
     <p class="download-filename">{{ release.filename }}</p>
   </div>
 </template>

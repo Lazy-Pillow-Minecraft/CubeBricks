@@ -28,7 +28,11 @@ if(!process.versions.electron){
     const images=[...document.querySelectorAll('img')];images.forEach(image=>image.loading='eager');await Promise.all(images.map(image=>image.decode().catch(()=>{})));
     return {title:document.title,heading:document.querySelector('.vp-doc h1')?.textContent,images:images.length,missing:images.filter(image=>!image.naturalWidth).map(image=>image.src),overflow:document.documentElement.scrollWidth>innerWidth+1,notFound:Boolean(document.querySelector('.NotFound'))};
    })()`);
-   if(!record.title||!record.images||record.missing.length||record.overflow||record.notFound)throw Error(`Page failed ${page}: ${JSON.stringify(record)}`);
+   if(!record.title||!record.images||record.missing.length||record.overflow||record.notFound){
+    await fs.writeFile(path.join(root,'build/site-check/page-failure.png'),(await window.webContents.capturePage()).toPNG());
+    const outside=await window.webContents.executeJavaScript(`[...document.querySelectorAll('body *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1&&getComputedStyle(e).position!=='fixed').slice(0,12).map(e=>({tag:e.tagName,class:e.className,right:e.getBoundingClientRect().right,text:e.textContent.slice(0,80)}))`);
+    throw Error(`Page failed ${page}: ${JSON.stringify({record,outside})}`);
+   }
    records.push({page,...record});
   }
   await window.loadURL(origin+'guide/modifiers');await new Promise(r=>setTimeout(r,300));
@@ -88,8 +92,71 @@ if(!process.versions.electron){
     if(await window.webContents.executeJavaScript(`document.documentElement.scrollWidth>innerWidth+1`))throw Error('Mobile horizontal overflow: '+page);
     if(page==='')await fs.writeFile(path.join(root,'build/site-check/home-mobile.png'),(await window.webContents.capturePage()).toPNG());
   }
-  await fs.writeFile(path.join(root,'build/site-check/report.json'),JSON.stringify({origin,pages:records,lightbox,comparison,gallery,download,search:search.slice(0,8),banner:{expanded,compact,reopened},mobile,errors},null,2));
+  window.setSize(1440,1000);
+  const englishPages=[];
+  for(const page of ['en/','en/features','en/workflow','en/download','en/changelog','en/about','en/guide/']){
+    await window.loadURL(origin+page);await new Promise(r=>setTimeout(r,150));
+    const result=await window.webContents.executeJavaScript(`(()=>{
+      const untranslated=[],walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+      while(walker.nextNode()){
+        const node=walker.currentNode,parent=node.parentElement;
+        if(!parent||parent.closest('script,style')||!parent.getClientRects().length)continue;
+        const text=node.textContent.replaceAll('简体中文','').replaceAll('中文','');
+        if(/[\\u3400-\\u9fff]/.test(text))untranslated.push(node.textContent.trim());
+      }
+      return {lang:document.documentElement.lang,overflow:document.documentElement.scrollWidth>innerWidth+1,untranslated,
+        notFound:Boolean(document.querySelector('.NotFound')),title:document.title};
+    })()`);
+    if(result.lang!=='en-US'||result.overflow||result.untranslated.length||result.notFound)throw Error('English page failed: '+page+' '+JSON.stringify(result));
+    englishPages.push({page,...result});
+  }
+  const changelogs=[];
+  for(const page of ['changelog','en/changelog']){
+    await window.loadURL(origin+page);await new Promise(r=>setTimeout(r,100));
+    const result=await window.webContents.executeJavaScript(`(()=>{
+      const badges=[...document.querySelectorAll('.change-label')];
+      return {cards:document.querySelectorAll('.release-card').length,kinds:[...new Set(badges.map(b=>b.dataset.kind))],
+        white:badges.every(b=>getComputedStyle(b).color==='rgb(255, 255, 255)'),
+        rounded:badges.every(b=>parseFloat(getComputedStyle(b).borderRadius)>0),
+        fitting:badges.every(b=>b.scrollWidth<=b.clientWidth+1),
+        twoCharacters:badges.every(b=>b.textContent.trim().length===2),width:document.querySelector('.release-card').getBoundingClientRect().width};
+    })()`);
+    if(result.cards!==9||result.kinds.length!==5||!result.white||!result.rounded||!result.fitting||result.width<850||page==='changelog'&&!result.twoCharacters)throw Error('Release cards failed: '+JSON.stringify(result));
+    changelogs.push({page,...result});
+    await fs.writeFile(path.join(root,`build/site-check/${page.startsWith('en/')?'changelog-en':'changelog-zh'}.png`),(await window.webContents.capturePage()).toPNG());
+  }
+  await window.loadURL(origin+'en/');await new Promise(r=>setTimeout(r,350));
+  await fs.writeFile(path.join(root,'build/site-check/home-english.png'),(await window.webContents.capturePage()).toPNG());
+  const languageSwitch=await window.webContents.executeJavaScript(`(async()=>{
+    const wait=ms=>new Promise(r=>setTimeout(r,ms));
+    for(const language of ['zh-CN','en-US']){
+      document.querySelector('.VPNavBarTranslations button').click();await wait(60);
+      const link=document.querySelector('.VPNavBarTranslations a');if(!link)throw Error('Language link missing');link.click();
+      const deadline=performance.now()+5000;
+      while(document.documentElement.lang!==language){if(performance.now()>deadline)throw Error('Language switch failed');await wait(30);}
+      if(document.querySelector('.NotFound'))throw Error('Language switch opened a missing page');
+    }
+    return true;
+  })()`);
+  await window.loadURL(origin+'en/features');await new Promise(r=>setTimeout(r,150));
+  const englishSearch=await window.webContents.executeJavaScript(`(async()=>{
+    const wait=ms=>new Promise(r=>setTimeout(r,ms));document.querySelector('.VPNavBarSearch button').click();
+    const deadline=performance.now()+15000;
+    while(!document.querySelector('#localsearch-input')){if(performance.now()>deadline)throw Error('English search input missing');await wait(40);}
+    const input=document.querySelector('#localsearch-input');input.value='animation';input.dispatchEvent(new Event('input',{bubbles:true}));
+    while(!document.querySelector('.VPLocalSearchBox a')){if(performance.now()>deadline)throw Error('English search returned no results');await wait(60);}
+    const links=[...document.querySelectorAll('.VPLocalSearchBox a')].map(a=>a.getAttribute('href'));
+    window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));return links;
+  })()`);
+  if(!englishSearch.length||englishSearch.some(link=>!link.includes('/en/')))throw Error('English search used the wrong locale index');
+  window.setSize(390,844);
+  for(const page of ['en/','en/workflow','en/download','en/changelog']){
+    await window.loadURL(origin+page);await new Promise(r=>setTimeout(r,150));
+    if(await window.webContents.executeJavaScript(`document.documentElement.scrollWidth>innerWidth+1`))throw Error('English mobile overflow: '+page);
+    if(page==='en/changelog')await fs.writeFile(path.join(root,'build/site-check/changelog-mobile.png'),(await window.webContents.capturePage()).toPNG());
+  }
+  await fs.writeFile(path.join(root,'build/site-check/report.json'),JSON.stringify({origin,pages:records,englishPages,changelogs,languageSwitch,englishSearch,lightbox,comparison,gallery,download,search:search.slice(0,8),banner:{expanded,compact,reopened},mobile,errors},null,2));
   if(errors.length)throw Error(errors.join('\n'));
-  console.log(JSON.stringify({pages:records.length,lightbox,chineseSearch:search.length,mobile,errors:errors.length}));app.exit(0);
+  console.log(JSON.stringify({pages:records.length,englishPages:englishPages.length,changelogCards:changelogs[0].cards,languageSwitch,lightbox,chineseSearch:search.length,mobile,errors:errors.length}));app.exit(0);
  }).catch(error=>{console.error(error);app.exit(1);});
 }
