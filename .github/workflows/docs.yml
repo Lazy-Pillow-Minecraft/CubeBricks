@@ -1,4 +1,4 @@
-name: Deploy tutorial to GitHub Pages
+name: Deploy CubeBricks website to GitHub Pages
 
 on:
   push:

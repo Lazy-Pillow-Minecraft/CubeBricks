@@ -4,6 +4,17 @@
 
 Release date: November 30, 2026. Installer: `CubeBricks-v0.2.4-beta-win-x64-setup.exe`.
 
+## November 30 rebuild
+
+- Fixed repeated format solving during transform drags in nested Java symmetry stacks. Each evaluation shares adapted modifiers, source cubes and stack results; bounds checks deduplicate identical transforms. Regression cases cover up to eight nested layers.
+- Bounds and rotation checks use the same signed geometry as baking without creating full model objects, UUIDs, UV faces or editing metadata. Repeated rotation decompositions use a bounded cache.
+- The fixed Java limit guide no longer validates the entire project on every redraw. Painting symmetry anchors leave model geometry intact; modelling anchors reuse their unchanged input for the duration of a drag and adapt the selected modifier only.
+- Drags reconnect to live anchor objects after a format rollback restores snapshots.
+- Restored intrinsic widths, labels and arrows in auto-sized pickers while preserving fixed-width controls and scrolling overflow. Tests cover the actual painting symmetry panel and multiple themes, appearances and interface scales.
+- Expanded the tutorial website into a product site with features, a Blockbench workflow comparison, downloads, checksums, release notes and project information.
+
+The complete comparison with the previous beta follows.
+
 Compared with the **original 0.2.3-beta released on November 21**, including intervening hotfixes and subsequent development. Users of the November 26 hotfix should focus on animation curves, key operations, bones and particles, Java/BBModel animation exchange, and the new languages.
 
 ## Animation transitions and custom curves

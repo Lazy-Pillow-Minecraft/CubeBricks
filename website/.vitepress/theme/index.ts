@@ -1,6 +1,9 @@
 import DefaultTheme from 'vitepress/theme'
 import Screenshot from './Screenshot.vue'
 import Layout from './Layout.vue'
+import ProductHome from './ProductHome.vue'
+import WorkflowComparison from './WorkflowComparison.vue'
+import DownloadPanel from './DownloadPanel.vue'
 import './style.css'
 
 export default {
@@ -8,5 +11,8 @@ export default {
   Layout,
   enhanceApp({ app }) {
     app.component('Screenshot', Screenshot)
+    app.component('ProductHome', ProductHome)
+    app.component('WorkflowComparison', WorkflowComparison)
+    app.component('DownloadPanel', DownloadPanel)
   }
 }

@@ -5,8 +5,8 @@ const { version } = JSON.parse(readFileSync(new URL('../../package.json', import
 
 export default defineConfig({
   lang: 'zh-CN',
-  title: 'CubeBricks 教程',
-  description: '从第一个 Cube 到绘画、UV 与动画：CubeBricks 官方中文操作教程。',
+  title: 'CubeBricks',
+  description: 'CubeBricks 官方网站：Minecraft 建模、UV、图层绘画与组动画工作台。下载当前版本，了解制作流程，查阅实机图文教程。',
   base: '/CubeBricks/',
   cleanUrls: true,
   srcExclude: ['README.md'],
@@ -14,17 +14,25 @@ export default defineConfig({
   head: [
     ['link', { rel: 'icon', type: 'image/png', href: '/CubeBricks/icon.png' }],
     ['meta', { name: 'theme-color', content: '#9061c9' }],
-    ['meta', { property: 'og:site_name', content: 'CubeBricks 教程' }]
+    ['meta', { property: 'og:site_name', content: 'CubeBricks' }],
+    ['meta', { property: 'og:image', content: 'https://lazy-pillow-minecraft.github.io/CubeBricks/hero-banner.png' }],
+    ['meta', { name: 'twitter:card', content: 'summary_large_image' }]
   ],
   themeConfig: {
     logo: '/icon.png',
     siteTitle: 'CubeBricks',
     outline: { level: [2, 3], label: '本页内容' },
     nav: [
-      { text: '开始使用', link: '/guide/start' },
-      { text: '操作教程', link: '/guide/workspace' },
-      { text: '深入参考', link: '/reference/' },
-      { text: version, link: 'https://github.com/Lazy-Pillow-Minecraft/CubeBricks/releases' }
+      { text: '功能', link: '/features' },
+      { text: '制作流程', link: '/workflow' },
+      { text: '教程', items: [
+        { text: '从零开始', link: '/guide/start' },
+        { text: '实机操作图解', link: '/guide/workspace' },
+        { text: '深入参考', link: '/reference/' }
+      ] },
+      { text: '下载', link: '/download' },
+      { text: '更新', link: '/changelog' },
+      { text: '关于', link: '/about' }
     ],
     sidebar: {
       '/guide/': [
@@ -79,7 +87,7 @@ export default defineConfig({
         new Intl.Segmenter('zh-CN', { granularity: 'word' }).segment(text.toLowerCase())
       ).filter(part => part.isWordLike).map(part => part.segment) } },
       locales: { root: { translations: {
-      button: { buttonText: '搜索教程', buttonAriaLabel: '搜索教程' },
+      button: { buttonText: '搜索文档', buttonAriaLabel: '搜索文档' },
       modal: { noResultsText: '没有找到相关内容', resetButtonTitle: '清空',
         displayDetails: '显示摘要', footer: { selectText: '选择', navigateText: '切换', closeText: '关闭' } }
     } } } } },
@@ -93,6 +101,6 @@ export default defineConfig({
     docFooter: { prev: '上一页', next: '下一页' },
     darkModeSwitchLabel: '外观', lightModeSwitchTitle: '切换到浅色', darkModeSwitchTitle: '切换到深色',
     sidebarMenuLabel: '目录', returnToTopLabel: '返回顶部',
-    footer: { message: 'CubeBricks · 仍在迭代的 Minecraft 建模与绘画工作台', copyright: '教程对应 0.2.4-beta · 界面配图为实机截图' }
+    footer: { message: 'CubeBricks · Minecraft 建模、绘画与动画工作台', copyright: `${version} · 界面配图为实机截图 · 与 Blockbench 为独立项目` }
   }
 })

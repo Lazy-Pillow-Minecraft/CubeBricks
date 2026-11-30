@@ -4,7 +4,7 @@
 
 **Minecraft 建模、图层绘画与动画编辑工作台 · 0.2.4-beta**
 
-[图文教程 / Online Tutorial](https://lazy-pillow-minecraft.github.io/CubeBricks/) · [下载最新版 / Download](https://github.com/Lazy-Pillow-Minecraft/CubeBricks/releases/download/beta/CubeBricks-v0.2.4-beta-win-x64-setup.exe) · [简体中文](#简体中文) · [English](#english) · [文档中心 / Documentation](docs/README.md) · [更新日志 / Changelog](docs/RELEASES.md) · [Issues](https://github.com/Lazy-Pillow-Minecraft/CubeBricks/issues)
+[官网 / Website](https://lazy-pillow-minecraft.github.io/CubeBricks/) · [实机教程 / Tutorials](https://lazy-pillow-minecraft.github.io/CubeBricks/guide/start) · [与 BB 的流程差异 / Workflows](https://lazy-pillow-minecraft.github.io/CubeBricks/workflow) · [下载与校验 / Download](https://lazy-pillow-minecraft.github.io/CubeBricks/download) · [简体中文](#简体中文) · [English](#english) · [文档中心 / Documentation](docs/README.md) · [更新日志 / Changelog](docs/RELEASES.md) · [Issues](https://github.com/Lazy-Pillow-Minecraft/CubeBricks/issues)
 
 ## 简体中文
 
@@ -29,7 +29,7 @@ CubeBricks 是一个面向 Minecraft 的桌面编辑器，把 Cube／程序化 S
 
 ### 获取与运行
 
-已拿到 `CubeBricks-v0.2.4-beta-win-x64-setup.exe` 时，直接运行安装向导即可，不需要安装开发依赖。安装包在上传后会列于 [GitHub Releases](https://github.com/Lazy-Pillow-Minecraft/CubeBricks/releases)；`dist/` 构建产物不随源码提交。
+已拿到 `CubeBricks-v0.2.4-beta-win-x64-setup.exe` 时，直接运行安装向导即可，不需要安装开发依赖。[官网下载页](https://lazy-pillow-minecraft.github.io/CubeBricks/download)列出当前安装包与 SHA256，[独立版本页](https://github.com/Lazy-Pillow-Minecraft/CubeBricks/releases/tag/v0.2.4-beta)保存更新说明和校验附件。原有 `beta` 下载入口继续保留；`dist/` 构建产物不随源码提交。
 
 从源码启动：安装 Node.js 后，在仓库根目录执行：
 
@@ -71,7 +71,7 @@ Find all guides in the [documentation hub](docs/README.en.md), or use [Contribut
 
 ### Install or run from source
 
-An uploaded installer is listed under [GitHub Releases](https://github.com/Lazy-Pillow-Minecraft/CubeBricks/releases). Run `CubeBricks-v0.2.4-beta-win-x64-setup.exe` directly when available; installed builds do not need development dependencies. Build artifacts in `dist/` are not committed to the source repository.
+The [website download page](https://lazy-pillow-minecraft.github.io/CubeBricks/download) lists the current installer and SHA256 checksum. The [version release](https://github.com/Lazy-Pillow-Minecraft/CubeBricks/releases/tag/v0.2.4-beta) contains release notes and verification files, while existing `beta` download links remain available. Run `CubeBricks-v0.2.4-beta-win-x64-setup.exe` directly; installed builds do not need development dependencies. Build artifacts in `dist/` are not committed to the source repository.
 
 To run from source, install Node.js, clone the repository, then run `npm install` and `npm start` in its root. After dependency installation, `CubeBricksStart.exe` is another way to start the local Electron development build. Use `build-installer.bat` for an installer or `build-hotfix.bat` for an automatically dated hotfix; see [Getting started](docs/GETTING_STARTED.en.md).
 

@@ -17,7 +17,8 @@ const sources = {
   'docs/ADDON_PACKS.md': ['addons', '资源包管理'],
   'RESOURCE_PACKS.md': ['resource-packs', '语言与字体包'],
   'SHAPE_PACKS.md': ['shape-packs', 'Shape 包'],
-  'ARCHITECTURE.md': ['architecture', '代码架构']
+  'ARCHITECTURE.md': ['architecture', '代码架构'],
+  'docs/RELEASE_0.2.4-beta.md': ['release-0-2-4', '0.2.4 Beta 完整更新日志']
 }
 const repository = 'https://github.com/Lazy-Pillow-Minecraft/CubeBricks/blob/master/'
 await mkdir(output, { recursive: true })

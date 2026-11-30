@@ -19,7 +19,7 @@ if(!process.versions.electron){
   const errors=[];window.webContents.on('console-message',event=>{if(event.level==='error')errors.push(event.message);});
   const pages=(await fs.readdir(path.join(root,'website/guide'))).filter(name=>name.endsWith('.md')).map(name=>'guide/'+name.slice(0,-3));
   const records=[];
-  for(const page of ['',...pages,'reference/']){
+  for(const page of ['','features','workflow','download','changelog','about',...pages,'reference/']){
    await window.loadURL(origin+page);
    const record=await window.webContents.executeJavaScript(`(async()=>{
     const wait=ms=>new Promise(r=>setTimeout(r,ms)),deadline=performance.now()+15000;
@@ -43,6 +43,20 @@ if(!process.versions.electron){
    window.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));return links;
   })()`);
   if(!search.length)throw Error('Chinese search returned no matches');
+  await window.loadURL(origin+'workflow');
+  const comparison=await window.webContents.executeJavaScript(`(async()=>{
+    const wait=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+    const labels=[];
+    for(const button of document.querySelectorAll('.scenario-tabs button')){
+      button.click();await wait();labels.push(document.querySelector('#scenario-panel h3').textContent);
+      if(button.getAttribute('aria-selected')!=='true'||!document.querySelector('#scenario-panel .cb-flow'))throw Error('Workflow tab failed');
+    }
+    return labels;
+  })()`);
+  if(new Set(comparison).size!==3)throw Error('Workflow scenarios did not change');
+  await window.loadURL(origin+'download');
+  const download=await window.webContents.executeJavaScript(`({link:document.querySelector('.download-primary').href,hash:document.querySelector('.checksum code').textContent.trim(),width:document.documentElement.scrollWidth,viewport:innerWidth})`);
+  if(!download.link.endsWith('CubeBricks-v0.2.4-beta-win-x64-setup.exe')||!/^[a-f0-9]{64}$/.test(download.hash))throw Error('Download metadata missing');
   await window.loadURL(origin);await new Promise(r=>setTimeout(r,650));
   const expanded=await window.webContents.executeJavaScript(`({height:document.querySelector('.cb-home-banner').getBoundingClientRect().height,blur:getComputedStyle(document.querySelector('.cb-home-banner-image')).filter,logo:document.querySelector('.VPHomeHero .image-src').getBoundingClientRect().toJSON()})`);
   await fs.writeFile(path.join(root,'build/site-check/hero-expanded.png'),(await window.webContents.capturePage()).toPNG());
@@ -57,11 +71,24 @@ if(!process.versions.electron){
   if(reopened<compact.height+80)throw Error('Top overscroll did not expand banner');
   await window.webContents.executeJavaScript(`window.dispatchEvent(new WheelEvent('wheel',{deltaY:300,bubbles:true,cancelable:true}))`);await new Promise(r=>setTimeout(r,600));
   await fs.writeFile(path.join(root,'build/site-check/home-desktop.png'),(await window.webContents.capturePage()).toPNG());
+  const gallery=await window.webContents.executeJavaScript(`(async()=>{
+    const seen=[];for(const button of document.querySelectorAll('.studio-tabs button')){button.click();await new Promise(r=>setTimeout(r,60));seen.push(document.querySelector('#studio-preview img').getAttribute('src'));}return seen;
+  })()`);
+  if(new Set(gallery).size!==3)throw Error('Workspace gallery did not change');
+  await window.loadURL(origin+'workflow');await new Promise(r=>setTimeout(r,200));
+  await fs.writeFile(path.join(root,'build/site-check/workflow-desktop.png'),(await window.webContents.capturePage()).toPNG());
+  await window.loadURL(origin+'download');await new Promise(r=>setTimeout(r,200));
+  await fs.writeFile(path.join(root,'build/site-check/download-desktop.png'),(await window.webContents.capturePage()).toPNG());
   window.setSize(390,844);await window.loadURL(origin+'guide/modifiers');await new Promise(r=>setTimeout(r,350));
   const mobile=await window.webContents.executeJavaScript(`({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,menu:!!document.querySelector('.VPNavBarHamburger')})`);
   if(mobile.scrollWidth>mobile.width+1)throw Error('Mobile horizontal overflow');
   await fs.writeFile(path.join(root,'build/site-check/modifiers-mobile.png'),(await window.webContents.capturePage()).toPNG());
-  await fs.writeFile(path.join(root,'build/site-check/report.json'),JSON.stringify({origin,pages:records,lightbox,search:search.slice(0,8),banner:{expanded,compact,reopened},mobile,errors},null,2));
+  for(const page of ['','workflow','features','download']){
+    await window.loadURL(origin+page);await new Promise(r=>setTimeout(r,200));
+    if(await window.webContents.executeJavaScript(`document.documentElement.scrollWidth>innerWidth+1`))throw Error('Mobile horizontal overflow: '+page);
+    if(page==='')await fs.writeFile(path.join(root,'build/site-check/home-mobile.png'),(await window.webContents.capturePage()).toPNG());
+  }
+  await fs.writeFile(path.join(root,'build/site-check/report.json'),JSON.stringify({origin,pages:records,lightbox,comparison,gallery,download,search:search.slice(0,8),banner:{expanded,compact,reopened},mobile,errors},null,2));
   if(errors.length)throw Error(errors.join('\n'));
   console.log(JSON.stringify({pages:records.length,lightbox,chineseSearch:search.length,mobile,errors:errors.length}));app.exit(0);
  }).catch(error=>{console.error(error);app.exit(1);});

@@ -1,8 +1,8 @@
-# CubeBricks 教程站维护
+# CubeBricks 官网与教程维护
 
 网站：<https://lazy-pillow-minecraft.github.io/CubeBricks/>
 
-这是独立的 VitePress 1.6.4 网站，依赖不进入桌面应用的运行目录。普通用户从在线教程进入；本文件用于维护站点。
+这是独立的 VitePress 1.6.4 网站，依赖不进入桌面应用的运行目录。首页介绍产品与制作流程，`guide/` 保留完整实机教程；本文件用于维护站点。
 
 ## 本地查看
 
@@ -19,7 +19,9 @@ npm run check --prefix website
 npm run preview --prefix website
 ```
 
-`guide/` 是按流程编写的图解教程；`reference/` 在构建时从仓库现有文档生成，不直接编辑或提交。映射位于 `scripts/sync-reference.mjs`。主题和导航位于 `.vitepress/`。
+`index.md` 是官网首页；`features.md`、`workflow.md`、`download.md`、`changelog.md`、`about.md` 分别介绍功能、BB 流程对比、下载、更新与项目。交互组件位于 `.vitepress/theme/`。
+
+`guide/` 是按流程编写的图解教程；`reference/` 在构建时从仓库现有文档生成，不直接编辑或提交。映射位于 `scripts/sync-reference.mjs`。主题和导航位于 `.vitepress/`。流程对比的 BB 资料使用页面末尾列出的官方来源，核对后再更新，不把插件差异写成绝对功能限制。
 
 ## 实机配图与原图
 
@@ -52,3 +54,19 @@ node website/scripts/check-site.cjs
 `.github/workflows/docs.yml` 在 master 的网站、源参考文档或相关配置变更时构建，上传静态产物并部署 GitHub Pages，也支持手动运行。Pages 来源为 **GitHub Actions**，不需要提交生成的 HTML。
 
 修改应用版本后，导航会读取根 `package.json`。教程描述和截图版本仍需人工检查并更新，不能只换版本数字。
+
+## 发行文件
+
+`data/release.json` 记录当前实际安装包的版本、日期、字节数、SHA256 与链接，下载组件直接读取它。重新打包后必须同步此文件；版本号不变也不能沿用旧校验值。
+
+仓库根目录的 `scripts/publish-release.cjs` 使用本机已有 GitHub 授权，在版本发行页上传安装包、中英文日志和 `SHA256SUMS.txt`，再替换 `beta` 的同版本兼容文件，保留其他历史安装包。它先上传并校验临时附件，成功后才替换旧附件；过程与原发行元数据记录在忽略的 `build/release-版本/`。凭据不写入文件。
+
+提交并推送对应源码后，先生成本地发布计划，再按计划发布：
+
+```powershell
+$releaseCommit = git rev-parse HEAD
+node scripts/publish-release.cjs --dry-run --commit=$releaseCommit
+node scripts/publish-release.cjs --commit=$releaseCommit
+```
+
+脚本会验证安装包和网站校验信息一致；已有版本标签指向其他提交时会停止，不会覆盖固定版本标签。原有 `beta` 下载链接保留，固定版本源码与附件使用 `v版本号` 发行页。

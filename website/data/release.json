@@ -1,0 +1,11 @@
+{
+  "version": "0.2.4-beta",
+  "date": "2026-11-30",
+  "platform": "Windows x64",
+  "filename": "CubeBricks-v0.2.4-beta-win-x64-setup.exe",
+  "bytes": 97498466,
+  "sha256": "a5d89ed94ae8f94c176dd33ea1d1c03ebc4a9567f2d9ed3b5e519c673015f494",
+  "url": "https://github.com/Lazy-Pillow-Minecraft/CubeBricks/releases/download/beta/CubeBricks-v0.2.4-beta-win-x64-setup.exe",
+  "releaseUrl": "https://github.com/Lazy-Pillow-Minecraft/CubeBricks/releases/tag/v0.2.4-beta",
+  "checksumUrl": "https://github.com/Lazy-Pillow-Minecraft/CubeBricks/releases/download/v0.2.4-beta/SHA256SUMS.txt"
+}
