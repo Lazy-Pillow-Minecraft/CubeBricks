@@ -3,6 +3,7 @@ import { ref, computed } from 'vue'
 import { withBase } from 'vitepress'
 import Screenshot from './Screenshot.vue'
 import WorkflowComparison from './WorkflowComparison.vue'
+import CommunityLinks from './CommunityLinks.vue'
 import { useSiteLanguage } from './site-language'
 import { homeCopy } from './home-copy'
 
@@ -60,6 +61,7 @@ const views = computed(() => copy.value.views)
       </div>
       <p class="project-note">{{ copy.note }}<a :href="siteLink('/about')">{{ copy.aboutLink }}</a>{{ english ? '.' : '。' }}</p>
     </section>
+    <CommunityLinks />
   </div>
 </template>
 
