@@ -46,7 +46,7 @@ const views = computed(() => copy.value.views)
 
     <section class="product-section product-pair">
       <article><span class="eyebrow">{{ copy.uvLabel }}</span><h2>{{ copy.uvTitle }}</h2><p>{{ copy.uvText }}</p><Screenshot src="/screenshots/uv-remap.png" :alt="copy.uvAlt" /><a :href="withBase('/reference/uv-remap')">{{ copy.uvLink }}</a></article>
-      <article><span class="eyebrow">{{ copy.curveLabel }}</span><h2>{{ copy.curveTitle }}</h2><p>{{ copy.curveText }}</p><Screenshot src="/screenshots/curve-function.png" :alt="copy.curveAlt" /><a :href="withBase('/guide/curves')">{{ copy.curveLink }}</a></article>
+      <article><span class="eyebrow">{{ copy.curveLabel }}</span><h2>{{ copy.curveTitle }}</h2><p>{{ copy.curveText }}</p><Screenshot class="curve-preview" src="/screenshots/curve-function.png" :alt="copy.curveAlt" /><a :href="withBase('/guide/curves')">{{ copy.curveLink }}</a></article>
     </section>
 
     <section class="product-section format-section">
@@ -94,6 +94,8 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--vp-c-brand-1); 
 .product-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
 .product-pair h2 { font-size: 29px; margin: 12px 0 16px; }
 .product-pair :deep(.cb-screenshot) { margin: 22px 0 12px; }
+.product-pair :deep(.curve-preview .cb-screenshot-open) { width: fit-content; max-width: 100%; }
+.product-pair :deep(.curve-preview .cb-screenshot-open img) { width: auto; height: clamp(240px, 40vh, 360px); max-width: 100%; object-fit: contain; }
 .format-section { display: grid; grid-template-columns: 1fr 1fr; gap: 70px; align-items: center; }
 .format-list { display: flex; flex-direction: column; gap: 0; }
 .format-list span { padding: 13px 16px; font-size: 16px; border-bottom: 1px solid var(--vp-c-divider); }
