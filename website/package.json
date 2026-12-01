@@ -6,7 +6,8 @@
     "dev": "vitepress dev --host 127.0.0.1",
     "build": "node scripts/sync-reference.mjs && vitepress build",
     "preview": "vitepress preview --host 127.0.0.1",
-    "check": "node scripts/check-links.mjs"
+    "check": "node scripts/check-links.mjs",
+    "check:community": "node scripts/check-site.cjs --community-only"
   },
   "devDependencies": {
     "vitepress": "1.6.4"

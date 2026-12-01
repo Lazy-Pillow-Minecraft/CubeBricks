@@ -5,7 +5,7 @@ if(!process.versions.electron){
  (async()=>{
   const parent=path.join(root,'build/site-check');await fs.mkdir(parent,{recursive:true});const profile=await fs.mkdtemp(path.join(parent,'profile-'));
   const env={...process.env,CUBEBRICKS_SITE_CHECK_PROFILE:profile};delete env.ELECTRON_RUN_AS_NODE;
-  const child=require('node:child_process').spawn(require(path.join(root,'node_modules/electron')),['--no-sandbox',__filename],{cwd:root,env,windowsHide:true,stdio:'inherit'});
+  const child=require('node:child_process').spawn(require(path.join(root,'node_modules/electron')),['--no-sandbox',__filename,...process.argv.slice(2)],{cwd:root,env,windowsHide:true,stdio:'inherit'});
   child.once('error',error=>{console.error(error);process.exitCode=1;});child.once('exit',async code=>{
    if(path.dirname(path.resolve(profile))!==parent||!path.basename(profile).startsWith('profile-'))throw Error('Unexpected profile cleanup');
    await fs.rm(profile,{recursive:true,force:true,maxRetries:3,retryDelay:150});process.exitCode=code??1;
@@ -16,9 +16,43 @@ if(!process.versions.electron){
  app.setPath('userData',profile);app.setPath('sessionData',profile);app.disableHardwareAcceleration();app.commandLine.appendSwitch('enable-unsafe-swiftshader');
  app.whenReady().then(async()=>{
   const window=new BrowserWindow({show:false,width:1440,height:1000,webPreferences:{offscreen:true,backgroundThrottling:false}});
+  async function saveVisibleScreenshot(filename){
+   const image=await window.webContents.capturePage(),{width,height}=image.getSize(),pixels=image.toBitmap(),colors=new Map();
+   let samples=0;
+   // DOM geometry can remain valid even when an accidental page-wide filter
+   // turns all rendered content white. Inspect the actual screenshot too.
+   for(let y=16;y<height-16;y+=8)for(let x=16;x<width-24;x+=8){
+    const offset=(y*width+x)*4,key=`${pixels[offset]>>5},${pixels[offset+1]>>5},${pixels[offset+2]>>5}`;
+    colors.set(key,(colors.get(key)||0)+1);samples++;
+   }
+   await fs.writeFile(path.join(root,'build/site-check',filename),image.toPNG());
+   const dominant=Math.max(...colors.values())/Math.max(1,samples);
+   if(colors.size<8||dominant>.995)throw Error(`Blank rendered screenshot ${filename}: ${colors.size} colors, ${(dominant*100).toFixed(2)}% one color`);
+  }
   const errors=[];window.webContents.on('console-message',event=>{if(event.level==='error')errors.push(event.message);});
   const pages=(await fs.readdir(path.join(root,'website/guide'))).filter(name=>name.endsWith('.md')).map(name=>'guide/'+name.slice(0,-3));
   const records=[];
+  const community=[];
+  for(const locale of ['', 'en/'])for(const dark of [true,false]){
+   await window.loadURL(origin+locale);
+   const result=await window.webContents.executeJavaScript(`(async()=>{
+    const wait=ms=>new Promise(r=>setTimeout(r,ms));
+    for(let i=0;i<150&&!document.querySelector('.community-qr-dialog');i++)await wait(30);
+    document.documentElement.classList.toggle('dark',${dark});
+    const section=document.querySelector('.community-section');if(!section)throw Error('Community cards missing');
+    await Promise.all([...section.querySelectorAll('img')].map(image=>image.decode()));
+    section.scrollIntoView({block:'center'});await wait(500);section.scrollIntoView({block:'center'});await wait(100);
+    const rootFilter=getComputedStyle(document.documentElement).filter,bodyFilter=getComputedStyle(document.body).filter;
+    if(rootFilter!=='none'||bodyFilter!=='none')throw Error('Page-wide image filter: '+rootFilter+' / '+bodyFilter);
+    return {locale:document.documentElement.lang,dark:${dark},cards:section.querySelectorAll('.community-card').length,rootFilter,bodyFilter};
+   })()`);
+   if(result.cards!==4)throw Error('Expected four community cards');
+   await saveVisibleScreenshot(`community-${locale?'en':'zh'}-${dark?'dark':'light'}.png`);
+   community.push(result);
+  }
+  if(process.argv.includes('--community-only')){
+   console.log(JSON.stringify({community,renderedScreenshots:4,blankImageGuard:true}));app.exit(0);return;
+  }
   for(const page of ['','features','workflow','download','changelog','about',...pages,'reference/']){
    await window.loadURL(origin+page);
    const record=await window.webContents.executeJavaScript(`(async()=>{
@@ -63,7 +97,7 @@ if(!process.versions.electron){
   if(!download.link.endsWith('CubeBricks-v0.2.4-beta-win-x64-setup.exe')||!/^[a-f0-9]{64}$/.test(download.hash))throw Error('Download metadata missing');
   await window.loadURL(origin);await new Promise(r=>setTimeout(r,650));
   const expanded=await window.webContents.executeJavaScript(`({height:document.querySelector('.cb-home-banner').getBoundingClientRect().height,blur:getComputedStyle(document.querySelector('.cb-home-banner-image')).filter,logo:document.querySelector('.VPHomeHero .image-src').getBoundingClientRect().toJSON()})`);
-  await fs.writeFile(path.join(root,'build/site-check/hero-expanded.png'),(await window.webContents.capturePage()).toPNG());
+  await saveVisibleScreenshot('hero-expanded.png');
   await new Promise(r=>setTimeout(r,2700));
   const compact=await window.webContents.executeJavaScript(`({height:document.querySelector('.cb-home-banner').getBoundingClientRect().height,blur:getComputedStyle(document.querySelector('.cb-home-banner-image')).filter,logo:document.querySelector('.VPHomeHero .image-src').getBoundingClientRect().toJSON()})`);
   if(expanded.height<compact.height+80||!compact.blur.includes('8px'))throw Error('Home banner did not collapse and blur');
@@ -90,7 +124,7 @@ if(!process.versions.electron){
   for(const page of ['','workflow','features','download']){
     await window.loadURL(origin+page);await new Promise(r=>setTimeout(r,200));
     if(await window.webContents.executeJavaScript(`document.documentElement.scrollWidth>innerWidth+1`))throw Error('Mobile horizontal overflow: '+page);
-    if(page==='')await fs.writeFile(path.join(root,'build/site-check/home-mobile.png'),(await window.webContents.capturePage()).toPNG());
+    if(page==='')await saveVisibleScreenshot('home-mobile.png');
   }
   window.setSize(1440,1000);
   const englishPages=[];
@@ -126,7 +160,7 @@ if(!process.versions.electron){
     await fs.writeFile(path.join(root,`build/site-check/${page.startsWith('en/')?'changelog-en':'changelog-zh'}.png`),(await window.webContents.capturePage()).toPNG());
   }
   await window.loadURL(origin+'en/');await new Promise(r=>setTimeout(r,350));
-  await fs.writeFile(path.join(root,'build/site-check/home-english.png'),(await window.webContents.capturePage()).toPNG());
+  await saveVisibleScreenshot('home-english.png');
   const languageSwitch=await window.webContents.executeJavaScript(`(async()=>{
     const wait=ms=>new Promise(r=>setTimeout(r,ms));
     for(const language of ['zh-CN','en-US']){
@@ -155,7 +189,7 @@ if(!process.versions.electron){
     if(await window.webContents.executeJavaScript(`document.documentElement.scrollWidth>innerWidth+1`))throw Error('English mobile overflow: '+page);
     if(page==='en/changelog')await fs.writeFile(path.join(root,'build/site-check/changelog-mobile.png'),(await window.webContents.capturePage()).toPNG());
   }
-  await fs.writeFile(path.join(root,'build/site-check/report.json'),JSON.stringify({origin,pages:records,englishPages,changelogs,languageSwitch,englishSearch,lightbox,comparison,gallery,download,search:search.slice(0,8),banner:{expanded,compact,reopened},mobile,errors},null,2));
+  await fs.writeFile(path.join(root,'build/site-check/report.json'),JSON.stringify({origin,pages:records,community,englishPages,changelogs,languageSwitch,englishSearch,lightbox,comparison,gallery,download,search:search.slice(0,8),banner:{expanded,compact,reopened},mobile,errors},null,2));
   if(errors.length)throw Error(errors.join('\n'));
   console.log(JSON.stringify({pages:records.length,englishPages:englishPages.length,changelogCards:changelogs[0].cards,languageSwitch,lightbox,chineseSearch:search.length,mobile,errors:errors.length}));app.exit(0);
  }).catch(error=>{console.error(error);app.exit(1);});

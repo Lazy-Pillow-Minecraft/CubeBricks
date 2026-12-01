@@ -62,7 +62,7 @@ onBeforeUnmount(closeQr)
 .community-card:focus-visible, .qr-heading button:focus-visible { outline: 2px solid var(--vp-c-brand-1); outline-offset: 4px; }
 .community-card > img { width: 28px; height: 28px; flex-shrink: 0; object-fit: contain; }
 .community-card[data-community="github"] > img { filter: brightness(0); }
-:global(.dark) .community-card[data-community="github"] > img { filter: brightness(0) invert(1); }
+.dark .community-card[data-community="github"] > img { filter: brightness(0) invert(1); }
 .community-copy { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .community-copy strong { font-size: 16px; font-weight: 600; line-height: 1.4; }
 .community-copy > span { color: var(--vp-c-text-2); font-size: 14px; font-weight: 400; line-height: 1.5; }
