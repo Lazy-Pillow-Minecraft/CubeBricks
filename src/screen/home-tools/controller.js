@@ -5,11 +5,13 @@ import { createUvRemapTool } from './uv-remap-tool.js';
 // Home tools are independent of the active project/editor tool selection.
 // New utilities can add a page here without modifying the editor toolbar.
 export function createHomeTools({ $ }) {
-  let dialog = null, uvRemap = null;
+  let dialog = null,
+    uvRemap = null;
   function open() {
     if (!dialog) {
       dialog = document.createElement('dialog');
-      dialog.id = 'homeToolsDialog'; dialog.className = 'theme-dialog home-tools-dialog';
+      dialog.id = 'homeToolsDialog';
+      dialog.className = 'theme-dialog home-tools-dialog';
       dialog.setAttribute('aria-labelledby', 'homeToolsTitle');
       dialog.innerHTML = `<div class="dialog-heading"><h2 id="homeToolsTitle">${t('ui.home-tools')}</h2>
         <button type="button" class="close-button" aria-label="${t('ui.uv-remap-close')}">×</button></div>
@@ -24,5 +26,10 @@ export function createHomeTools({ $ }) {
     if (!dialog.open) dialog.showModal();
   }
   $('#homeTools').addEventListener('click', open);
-  return { open, get uvRemap() { return uvRemap; } };
+  return {
+    open,
+    get uvRemap() {
+      return uvRemap;
+    }
+  };
 }

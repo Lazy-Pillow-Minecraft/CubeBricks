@@ -19,14 +19,14 @@ function readBlock(snapshot, x, y) {
 
 export function createPaintAlphaSnapshot(canvas) {
   const snapshot = { canvas, blocks: new Map() };
-  const current = readers.get(canvas)?.filter(ref => ref.deref()) || [];
+  const current = readers.get(canvas)?.filter((ref) => ref.deref()) || [];
   current.push(new WeakRef(snapshot));
   readers.set(canvas, current);
   return snapshot;
 }
 
 export function releasePaintAlphaSnapshot(snapshot) {
-  const current = readers.get(snapshot.canvas)?.filter(ref => {
+  const current = readers.get(snapshot.canvas)?.filter((ref) => {
     const reader = ref.deref();
     return reader && reader !== snapshot;
   });

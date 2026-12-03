@@ -1,5 +1,6 @@
 const version = process.argv[2] ?? process.env.CUBEBRICKS_INSTALLER_VERSION ?? '';
-const validVersion = /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-(?:0|[1-9A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9A-Za-z-][0-9A-Za-z-]*))*)?$/;
+const validVersion =
+  /^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-(?:0|[1-9A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9A-Za-z-][0-9A-Za-z-]*))*)?$/;
 
 if (!validVersion.test(version)) {
   console.error(`[ERROR] Invalid installer version: ${version || '(empty)'}`);

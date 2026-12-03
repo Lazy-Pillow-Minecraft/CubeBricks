@@ -1,5 +1,5 @@
 // Browser QA for the generated tutorial; uses a separate invisible Electron window.
-const fs=require('node:fs/promises'),path=require('node:path'),root=path.resolve(__dirname,'../..');
+const fs=require('node:fs/promises'),path=require('node:path'),root=path.resolve(__dirname,"../..");
 const origin=process.env.CUBEBRICKS_DOCS_URL||'http://127.0.0.1:5174/CubeBricks/';
 if(!process.versions.electron){
  (async()=>{

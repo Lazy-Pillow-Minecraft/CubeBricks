@@ -1,11 +1,11 @@
 import { shapeRegistry } from './builtins.js';
-import { objectAssetMarkup, syncCreationIcons } from '../screen/object-icons.js';
+import { objectAssetMarkup, syncCreationIcons } from '../screen/outliner/object-icons.js';
 
 export function createShapePackLoader({ $, toast, renderAll }) {
   async function loadExternalShapePacks() {
     if (!window.cubeBricksDesktop?.listShapePacks) return;
     const menu = $('#shapeCreateMenu');
-    menu.querySelectorAll('[data-external-shape]').forEach(node => node.remove());
+    menu.querySelectorAll('[data-external-shape]').forEach((node) => node.remove());
     shapeRegistry.removeExternal();
     try {
       const { packs, errors } = await window.cubeBricksDesktop.listShapePacks();
@@ -18,10 +18,14 @@ export function createShapePackLoader({ $, toast, renderAll }) {
             const module = await import(`data:text/javascript;base64,${record.source}`);
             const definition = module.default;
             if (definition?.id !== record.id) throw new Error('模組 ID 與包清單不一致');
-            const registered = shapeRegistry.register({
-              ...definition, label: record.label,
-              icon: record.icon || 'shape'
-            }, { external: true, pack: `${pack.name} ${pack.version}` });
+            const registered = shapeRegistry.register(
+              {
+                ...definition,
+                label: record.label,
+                icon: record.icon || 'shape'
+              },
+              { external: true, pack: `${pack.name} ${pack.version}` }
+            );
             const button = document.createElement('button');
             button.type = 'button';
             button.dataset.createShape = registered.id;
@@ -37,7 +41,9 @@ export function createShapePackLoader({ $, toast, renderAll }) {
             label.textContent = registered.label;
             button.append(label);
             menu.append(button);
-          } catch (error) { failures.push(`${pack.name}/${record.id}: ${error.message}`); }
+          } catch (error) {
+            failures.push(`${pack.name}/${record.id}: ${error.message}`);
+          }
         }
       }
       if (failures.length) {

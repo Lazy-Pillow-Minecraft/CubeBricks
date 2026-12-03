@@ -56,9 +56,15 @@ export const state = {
   settingsSnap: configRegistry.get(ConfigKey.SNAP),
   allowNegativeSize: configRegistry.get(ConfigKey.ALLOW_NEGATIVE_SIZE),
   modifierSnap: {
-    shift: { mode: configRegistry.get(ConfigKey.SHIFT_SNAP_MODE), value: configRegistry.get(ConfigKey.SHIFT_SNAP_VALUE) },
+    shift: {
+      mode: configRegistry.get(ConfigKey.SHIFT_SNAP_MODE),
+      value: configRegistry.get(ConfigKey.SHIFT_SNAP_VALUE)
+    },
     ctrl: { mode: configRegistry.get(ConfigKey.CTRL_SNAP_MODE), value: configRegistry.get(ConfigKey.CTRL_SNAP_VALUE) },
-    shiftCtrl: { mode: configRegistry.get(ConfigKey.SHIFT_CTRL_SNAP_MODE), value: configRegistry.get(ConfigKey.SHIFT_CTRL_SNAP_VALUE) }
+    shiftCtrl: {
+      mode: configRegistry.get(ConfigKey.SHIFT_CTRL_SNAP_MODE),
+      value: configRegistry.get(ConfigKey.SHIFT_CTRL_SNAP_VALUE)
+    }
   },
   alphaLock: configRegistry.get(ConfigKey.ALPHA_LOCK),
   lockedDefaultAlpha: configRegistry.get(ConfigKey.LOCKED_DEFAULT_ALPHA),
@@ -73,7 +79,7 @@ export const state = {
   zoom: 1,
   panX: 0,
   panY: 0,
-  yaw: -Math.PI * 3 / 4,
+  yaw: (-Math.PI * 3) / 4,
   pitch: Math.PI / 6,
   target: [0, 0, 0],
   axisView: null,
@@ -107,11 +113,17 @@ export const state = {
   paintBrushDepth: 0,
   paintBrushOverlay: false,
   paintBrushOpacity: 100,
-  paintToolSettings: Object.fromEntries(['line', 'rectangle', 'ellipse', 'fill', 'gradient'].map(tool => [tool, { size: 1, opacity: 100, erase: false }])),
+  paintSymmetryAllLayers: false,
+  paintSymmetryIncludeTransparent: false,
+  paintToolSettings: Object.fromEntries(
+    ['line', 'rectangle', 'ellipse', 'fill', 'gradient'].map((tool) => [tool, { size: 1, opacity: 100, erase: false }])
+  ),
   paintBrushErase: false,
+  paintTemporaryErase: false,
   paintIgnoreTransparent: false,
   paintBucketScope: 'face',
   paintBucketSingleFace: true,
+  paintImageBucketScope: configRegistry.get(ConfigKey.PAINT_IMAGE_BUCKET_SCOPE),
   paintGradientMode: 'face',
   paintGradientPalette: false,
   paintGradientStop: 'start',
@@ -122,9 +134,9 @@ export const state = {
   paintGradientAnchor: null,
   paintGradientHover: null,
   paintColorPickerMode: 'square',
-  paintColorPickerHue: .218,
-  paintColorPickerSaturation: .526,
-  paintColorPickerValue: .678,
+  paintColorPickerHue: 0.218,
+  paintColorPickerSaturation: 0.526,
+  paintColorPickerValue: 0.678,
   paintHistory: [],
   paintFuture: [],
   selectedUvFaces: new Set(),

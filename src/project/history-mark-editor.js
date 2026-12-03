@@ -2,8 +2,10 @@ import { bindDialogDrag } from '../utils/dom/dialog-drag.js';
 import { HISTORY_MARK_SHAPES, historyMarkPath } from './history-mark-shapes.js';
 
 export function editHistoryNodeMark({ mark, defaultColor, openColorPickerPopup }) {
-  return new Promise(resolve => {
-    let shape = mark?.shape || 'diamond', color = mark?.color || defaultColor, result;
+  return new Promise((resolve) => {
+    let shape = mark?.shape || 'diamond',
+      color = mark?.color || defaultColor,
+      result;
     const copy = {
       title: '標記節點',
       name: '名稱',
@@ -17,8 +19,12 @@ export function editHistoryNodeMark({ mark, defaultColor, openColorPickerPopup }
     };
     const dialog = document.createElement('dialog');
     dialog.className = 'theme-dialog history-mark-dialog';
-    dialog.innerHTML = '<form><div class="dialog-heading"><h2></h2><button type="button" class="close-button" data-mark-cancel>×</button></div><label><span data-mark-label="name"></span><input data-mark-name type="text" maxlength="120" autocomplete="off" /></label><div class="history-mark-shapes" role="group"></div><label><span data-mark-label="color"></span><span class="history-mark-color"><button type="button" data-mark-color></button><input data-mark-hex type="text" pattern="#[a-fA-F0-9]{6}" maxlength="7" required /></span></label><div class="dialog-actions"><button type="button" class="danger" data-mark-remove></button><button type="button" data-mark-cancel></button><button type="submit" class="primary-button"></button></div></form>';
-    const $ = selector => dialog.querySelector(selector), name = $('[data-mark-name]'), hex = $('[data-mark-hex]'), swatch = $('[data-mark-color]');
+    dialog.innerHTML =
+      '<form><div class="dialog-heading"><h2></h2><button type="button" class="close-button" data-mark-cancel>×</button></div><label><span data-mark-label="name"></span><input data-mark-name type="text" maxlength="120" autocomplete="off" /></label><div class="history-mark-shapes" role="group"></div><label><span data-mark-label="color"></span><span class="history-mark-color"><button type="button" data-mark-color></button><input data-mark-hex type="text" pattern="#[a-fA-F0-9]{6}" maxlength="7" required /></span></label><div class="dialog-actions"><button type="button" class="danger" data-mark-remove></button><button type="button" data-mark-cancel></button><button type="submit" class="primary-button"></button></div></form>';
+    const $ = (selector) => dialog.querySelector(selector),
+      name = $('[data-mark-name]'),
+      hex = $('[data-mark-hex]'),
+      swatch = $('[data-mark-color]');
     $('h2').textContent = copy.title;
     $('.close-button').setAttribute('aria-label', copy.close);
     for (const label of dialog.querySelectorAll('[data-mark-label]')) label.textContent = copy[label.dataset.markLabel];
@@ -29,7 +35,7 @@ export function editHistoryNodeMark({ mark, defaultColor, openColorPickerPopup }
     $('.dialog-actions [data-mark-cancel]').textContent = copy.cancel;
     $('[type="submit"]').textContent = copy.apply;
     name.value = mark?.name || '';
-    const updateColor = value => {
+    const updateColor = (value) => {
       color = value;
       hex.value = value;
       swatch.style.background = value;
@@ -61,23 +67,30 @@ export function editHistoryNodeMark({ mark, defaultColor, openColorPickerPopup }
     };
     updateShape();
     swatch.addEventListener('click', () => openColorPickerPopup(color, updateColor));
-    hex.addEventListener('input', () => { if (hex.checkValidity()) updateColor(hex.value.toLowerCase()); });
+    hex.addEventListener('input', () => {
+      if (hex.checkValidity()) updateColor(hex.value.toLowerCase());
+    });
     $('[data-mark-remove]').hidden = !mark;
     $('[data-mark-remove]').addEventListener('click', () => {
       result = null;
       dialog.close();
     });
-    for (const button of dialog.querySelectorAll('[data-mark-cancel]')) button.addEventListener('click', () => dialog.close());
-    $('form').addEventListener('submit', event => {
+    for (const button of dialog.querySelectorAll('[data-mark-cancel]'))
+      button.addEventListener('click', () => dialog.close());
+    $('form').addEventListener('submit', (event) => {
       event.preventDefault();
       if (!hex.reportValidity()) return;
       result = { shape, color: hex.value.toLowerCase(), name: name.value.trim() };
       dialog.close();
     });
-    dialog.addEventListener('close', () => {
-      dialog.remove();
-      resolve(result);
-    }, { once: true });
+    dialog.addEventListener(
+      'close',
+      () => {
+        dialog.remove();
+        resolve(result);
+      },
+      { once: true }
+    );
     document.body.append(dialog);
     bindDialogDrag(dialog, $('.dialog-heading'));
     dialog.showModal();

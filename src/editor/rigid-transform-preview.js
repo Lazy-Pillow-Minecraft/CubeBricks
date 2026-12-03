@@ -10,9 +10,11 @@ export function canPreviewRigidGroup(project, node) {
   if (project.renderType?.startsWith('translucent')) return false;
   const rules = formatRules(project);
   if (rules.javaBlock || rules.bedrockBlock) return false;
-  const generated = owner => owner.modifiers?.some(modifier => modifier.enabled && ['symmetry', 'element_copy'].includes(modifier.type));
+  const generated = (owner) =>
+    owner.modifiers?.some((modifier) => modifier.enabled && ['symmetry', 'element_copy'].includes(modifier.type));
   if (project.getGroupChain(node.uid).some(generated)) return false;
-  const pending = [node], visited = new Set();
+  const pending = [node],
+    visited = new Set();
   while (pending.length) {
     const current = pending.pop();
     if (!current || visited.has(current.uid)) continue;

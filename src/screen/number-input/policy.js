@@ -1,13 +1,16 @@
-const positive = (value, fallback) => Number.isFinite(Number(value)) && Number(value) > 0 ? Number(value) : fallback;
-const tidy = value => Number(Number(value).toPrecision(12));
-const declaredStep = input => input.dataset.numericStep ?? input.getAttribute('step');
+const positive = (value, fallback) => (Number.isFinite(Number(value)) && Number(value) > 0 ? Number(value) : fallback);
+const tidy = (value) => Number(Number(value).toPrecision(12));
+const declaredStep = (input) => input.dataset.numericStep ?? input.getAttribute('step');
 
 export function numericKind(input) {
   const data = input.dataset;
+  if (data.numericKind === 'local') return 'local';
   const vector = data.vector ?? data.modifierVector ?? data.operatorVector ?? data.boneVector;
   if (vector) return /(?:^|[.:])rotation$/.test(vector) ? 'angle' : 'distance';
-  if (data.curveNodeRoll !== undefined || /rangeStart|rangeEnd/.test(data.modifierField ?? data.operatorField ?? '')) return 'angle';
-  if (data.uvCoordinate !== undefined || data.curveNodeRadius !== undefined || data.field === 'inflate') return 'distance';
+  if (data.curveNodeRoll !== undefined || /rangeStart|rangeEnd/.test(data.modifierField ?? data.operatorField ?? ''))
+    return 'angle';
+  if (data.uvCoordinate !== undefined || data.curveNodeRadius !== undefined || data.field === 'inflate')
+    return 'distance';
   if (data.parameter !== undefined) {
     if (/angle|roll/i.test(data.parameter)) return 'angle';
     if (input.previousElementSibling?.tagName === 'B') return 'distance';
@@ -49,7 +52,8 @@ export function incrementNumber(value, ticks, step, { min = -Infinity, max = Inf
 export function nextSelectIndex(options, currentIndex, direction) {
   for (let index = currentIndex + direction; index >= 0 && index < options.length; index += direction) {
     const option = options[index];
-    if (!option.disabled && !option.hidden && !option.parentElement?.disabled && !option.parentElement?.hidden) return index;
+    if (!option.disabled && !option.hidden && !option.parentElement?.disabled && !option.parentElement?.hidden)
+      return index;
   }
   return currentIndex;
 }

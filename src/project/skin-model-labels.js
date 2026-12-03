@@ -84,13 +84,13 @@ const VARIANTS = {
 
 function parseModelStem(stem) {
   const segments = stem.replace(/[._]v\d+(?:[._]\d+)*$/i, '').split(/[._]/);
-  const parts = [], variants = [];
+  const parts = [],
+    variants = [];
   while (segments.length > 1 && PARTS[segments.at(-1)]) parts.unshift(segments.pop());
   while (segments.length > 1 && VARIANTS[segments.at(-1)]) variants.unshift(segments.pop());
   while (segments.length > 1 && VARIANTS[segments[0]]) variants.unshift(segments.shift());
   const base = segments.join('_');
-  return { base: { villagerzombie: 'zombie_villager', zombie_drowned: 'drowned' }[base] || base,
-    parts, variants };
+  return { base: { villagerzombie: 'zombie_villager', zombie_drowned: 'drowned' }[base] || base, parts, variants };
 }
 
 export function skinModelNames(modelStem, entityNames) {
@@ -99,13 +99,16 @@ export function skinModelNames(modelStem, entityNames) {
   const { base, parts, variants } = parseModelStem(modelStem);
   const subject = entityNames(`minecraft:${base}`);
   const result = {};
-  for (const [language, index] of [['zhHans', 0], ['zhHant', 1], ['en', 2]]) {
-    const prefix = variants.map(variant => VARIANTS[variant][index]).join(language === 'en' ? ' ' : '');
+  for (const [language, index] of [
+    ['zhHans', 0],
+    ['zhHant', 1],
+    ['en', 2]
+  ]) {
+    const prefix = variants.map((variant) => VARIANTS[variant][index]).join(language === 'en' ? ' ' : '');
     const body = subject[language];
-    const suffix = parts.map(part => PARTS[part][index]).join(language === 'en' ? ' ' : '');
-    result[language] = language === 'en'
-      ? [prefix, body, suffix].filter(Boolean).join(' ')
-      : `${prefix}${body}${suffix}`;
+    const suffix = parts.map((part) => PARTS[part][index]).join(language === 'en' ? ' ' : '');
+    result[language] =
+      language === 'en' ? [prefix, body, suffix].filter(Boolean).join(' ') : `${prefix}${body}${suffix}`;
   }
   return result;
 }

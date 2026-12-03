@@ -1,7 +1,8 @@
 import { eulerFromQuaternion, quaternionFromEuler, quaternionMultiply } from '../../utils/math/rotation.js';
 
 const zero = () => [0, 0, 0];
-const copyVector = value => Array.isArray(value) && value.length === 3 && value.every(Number.isFinite) ? [...value] : zero();
+const copyVector = (value) =>
+  Array.isArray(value) && value.length === 3 && value.every(Number.isFinite) ? [...value] : zero();
 
 export function supportsAppliedTransform(node) {
   return node?.type === 'cube' || node?.type === 'group' || typeof node?.toBaseCubes === 'function';
@@ -11,19 +12,27 @@ export function transformPosition(node) {
   return node?.type === 'group' ? node.pivot : node?.origin || node?.position || zero();
 }
 
-function inverseQuaternion([x, y, z, w]) { return [-x, -y, -z, w]; }
+function inverseQuaternion([x, y, z, w]) {
+  return [-x, -y, -z, w];
+}
 
 export function displayedTransformVector(node, field) {
   if (!node) return zero();
-  if (field === 'transformPosition' || field === 'position' && supportsAppliedTransform(node) || field === 'origin' && supportsAppliedTransform(node)) {
+  if (
+    field === 'transformPosition' ||
+    (field === 'position' && supportsAppliedTransform(node)) ||
+    (field === 'origin' && supportsAppliedTransform(node))
+  ) {
     const current = transformPosition(node);
     const base = copyVector(node.appliedTransform?.position);
     return current.map((value, axis) => value - base[axis]);
   }
   if (field === 'rotation' && supportsAppliedTransform(node)) {
     const base = copyVector(node.appliedTransform?.rotation);
-    if (base.every(value => value === 0)) return [...node.rotation];
-    return eulerFromQuaternion(quaternionMultiply(inverseQuaternion(quaternionFromEuler(base)), quaternionFromEuler(node.rotation)));
+    if (base.every((value) => value === 0)) return [...node.rotation];
+    return eulerFromQuaternion(
+      quaternionMultiply(inverseQuaternion(quaternionFromEuler(base)), quaternionFromEuler(node.rotation))
+    );
   }
   return Array.isArray(node[field]) ? [...node[field]] : zero();
 }
@@ -32,7 +41,7 @@ export function actualTransformValue(node, field, displayed) {
   if (!supportsAppliedTransform(node)) return [...displayed];
   if (field === 'rotation') {
     const base = copyVector(node.appliedTransform?.rotation);
-    if (base.every(value => value === 0)) return [...displayed];
+    if (base.every((value) => value === 0)) return [...displayed];
     return eulerFromQuaternion(quaternionMultiply(quaternionFromEuler(base), quaternionFromEuler(displayed)));
   }
   const base = copyVector(node.appliedTransform?.position);
@@ -63,7 +72,9 @@ export function translateAppliedPositionBaseline(node, delta) {
 export function loadAppliedTransform(value) {
   if (!value || typeof value !== 'object') return undefined;
   const result = {};
-  if (Array.isArray(value.position) && value.position.length === 3 && value.position.every(Number.isFinite)) result.position = [...value.position];
-  if (Array.isArray(value.rotation) && value.rotation.length === 3 && value.rotation.every(Number.isFinite)) result.rotation = [...value.rotation];
+  if (Array.isArray(value.position) && value.position.length === 3 && value.position.every(Number.isFinite))
+    result.position = [...value.position];
+  if (Array.isArray(value.rotation) && value.rotation.length === 3 && value.rotation.every(Number.isFinite))
+    result.rotation = [...value.rotation];
   return Object.keys(result).length ? result : undefined;
 }

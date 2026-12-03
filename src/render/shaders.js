@@ -82,6 +82,7 @@ export const VERTEX_SHADER = `
   attribute vec4 aColor;
   attribute vec3 aNormal;
   attribute vec2 aUv;
+  attribute vec4 aUvBounds;
   uniform mat4 uViewProjection;
   uniform mat4 uModelTransform;
   uniform bool uClipSpaceVertices;
@@ -97,6 +98,7 @@ export const VERTEX_SHADER = `
   uniform bool uTintTexture;
   varying vec4 vColor;
   varying vec2 vUv;
+  varying vec4 vUvBounds;
   varying float vSelected;
   varying float vFragDepth;
   void main() {
@@ -107,6 +109,7 @@ export const VERTEX_SHADER = `
       vFragDepth = 1.0 + gl_Position.w;
       vColor = aColor;
       vUv = vec2(0.0);
+      vUvBounds = vec4(0.0);
       vSelected = 0.0;
       return;
     }
@@ -141,6 +144,7 @@ export const VERTEX_SHADER = `
         ? vec4(uTintTexture ? aColor.rgb * diffuse : vec3(diffuse), min(aColor.a, 1.0))
         : vec4(aColor.rgb * diffuse, min(aColor.a, 1.0));
     vUv = aUv;
+    vUvBounds = aUvBounds;
   }
 `;
 export const FRAGMENT_SHADER = `
@@ -148,6 +152,8 @@ export const FRAGMENT_SHADER = `
   precision highp int;
   varying vec4 vColor;
   varying vec2 vUv;
+  varying vec4 vUvBounds;
+  uniform int uClampFaceUv;
   uniform sampler2D uTexture;
   uniform int uPaintPixelGrid;
   uniform vec2 uPaintGridSize;
@@ -169,7 +175,7 @@ export const FRAGMENT_SHADER = `
     bool hasTexture = vUv.x > -999999.0;
     bool gridOnly = false;
     if ((uRenderMode == 2 || uRenderMode == 3) && hasTexture) {
-      vec4 texel = texture2D(uTexture, vUv);
+      vec4 texel = texture2D(uTexture, uClampFaceUv == 1 ? clamp(vUv, vUvBounds.xy, vUvBounds.zw) : vUv);
       if (uRenderMode == 2) color *= texel;
       else color.a *= texel.a;
       if (uAlphaMode == 0) color.a = 1.0;
@@ -239,6 +245,8 @@ export const LOG_DEPTH_FRAGMENT_SHADER = `
   precision highp int;
   varying vec4 vColor;
   varying vec2 vUv;
+  varying vec4 vUvBounds;
+  uniform int uClampFaceUv;
   varying float vSelected;
   varying float vFragDepth;
   uniform sampler2D uTexture;
@@ -263,7 +271,7 @@ export const LOG_DEPTH_FRAGMENT_SHADER = `
     bool hasTexture = vUv.x > -999999.0;
     bool gridOnly = false;
     if ((uRenderMode == 2 || uRenderMode == 3) && hasTexture) {
-      vec4 texel = texture2D(uTexture, vUv);
+      vec4 texel = texture2D(uTexture, uClampFaceUv == 1 ? clamp(vUv, vUvBounds.xy, vUvBounds.zw) : vUv);
       if (uRenderMode == 2) color *= texel;
       else color.a *= texel.a;
       if (uAlphaMode == 0) color.a = 1.0;

@@ -5,8 +5,16 @@ import { normalize3 } from '../utils/math/vector3.js';
 import { proceduralMirrorPoint } from '../common/core/procedural-mirror.js';
 
 export function createCurvePlacementController({
-  state, sceneCanvas, sceneRenderer, intersectRayPlane, snapValue,
-  snapshot, discardSubdivisionEdits, markDirty, renderAll, toast,
+  state,
+  sceneCanvas,
+  sceneRenderer,
+  intersectRayPlane,
+  snapValue,
+  snapshot,
+  discardSubdivisionEdits,
+  markDirty,
+  renderAll,
+  toast,
   worldPointToParentLocal
 }) {
   function addCurveNodeAtViewportPoint(curve, event, rect = sceneCanvas.getBoundingClientRect()) {
@@ -16,10 +24,13 @@ export function createCurvePlacementController({
     if (!selectedWorld) return;
     const frame = sceneRenderer.getCameraFrame();
     const ray = sceneRenderer.getScreenRay(event.clientX - rect.left, event.clientY - rect.top);
-    const plane = curve.dimension === 2 ? getCurveWorldPlane(curve, selectedWorld) : { point: selectedWorld, normal: frame.forward };
+    const plane =
+      curve.dimension === 2
+        ? getCurveWorldPlane(curve, selectedWorld)
+        : { point: selectedWorld, normal: frame.forward };
     const intersection = intersectRayPlane(ray, plane.point, plane.normal);
     if (!intersection) return toast('無法在目前視覺平面建立節點');
-    const local = worldPointToCurveLocal(curve, intersection).map(value => snapValue(value, {}));
+    const local = worldPointToCurveLocal(curve, intersection).map((value) => snapValue(value, {}));
     if (curve.dimension === 2) local[1] = 0;
     const node = new CurveNode({ position: local }, curve.dimension === 2);
     const insertionIndex = selectedIndex === 0 ? 0 : selectedIndex + 1;
@@ -34,13 +45,21 @@ export function createCurvePlacementController({
 
   function worldPointToCurveLocal(curve, worldPoint) {
     const parentPoint = worldPointToParentLocal(curve, worldPoint);
-    return proceduralMirrorPoint(curve, inverseRotateVector(parentPoint.map((value, axis) => value - curve.origin[axis]), curve.rotation || [0, 0, 0]));
+    return proceduralMirrorPoint(
+      curve,
+      inverseRotateVector(
+        parentPoint.map((value, axis) => value - curve.origin[axis]),
+        curve.rotation || [0, 0, 0]
+      )
+    );
   }
 
   function getCurveWorldPlane(curve, planePoint = null) {
     const chain = state.project.getGroupChain(curve.uid);
     const originWorld = applyGroupTransforms(curve.origin, chain);
-    const normalParentPoint = curve.origin.map((value, axis) => value + rotateVector([0, 1, 0], curve.rotation || [0, 0, 0])[axis]);
+    const normalParentPoint = curve.origin.map(
+      (value, axis) => value + rotateVector([0, 1, 0], curve.rotation || [0, 0, 0])[axis]
+    );
     const normalWorldPoint = applyGroupTransforms(normalParentPoint, chain);
     return {
       point: planePoint ? [...planePoint] : originWorld,
@@ -51,6 +70,6 @@ export function createCurvePlacementController({
   return {
     addCurveNodeAtViewportPoint,
     worldPointToCurveLocal,
-    getCurveWorldPlane,
+    getCurveWorldPlane
   };
 }

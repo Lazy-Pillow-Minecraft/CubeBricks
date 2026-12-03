@@ -1,35 +1,159 @@
-.molang-editor { position: relative; min-width: 0; background: var(--panel-2); border-radius: 4px; }
-.molang-editor > pre, .molang-editor > :is(input, textarea) {
-  box-sizing: border-box; margin: 0; width: 100%; min-width: 0; padding: 4px 5px;
-  border: 1px solid transparent; border-radius: inherit; font: .65rem/17px Consolas, 'Cascadia Code', monospace;
-  letter-spacing: normal; tab-size: 2; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere;
+.molang-editor {
+  position: relative;
+  min-width: 0;
+  background: var(--panel-2);
+  border-radius: 4px;
 }
-.animation-vector-row .molang-editor > :is(input, textarea) { position: relative; z-index: 1; height: 27px; color: transparent; caret-color: var(--text); background: transparent; border-color: var(--line); font: .65rem/17px Consolas, 'Cascadia Code', monospace; padding: 4px 5px; }
-.molang-editor > textarea { display: block; resize: none; overflow: auto; }
-.molang-editor > pre { position: absolute; inset: 0; height: 100%; pointer-events: none; overflow: hidden; color: var(--text); }
-.molang-editor:has(> input) > pre { white-space: pre; overflow-wrap: normal; }
-.molang-editor > :is(input, textarea):focus { border-color: var(--accent); outline: none; }
-.molang-editor > :is(input, textarea)::selection { background: rgba(var(--accent-rgb), .35); color: transparent; }
-.molang-editor.is-number > pre { display: none; }
-.molang-inline-scroll { height: 9px; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
-.molang-inline-scroll[hidden] { display: none; }
-.molang-inline-scroll > i { display: block; height: 1px; }
-.molang-inline-scroll::-webkit-scrollbar { height: 7px; }
-.molang-inline-scroll::-webkit-scrollbar-thumb { border-radius: 4px; background: var(--line-strong); }
-.animation-vector-row .molang-editor.is-number > input { color: var(--text); font-family: var(--ui-font); }
-.molang-number { color: color-mix(in srgb, #e7a55d 80%, var(--text)); }
-.molang-query { color: color-mix(in srgb, #55bde0 80%, var(--text)); }
-.molang-variable { color: color-mix(in srgb, #d98ac6 80%, var(--text)); }
-.molang-local { color: color-mix(in srgb, #5edec4 80%, var(--text)); }
-.molang-temp { color: color-mix(in srgb, #a3bc68 80%, var(--text)); }
-.molang-context, .molang-array { color: color-mix(in srgb, #63bdaa 80%, var(--text)); }
-.molang-function { color: color-mix(in srgb, #c6abef 80%, var(--text)); }
-.molang-keyword { color: color-mix(in srgb, #ef8b8b 80%, var(--text)); }
-.molang-string { color: color-mix(in srgb, #a2c775 80%, var(--text)); }
-.molang-comment { color: var(--muted); }
-.molang-operator { color: color-mix(in srgb, var(--accent) 50%, var(--text)); }
-.molang-punctuation { color: var(--muted); }
-.molang-completions { position: fixed; z-index: 10001; max-height: 210px; padding: 4px; overflow: auto; background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: 6px; box-shadow: 0 5px 18px rgb(0 0 0 / .3); }
-.molang-completions[hidden] { display: none; }
-.molang-completions > button { display: block; width: 100%; padding: 5px 7px; border-radius: 3px; font: .68rem/1.4 Consolas, 'Cascadia Code', monospace; text-align: left; white-space: nowrap; }
-.molang-completions > button:hover, .molang-completions > button[aria-selected="true"] { background: rgba(var(--accent-rgb), .18); }
+.molang-editor > pre,
+.molang-editor > :is(input, textarea) {
+  box-sizing: border-box;
+  margin: 0;
+  width: 100%;
+  min-width: 0;
+  padding: 4px 5px;
+  border: 1px solid transparent;
+  border-radius: inherit;
+  font:
+    0.65rem/17px Consolas,
+    'Cascadia Code',
+    monospace;
+  letter-spacing: normal;
+  tab-size: 2;
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.animation-vector-row .molang-editor > :is(input, textarea) {
+  position: relative;
+  z-index: 1;
+  height: 27px;
+  color: transparent;
+  caret-color: var(--text);
+  background: transparent;
+  border-color: var(--line);
+  font:
+    0.65rem/17px Consolas,
+    'Cascadia Code',
+    monospace;
+  padding: 4px 5px;
+}
+.molang-editor > textarea {
+  display: block;
+  resize: none;
+  overflow: auto;
+}
+.molang-editor > pre {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  pointer-events: none;
+  overflow: hidden;
+  color: var(--text);
+}
+.molang-editor:has(> input) > pre {
+  white-space: pre;
+  overflow-wrap: normal;
+}
+.molang-editor > :is(input, textarea):focus {
+  border-color: var(--accent);
+  outline: none;
+}
+.molang-editor > :is(input, textarea)::selection {
+  background: rgba(var(--accent-rgb), 0.35);
+  color: transparent;
+}
+.molang-editor.is-number > pre {
+  display: none;
+}
+.molang-inline-scroll {
+  height: 9px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+.molang-inline-scroll[hidden] {
+  display: none;
+}
+.molang-inline-scroll > i {
+  display: block;
+  height: 1px;
+}
+.molang-inline-scroll::-webkit-scrollbar {
+  height: 7px;
+}
+.molang-inline-scroll::-webkit-scrollbar-thumb {
+  border-radius: 4px;
+  background: var(--line-strong);
+}
+.animation-vector-row .molang-editor.is-number > input {
+  color: var(--text);
+  font-family: var(--ui-font);
+}
+.molang-number {
+  color: color-mix(in srgb, #e7a55d 80%, var(--text));
+}
+.molang-query {
+  color: color-mix(in srgb, #55bde0 80%, var(--text));
+}
+.molang-variable {
+  color: color-mix(in srgb, #d98ac6 80%, var(--text));
+}
+.molang-local {
+  color: color-mix(in srgb, #5edec4 80%, var(--text));
+}
+.molang-temp {
+  color: color-mix(in srgb, #a3bc68 80%, var(--text));
+}
+.molang-context,
+.molang-array {
+  color: color-mix(in srgb, #63bdaa 80%, var(--text));
+}
+.molang-function {
+  color: color-mix(in srgb, #c6abef 80%, var(--text));
+}
+.molang-keyword {
+  color: color-mix(in srgb, #ef8b8b 80%, var(--text));
+}
+.molang-string {
+  color: color-mix(in srgb, #a2c775 80%, var(--text));
+}
+.molang-comment {
+  color: var(--muted);
+}
+.molang-operator {
+  color: color-mix(in srgb, var(--accent) 50%, var(--text));
+}
+.molang-punctuation {
+  color: var(--muted);
+}
+.molang-completions {
+  position: fixed;
+  z-index: 10001;
+  max-height: 210px;
+  padding: 4px;
+  overflow: auto;
+  background: var(--panel-2);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  box-shadow: 0 5px 18px rgb(0 0 0 / 0.3);
+}
+.molang-completions[hidden] {
+  display: none;
+}
+.molang-completions > button {
+  display: block;
+  width: 100%;
+  padding: 5px 7px;
+  border-radius: 3px;
+  font:
+    0.68rem/1.4 Consolas,
+    'Cascadia Code',
+    monospace;
+  text-align: left;
+  white-space: nowrap;
+}
+.molang-completions > button:hover,
+.molang-completions > button[aria-selected='true'] {
+  background: rgba(var(--accent-rgb), 0.18);
+}

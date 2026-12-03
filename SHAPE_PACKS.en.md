@@ -68,6 +68,16 @@ For three independent X, Y, and Z dimensions, add `dimensionKeys: ['width', 'hei
 
 Built-in Shapes follow the same registration interface and live in separate files under `src/shapes/`. Polygon, dodecahedron, soccer ball, and the two Bezier variants have their own definitions; shared geometry lives under `src/utils/shape/`.
 
+## Surface geometry and snap vertices
+
+A generated Cube with exactly one unculled face is flattened along that face's normal, preserving the face position, orientation, and UVs. Subdivision editing, baking, and export use this same surface geometry. Ordinary Cubes and generated Cubes with multiple visible faces keep their dimensions.
+
+A panel forming part of a polygon can declare `templateEdges`, for example `faces.up: { templateEdges: [[0, 1]] }`. Endpoints refer to the face's four geometric UV corners: top-left, top-right, bottom-left, bottom-right. New templates outline only those edges and use the interior fill on the others. Omit the property for a full rectangular outline, or use an empty array for fill only. Edges follow UV flips/rotations, geometry reflections, and Java quarter-turn folding; existing textures are copied directly. This metadata applies only to procedural panels and is omitted from exported BBModel files.
+
+Optionally define `getSnapVertices(shape, { project, Cube, utils })` to synchronously return up to 10000 finite 3D points, such as `[[0, 0, 0], [0, shape.parameters.height, 0]]`. Use the same Shape-local coordinates as `generate`; the editor applies geometry mirroring, the owner's pose, parent groups, and modifier-instance transforms. Vertex snapping and rotation-pivot vertex picking use these points, while bounds calculations retain the real Cube geometry. Subdivision editing uses each Cube's actual vertices.
+
+Omit the hook or return `null` to retain mesh vertices; return `[]` to suppress vertex markers. Invalid results or exceptions fall back to mesh vertices. The hook should only calculate points, without modifying the Shape or project; results are cached with rendered geometry. Built-in polygon prisms expose their upper/lower rim vertices, including inner rims when hollow; dodecahedra expose 20 vertices and soccer balls expose 60.
+
 ## Optional format adaptation
 
 Shape and modifier definitions share the defaults from `FormatConstraintDefinition`: `constrainFormat(subject, context)` does nothing, and `supportsFormat(rules)` returns `true`. Existing packs need no changes. Override these methods when your generator needs format-specific behavior.

@@ -11,8 +11,11 @@ export class ModifierRegistry {
 
   register(definition) {
     if (!definition?.id) throw new Error('Modifier definition requires an id');
-    if (definition.constrainFormat !== undefined && typeof definition.constrainFormat !== 'function'
-      || definition.supportsFormat !== undefined && typeof definition.supportsFormat !== 'function') throw new Error('Invalid modifier format hook');
+    if (
+      (definition.constrainFormat !== undefined && typeof definition.constrainFormat !== 'function') ||
+      (definition.supportsFormat !== undefined && typeof definition.supportsFormat !== 'function')
+    )
+      throw new Error('Invalid modifier format hook');
     const normalized = Object.assign(new FormatConstraintDefinition(), {
       label: definition.id,
       targets: [],
@@ -21,7 +24,11 @@ export class ModifierRegistry {
       ...definition,
       hasFormatHook: typeof definition.constrainFormat === 'function',
       constrainFormat(subject, context) {
-        return (definition.constrainFormat || FormatConstraintDefinition.prototype.constrainFormat).call(this, subject, { ...context, utils: shapePackUtils });
+        return (definition.constrainFormat || FormatConstraintDefinition.prototype.constrainFormat).call(
+          this,
+          subject,
+          { ...context, utils: shapePackUtils }
+        );
       },
       supportsFormat: definition.supportsFormat || FormatConstraintDefinition.prototype.supportsFormat,
       targets: [...(definition.targets || [])]
@@ -38,12 +45,17 @@ export class ModifierRegistry {
 
   supports(id, targetType, rules = null) {
     const definition = this.get(id);
-    return Boolean(definition && (!rules || definition.supportsFormat(rules)) && (definition.targets.includes('*') || definition.targets.includes(targetType)
-      || shapeRegistry.get(targetType)?.external && definition.targets.includes('polygon_prism')));
+    return Boolean(
+      definition &&
+        (!rules || definition.supportsFormat(rules)) &&
+        (definition.targets.includes('*') ||
+          definition.targets.includes(targetType) ||
+          (shapeRegistry.get(targetType)?.external && definition.targets.includes('polygon_prism')))
+    );
   }
 
   listFor(targetType, rules = null) {
-    return [...this.definitions.values()].filter(definition => this.supports(definition.id, targetType, rules));
+    return [...this.definitions.values()].filter((definition) => this.supports(definition.id, targetType, rules));
   }
 
   create(id, targetType, data = {}) {
@@ -59,4 +71,3 @@ export class ModifierRegistry {
     };
   }
 }
-

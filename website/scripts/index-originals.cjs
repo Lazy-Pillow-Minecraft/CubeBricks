@@ -1,6 +1,6 @@
 // Local archive index. It is not copied into the published tutorial.
 const fs=require('node:fs/promises'),path=require('node:path'),crypto=require('node:crypto');
-const root=path.resolve(__dirname,'../..');
+const root=path.resolve(__dirname,"../..");
 const archive=path.resolve(process.argv[2]||'D:/CubeBricks-Tutorial-Originals/0.2.4-beta-20261130');
 if(path.parse(archive).root.toLowerCase()==='c:\\')throw Error('Keep originals outside C:');
 (async()=>{

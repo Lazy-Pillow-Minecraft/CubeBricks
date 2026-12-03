@@ -1,5 +1,5 @@
 import { CubeBricksProject } from '../model.js';
-import { captureUvLayout, compareUvLayouts, isUvRemapOperation } from '../texture/uv-remap-record.js';
+import { captureUvLayout, compareUvLayouts, isUvRemapOperation } from '../texture/uv/uv-remap-record.js';
 import { formatRules, constrainNode } from '../common/core/format-constraints.js';
 import { operationDefinition, operationIndex, requireOperation } from '../common/core/operation-registry.js';
 import { normalizeTextureLayers, releaseTextureRasters } from '../common/core/texture-features.js';
@@ -9,25 +9,50 @@ import { performanceMonitor } from '../utils/performance-monitor.js';
 import { RecentModelHistory, historySnapshot, historyModelChange } from './recent-model-history.js';
 import { pendingPaintCommit, consumePaintCommitError } from '../paint/commit-order.js';
 import { claimNumericSnapshot, isNumericEditActive } from '../common/core/numeric-edit-session.js';
-import { captureResizeUvState, restoreResizeUvState } from '../texture/resize-uv.js';
-import { reconcileAnimationState, applyAnimationStatePatch } from '../animation/restore-state.js';
+import { captureResizeUvState, restoreResizeUvState } from '../texture/resize/resize-uv.js';
+import { reconcileAnimationState, applyAnimationStatePatch } from '../animation/editing/restore-state.js';
 
-export function createProjectJournalController({ state, projectTabsController, textureCanvas,
-  isBezierElement, textureUid, clearSubdivisionSession, renderAll, toast,
-  renderTextureList, activateProjectTexture, rebuildTextureAtlas,
+export function createProjectJournalController({
+  state,
+  projectTabsController,
+  textureCanvas,
+  isBezierElement,
+  textureUid,
+  clearSubdivisionSession,
+  renderAll,
+  toast,
+  renderTextureList,
+  activateProjectTexture,
+  rebuildTextureAtlas,
   restoreProjectTextureView,
-  serializableTextureAssets, serializeCbmodel, referenceImages,
-  getTexturePaintDrag, getTextureUvDrag, scheduleProjectCover, finishActivePaintGesture }) {
+  serializableTextureAssets,
+  serializeCbmodel,
+  referenceImages,
+  getTexturePaintDrag,
+  getTextureUvDrag,
+  scheduleProjectCover,
+  finishActivePaintGesture
+}) {
   const journalTimers = new Map();
-  const PIXEL_HISTORY_OPS = new Set(['brush', 'line', 'rectangle', 'ellipse', 'fill', 'gradient', 'paint', 'selection-transform']
-    .map(tool => `core.texture.${tool}`));
+  const PIXEL_HISTORY_OPS = new Set(
+    ['brush', 'line', 'rectangle', 'ellipse', 'fill', 'gradient', 'paint', 'selection-transform'].map(
+      (tool) => `core.texture.${tool}`
+    )
+  );
   let suppressJournalRecording = false;
-  const { projectTabById, captureProjectSession, syncActiveProjectTab,
-    projectTabLabel, renderProjectTabs, updateProjectStateLabel } = projectTabsController;
+  const {
+    projectTabById,
+    captureProjectSession,
+    syncActiveProjectTab,
+    projectTabLabel,
+    renderProjectTabs,
+    updateProjectStateLabel
+  } = projectTabsController;
 
   function projectReferenceImageRecords(project) {
-    return Object.values(project.referenceImages || {}).flatMap(value => Array.isArray(value) ? value : value ? [value] : [])
-      .filter(record => record && typeof record === 'object');
+    return Object.values(project.referenceImages || {})
+      .flatMap((value) => (Array.isArray(value) ? value : value ? [value] : []))
+      .filter((record) => record && typeof record === 'object');
   }
 
   function compactProjectHistorySnapshot(project, sources) {
@@ -65,7 +90,10 @@ export function createProjectJournalController({ state, projectTabsController, t
     if (tab) tab.journalEditRevision = (tab.journalEditRevision || 0) + 1;
     if (tab?.journalPending) void flushProjectJournal(tab);
     if (tab) tab.journalPending = operationId;
-    if (tab) tab.journalUvBefore = isUvRemapOperation(operationId) ? captureUvLayout(state.project, state.textureAssets) : null;
+    if (tab)
+      tab.journalUvBefore = isUvRemapOperation(operationId)
+        ? captureUvLayout(state.project, state.textureAssets)
+        : null;
     if (!window.cubeBricksDesktop?.checkoutProjectJournal) {
       state.history.push(compactProjectHistorySnapshot(state.project, state.referenceImageSources));
       if (state.history.length > 60) state.history.shift();
@@ -73,67 +101,102 @@ export function createProjectJournalController({ state, projectTabsController, t
     }
   }
 
-  function restoredProjectSession(session, data, restoreTextures = false, changedUids = null, modelChanged = true, changedTextureUids = null, animationOnly = false) {
+  function restoredProjectSession(
+    session,
+    data,
+    restoreTextures = false,
+    changedUids = null,
+    modelChanged = true,
+    changedTextureUids = null,
+    animationOnly = false
+  ) {
     const previousSelectedUids = new Set(session.selectedUids);
     const previousSelectedUid = session.selectedUid;
     const previousSelectionAnchorUid = session.selectionAnchorUid;
     const restored = {
-      ...session, project: modelChanged && !animationOnly ? new CubeBricksProject(data, {
-        reuseElementsFrom: session.project, changedUids
-      }) : session.project, selectedGenerated: null, dirty: true
+      ...session,
+      project:
+        modelChanged && !animationOnly
+          ? new CubeBricksProject(data, {
+              reuseElementsFrom: session.project,
+              changedUids
+            })
+          : session.project,
+      selectedGenerated: null,
+      dirty: true
     };
-    if (animationOnly) restored.project.animations = data.animationPatch
-      ? applyAnimationStatePatch(session.project.animations, data.animationPatch)
-      : reconcileAnimationState(data.animations || [], session.project.animations);
+    if (animationOnly)
+      restored.project.animations = data.animationPatch
+        ? applyAnimationStatePatch(session.project.animations, data.animationPatch)
+        : reconcileAnimationState(data.animations || [], session.project.animations);
     // History retention is project configuration, never an undoable model field.
     restored.project.historyLimit = session.project.historyLimit ?? null;
     const preview = session.project.formatData.animationMolangPreview;
     if (preview === undefined) delete restored.project.formatData.animationMolangPreview;
     else restored.project.formatData.animationMolangPreview = preview;
-    restored.selectedUids = new Set([...previousSelectedUids].filter(uidValue => restored.project.getNode(uidValue)));
-    restored.selectedUid = previousSelectedUid && restored.selectedUids.has(previousSelectedUid)
-      ? previousSelectedUid
-      : [...restored.selectedUids].at(-1) || null;
-    restored.selectionAnchorUid = previousSelectionAnchorUid && restored.project.getNode(previousSelectionAnchorUid)
-      ? previousSelectionAnchorUid
-      : restored.selectedUid;
+    restored.selectedUids = new Set([...previousSelectedUids].filter((uidValue) => restored.project.getNode(uidValue)));
+    restored.selectedUid =
+      previousSelectedUid && restored.selectedUids.has(previousSelectedUid)
+        ? previousSelectedUid
+        : [...restored.selectedUids].at(-1) || null;
+    restored.selectionAnchorUid =
+      previousSelectionAnchorUid && restored.project.getNode(previousSelectionAnchorUid)
+        ? previousSelectionAnchorUid
+        : restored.selectedUid;
     const restoredSelection = restored.project.getNode(restored.selectedUid);
     const previousCurve = session.project.getNode(previousSelectedUid);
-    if (!isBezierElement(restoredSelection) || !isBezierElement(previousCurve)
-      || !Number.isInteger(session.selectedCurveNodeIndex)) restored.selectedCurveNodeIndex = null;
+    if (
+      !isBezierElement(restoredSelection) ||
+      !isBezierElement(previousCurve) ||
+      !Number.isInteger(session.selectedCurveNodeIndex)
+    )
+      restored.selectedCurveNodeIndex = null;
     else {
       const previousNodeUid = previousCurve.nodes[session.selectedCurveNodeIndex]?.uid;
-      const nextIndex = restoredSelection.nodes.findIndex(node => node.uid === previousNodeUid);
+      const nextIndex = restoredSelection.nodes.findIndex((node) => node.uid === previousNodeUid);
       restored.selectedCurveNodeIndex = nextIndex < 0 ? null : nextIndex;
     }
-    if (![...(restoredSelection?.modifiers || []), ...(restoredSelection?.operators || [])].some(modifier => modifier.uid === restored.selectedModifierUid)) restored.selectedModifierUid = null;
-    if (restored.vertexSnapSource && !restored.project.getNode(restored.vertexSnapSource.rootUid)) restored.vertexSnapSource = null;
-    if (restored.knifeSelection && !restored.project.getNode(restored.knifeSelection.uid)) restored.knifeSelection = null;
+    if (
+      ![...(restoredSelection?.modifiers || []), ...(restoredSelection?.operators || [])].some(
+        (modifier) => modifier.uid === restored.selectedModifierUid
+      )
+    )
+      restored.selectedModifierUid = null;
+    if (restored.vertexSnapSource && !restored.project.getNode(restored.vertexSnapSource.rootUid))
+      restored.vertexSnapSource = null;
+    if (restored.knifeSelection && !restored.project.getNode(restored.knifeSelection.uid))
+      restored.knifeSelection = null;
     if (restoreTextures) {
       const changed = changedTextureUids && new Set(changedTextureUids);
-      const previousAssets = changed && new Map(session.textureAssets.map(asset => [asset._uid, asset]));
-      restored.textureAssets = (data.textures || []).map(asset => {
+      const previousAssets = changed && new Map(session.textureAssets.map((asset) => [asset._uid, asset]));
+      restored.textureAssets = (data.textures || []).map((asset) => {
         const uid = textureUid(asset);
         if (changed && !changed.has(uid) && previousAssets.has(uid)) return previousAssets.get(uid);
         return {
-          ...asset, _uid: uid, uvWidth: asset.uv_width,
-          uvHeight: asset.uv_height, useAsDefault: asset.use_as_default === true,
+          ...asset,
+          _uid: uid,
+          uvWidth: asset.uv_width,
+          uvHeight: asset.uv_height,
+          useAsDefault: asset.use_as_default === true,
           templateUvIndependent: asset.template_uv_independent ?? null,
-          groupId: asset.group_id || null, activeLayerUid: asset.active_layer_uid || null,
-          layers: normalizeTextureLayers(asset), externalFile: asset.external_file || null
+          groupId: asset.group_id || null,
+          activeLayerUid: asset.active_layer_uid || null,
+          layers: normalizeTextureLayers(asset),
+          externalFile: asset.external_file || null
         };
       });
       restored.textureGroups = structuredClone(data.textureGroups || []);
-      if (!restored.textureAssets.some(asset => asset._uid === restored.activeTextureUid)) {
-        restored.activeTextureUid = restored.textureAssets.find(asset => asset.useAsDefault)?._uid
-          || restored.textureAssets[0]?._uid || null;
+      if (!restored.textureAssets.some((asset) => asset._uid === restored.activeTextureUid)) {
+        restored.activeTextureUid =
+          restored.textureAssets.find((asset) => asset.useAsDefault)?._uid || restored.textureAssets[0]?._uid || null;
       }
     }
     return restored;
   }
 
   function restore(serialized) {
-    const session = captureProjectSession(), data = expandProjectHistorySnapshot(serialized, state.referenceImageSources);
+    const session = captureProjectSession(),
+      data = expandProjectHistorySnapshot(serialized, state.referenceImageSources);
     const { animationOnly } = historyModelChange(JSON.parse(session.project.serialize()), data);
     const restored = restoredProjectSession(session, data, false, null, true, null, animationOnly);
     clearSubdivisionSession();
@@ -149,21 +212,26 @@ export function createProjectJournalController({ state, projectTabsController, t
       if (first.group) while (sourceStack.at(-1)?.group === first.group) entries.push(sourceStack.pop());
       let activeAsset = null;
       for (const entry of entries) {
-        const asset = state.textureAssets.find(texture => texture._uid === entry.uid);
+        const asset = state.textureAssets.find((texture) => texture._uid === entry.uid);
         if (!asset) continue;
         targetStack.push({
-          uid: asset._uid, source: asset.source,
-          layers: asset.layers ? structuredClone(asset.layers) : null, activeLayerUid: asset.activeLayerUid || null,
+          uid: asset._uid,
+          source: asset.source,
+          layers: asset.layers ? structuredClone(asset.layers) : null,
+          activeLayerUid: asset.activeLayerUid || null,
           animation: asset.animation ? structuredClone(asset.animation) : null,
           width: asset.uvWidth || textureCanvas.width,
           height: asset.uvHeight || textureCanvas.height,
-          ...(entry.textureResizeUvs ? { textureResizeUvs: captureResizeUvState(state.project, entry.textureResizeUvs) } : {}),
+          ...(entry.textureResizeUvs
+            ? { textureResizeUvs: captureResizeUvState(state.project, entry.textureResizeUvs) }
+            : {}),
           group: entry.group || null
         });
         asset.source = entry.source;
         asset.layers = entry.layers ? structuredClone(entry.layers) : null;
         asset.activeLayerUid = entry.activeLayerUid || null;
-        if (Object.hasOwn(entry, 'animation')) asset.animation = entry.animation ? structuredClone(entry.animation) : null;
+        if (Object.hasOwn(entry, 'animation'))
+          asset.animation = entry.animation ? structuredClone(entry.animation) : null;
         asset.uvWidth = entry.width;
         asset.uvHeight = entry.height;
         if (entry.textureResizeUvs) restoreResizeUvState(state.project, entry.textureResizeUvs);
@@ -179,7 +247,7 @@ export function createProjectJournalController({ state, projectTabsController, t
       // the previous GPU copy. UV/geometry has not changed, so the existing
       // mesh buffers stay valid; rebuilding them made paint undo visibly stall.
       rebuildTextureAtlas();
-      if (entries.some(entry => entry.textureResizeUvs)) renderAll('all');
+      if (entries.some((entry) => entry.textureResizeUvs)) renderAll('all');
       markDirty();
       return true;
     }
@@ -221,7 +289,7 @@ export function createProjectJournalController({ state, projectTabsController, t
     void flushProjectJournal(tab);
     const requestedRevision = tab.journalEditRevision || 0;
     const previousWrite = tab.journalWrites || Promise.resolve();
-    const navigationSerial = tab.journalNavigationSerial = (tab.journalNavigationSerial || 0) + 1;
+    const navigationSerial = (tab.journalNavigationSerial = (tab.journalNavigationSerial || 0) + 1);
     const canSeedCheckout = !tab.journalUnpreviewedNavigation;
     // Explicit graph changes can remove a cached edge without changing the
     // visible head (for example deleting its redo branch).
@@ -230,10 +298,14 @@ export function createProjectJournalController({ state, projectTabsController, t
     // tab's write queue. Display that state without waiting for fsyncs.
     // Keep the durable checkout queued; edits made after this preview belong to
     // the target head, so their later commits must follow it rather than cancel it.
-    const candidate = direction && !tab.journalWriteBlocked && !tab.journalUnpreviewedNavigation
-      ? tab.recentModelHistory?.navigate(direction, { textureOnlyData: true }) : null;
-    let preview = null, localAllowed = true, localSettled = false;
-    const showPreview = value => {
+    const candidate =
+      direction && !tab.journalWriteBlocked && !tab.journalUnpreviewedNavigation
+        ? tab.recentModelHistory?.navigate(direction, { textureOnlyData: true })
+        : null;
+    let preview = null,
+      localAllowed = true,
+      localSettled = false;
+    const showPreview = (value) => {
       if (!localAllowed) return;
       if (value && (tab.journalEditRevision || 0) !== requestedRevision) {
         tab.recentModelHistory?.reset(null, null);
@@ -246,9 +318,18 @@ export function createProjectJournalController({ state, projectTabsController, t
       }
       tab.journalPreviewCount = (tab.journalPreviewCount || 0) + 1;
       if (tab.id === projectTabsController.activeId) syncActiveProjectTab();
-      applyJournalModel(tab, preview.data, preview.textureChanged === true, preview.changedUids,
-        preview.modelChanged !== false, preview.geometryChanged !== false, preview.changedTextureUids, preview.animationOnly === true);
-      if (performanceMonitor.enabled) performanceMonitor.record('journal.localNavigation', performance.now() - requestedAt);
+      applyJournalModel(
+        tab,
+        preview.data,
+        preview.textureChanged === true,
+        preview.changedUids,
+        preview.modelChanged !== false,
+        preview.geometryChanged !== false,
+        preview.changedTextureUids,
+        preview.animationOnly === true
+      );
+      if (performanceMonitor.enabled)
+        performanceMonitor.record('journal.localNavigation', performance.now() - requestedAt);
     };
     // Pixel proofs run in a worker. They can finish while the durable queue is
     // busy, and never make visual restoration wait for a storage transaction.
@@ -259,14 +340,22 @@ export function createProjectJournalController({ state, projectTabsController, t
         showPreview(candidate);
         localReady = Promise.resolve();
       }
-    } catch (error) { localReady = Promise.reject(error); }
+    } catch (error) {
+      localReady = Promise.reject(error);
+    }
     // Register a handler immediately, even when an earlier disk write is slow.
-    const localResult = localReady.then(() => { localSettled = true; return null; }, error => {
-      localSettled = true;
-      if (!localAllowed) return null;
-      tab.journalWriteBlocked = true;
-      return error;
-    });
+    const localResult = localReady.then(
+      () => {
+        localSettled = true;
+        return null;
+      },
+      (error) => {
+        localSettled = true;
+        if (!localAllowed) return null;
+        tab.journalWriteBlocked = true;
+        return error;
+      }
+    );
     const queuedAt = performanceMonitor.enabled ? performance.now() : 0;
     let diskCheckoutApplied = false;
     const navigate = async () => {
@@ -281,8 +370,16 @@ export function createProjectJournalController({ state, projectTabsController, t
       if (localSettled) localError = await localResult;
       else {
         let timer;
-        try { localError = await Promise.race([localResult, new Promise(resolve => { timer = setTimeout(() => resolve(null), 50); })]); }
-        finally { clearTimeout(timer); }
+        try {
+          localError = await Promise.race([
+            localResult,
+            new Promise((resolve) => {
+              timer = setTimeout(() => resolve(null), 50);
+            })
+          ]);
+        } finally {
+          clearTimeout(timer);
+        }
         if (!localSettled) {
           localAllowed = false;
           tab.recentModelHistory?.reset(null, null);
@@ -293,19 +390,30 @@ export function createProjectJournalController({ state, projectTabsController, t
       if (preview && tab.journalWriteBlocked) throw new Error('工作記錄寫入失敗，已停止後續切換');
       if (!preview && (tab.journalEditRevision || 0) !== requestedRevision) return;
       if (!preview && tab.journalPending) throw new Error('目前變更尚未寫入工作記錄');
-      const headBefore = tab.journalHead ?? (await window.cubeBricksDesktop.projectJournalState?.({ journalId: tab.journalId }))?.activeHead;
-      const beforeData = canSeedCheckout && !preview && direction && navigationSerial === tab.journalNavigationSerial
-        && typeof tab.session.project.serialize === 'function'
-        ? historySnapshot(tab.session.project.serialize(), tab.session.textureAssets, tab.session.textureGroups) : null;
+      const headBefore =
+        tab.journalHead ??
+        (await window.cubeBricksDesktop.projectJournalState?.({ journalId: tab.journalId }))?.activeHead;
+      const beforeData =
+        canSeedCheckout &&
+        !preview &&
+        direction &&
+        navigationSerial === tab.journalNavigationSerial &&
+        typeof tab.session.project.serialize === 'function'
+          ? historySnapshot(tab.session.project.serialize(), tab.session.textureAssets, tab.session.textureGroups)
+          : null;
       if (!preview && (tab.journalEditRevision || 0) !== requestedRevision) return;
       const checkoutStart = profile ? performance.now() : 0;
       if (profile) performanceMonitor.record('journal.waitPending', checkoutStart - waitStart);
       const result = request.prune
-        ? await window.cubeBricksDesktop.pruneProjectHistoryBranch({ journalId: tab.journalId, sequence: request.sequence, single: request.single === true })
+        ? await window.cubeBricksDesktop.pruneProjectHistoryBranch({
+            journalId: tab.journalId,
+            sequence: request.sequence,
+            single: request.single === true
+          })
         : await window.cubeBricksDesktop.checkoutProjectJournal({
-          journalId: tab.journalId,
-          ...(direction ? { direction } : { sequence: request.sequence })
-        });
+            journalId: tab.journalId,
+            ...(direction ? { direction } : { sequence: request.sequence })
+          });
       request.result = result;
       const parseStart = profile ? performance.now() : 0;
       if (profile) performanceMonitor.record('journal.diskCheckout', parseStart - checkoutStart);
@@ -338,7 +446,7 @@ export function createProjectJournalController({ state, projectTabsController, t
       }
       tab.journalHead = result.sequence;
       if (preview) {
-        if (!await preview.matches(JSON.parse(result.content))) {
+        if (!(await preview.matches(JSON.parse(result.content)))) {
           throw new Error('最近操作快取與工作記錄不一致；已停止後續寫入');
         }
         diskCheckoutApplied = false;
@@ -350,9 +458,20 @@ export function createProjectJournalController({ state, projectTabsController, t
       const resultData = JSON.parse(result.content);
       const hydrateStart = profile ? performance.now() : 0;
       if (profile) performanceMonitor.record('journal.parse', hydrateStart - parseStart);
-      const animationOnly = result.textureChanged === false && result.changedUids?.length === 0
-        && historyModelChange(beforeData || JSON.parse(tab.session.project.serialize()), resultData).animationOnly;
-      applyJournalModel(tab, resultData, result.textureChanged !== false, result.changedUids, true, !animationOnly, null, animationOnly);
+      const animationOnly =
+        result.textureChanged === false &&
+        result.changedUids?.length === 0 &&
+        historyModelChange(beforeData || JSON.parse(tab.session.project.serialize()), resultData).animationOnly;
+      applyJournalModel(
+        tab,
+        resultData,
+        result.textureChanged !== false,
+        result.changedUids,
+        true,
+        !animationOnly,
+        null,
+        animationOnly
+      );
       if (profile) performanceMonitor.record('journal.apply', performance.now() - hydrateStart);
       diskCheckoutApplied = false;
       // Seed a verified neighboring edge after cold navigation. An arbitrary
@@ -381,10 +500,27 @@ export function createProjectJournalController({ state, projectTabsController, t
     return true;
   }
 
-  function applyJournalModel(tab, data, textureChanged, changedUids, modelChanged = true, geometryChanged = true, changedTextureUids = null, animationOnly = false) {
+  function applyJournalModel(
+    tab,
+    data,
+    textureChanged,
+    changedUids,
+    modelChanged = true,
+    geometryChanged = true,
+    changedTextureUids = null,
+    animationOnly = false
+  ) {
     const previousProject = tab.session.project;
     const oldAssets = tab.session.textureAssets;
-    tab.session = restoredProjectSession(tab.session, data, textureChanged, changedUids, modelChanged, changedTextureUids, animationOnly);
+    tab.session = restoredProjectSession(
+      tab.session,
+      data,
+      textureChanged,
+      changedUids,
+      modelChanged,
+      changedTextureUids,
+      animationOnly
+    );
     if (textureChanged) for (const asset of oldAssets) releaseTextureRasters(asset, tab.session.textureAssets);
     if (tab.id !== projectTabsController.activeId) {
       renderProjectTabs();
@@ -395,24 +531,34 @@ export function createProjectJournalController({ state, projectTabsController, t
       clearSubdivisionSession();
       for (const key of PROJECT_SESSION_KEYS) state[key] = tab.session[key];
       markDirty(true, { constrain: false });
-      if (textureChanged) restoreProjectTextureView(geometryChanged || !changedTextureUids
-        ? { preserveAtlas: true } : { preserveAtlas: true, changedTextureUids });
-      renderAll(geometryChanged ? 'journal' : animationOnly ? 'animation-journal' : 'texture-journal', changedUids, previousProject);
-    } finally { suppressJournalRecording = false; }
+      if (textureChanged)
+        restoreProjectTextureView(
+          geometryChanged || !changedTextureUids ? { preserveAtlas: true } : { preserveAtlas: true, changedTextureUids }
+        );
+      renderAll(
+        geometryChanged ? 'journal' : animationOnly ? 'animation-journal' : 'texture-journal',
+        changedUids,
+        previousProject
+      );
+    } finally {
+      suppressJournalRecording = false;
+    }
   }
 
   async function getProjectHistoryGraph() {
     const tab = projectTabById(projectTabsController.activeId);
     if (!tab?.journalId || !window.cubeBricksDesktop?.projectHistoryGraph) return null;
     void flushProjectJournal(tab);
-    const read = (tab.journalWrites || Promise.resolve()).catch(() => {}).then(async () => {
-      await tab.journalReady;
-      if (tab.journalFailedWrites?.length) await recoverFailedJournalWrite(tab);
-      if (tab.journalPending) throw Error('目前變更尚未寫入工作記錄');
-      const graph = await window.cubeBricksDesktop.projectHistoryGraph({ journalId: tab.journalId });
-      tab.journalHead = graph.current;
-      return graph;
-    });
+    const read = (tab.journalWrites || Promise.resolve())
+      .catch(() => {})
+      .then(async () => {
+        await tab.journalReady;
+        if (tab.journalFailedWrites?.length) await recoverFailedJournalWrite(tab);
+        if (tab.journalPending) throw Error('目前變更尚未寫入工作記錄');
+        const graph = await window.cubeBricksDesktop.projectHistoryGraph({ journalId: tab.journalId });
+        tab.journalHead = graph.current;
+        return graph;
+      });
     tab.journalWrites = read;
     return read;
   }
@@ -427,12 +573,18 @@ export function createProjectJournalController({ state, projectTabsController, t
     requireOperation('core.history.mark');
     const tab = projectTabById(projectTabsController.activeId);
     if (!tab?.journalId || !window.cubeBricksDesktop?.setProjectHistoryMark) return;
-    const save = (tab.journalWrites || Promise.resolve()).catch(() => {}).then(async () => {
-      await tab.journalReady;
-      const result = await window.cubeBricksDesktop.setProjectHistoryMark({ journalId: tab.journalId, sequence, mark });
-      window.dispatchEvent(new CustomEvent('cubebricks:history-change', { detail: { tabId: tab.id } }));
-      return result;
-    });
+    const save = (tab.journalWrites || Promise.resolve())
+      .catch(() => {})
+      .then(async () => {
+        await tab.journalReady;
+        const result = await window.cubeBricksDesktop.setProjectHistoryMark({
+          journalId: tab.journalId,
+          sequence,
+          mark
+        });
+        window.dispatchEvent(new CustomEvent('cubebricks:history-change', { detail: { tabId: tab.id } }));
+        return result;
+      });
     tab.journalWrites = save;
     return save;
   }
@@ -508,7 +660,11 @@ export function createProjectJournalController({ state, projectTabsController, t
     tab.journalId = existingId || tab.id;
     tab.recentModelHistory = new RecentModelHistory(null, null);
     const projectContent = tab.session.project.serialize();
-    const initialModel = tab.journalModelSnapshot = { project: tab.session.project, text: projectContent, data: JSON.parse(projectContent) };
+    const initialModel = (tab.journalModelSnapshot = {
+      project: tab.session.project,
+      text: projectContent,
+      data: JSON.parse(projectContent)
+    });
     const textureGroups = structuredClone(tab.session.textureGroups);
     tab.recentModelHistory.reset(projectContent, structuredClone(tab.session.textureAssets), textureGroups);
     if (existingId) {
@@ -516,34 +672,59 @@ export function createProjectJournalController({ state, projectTabsController, t
       return;
     }
     tab.journalReady = serializableTextureAssets(structuredClone(tab.session.textureAssets))
-      .then(textures => window.cubeBricksDesktop.initProjectJournal({
-        journalId: tab.journalId,
-        operationId,
-        imported: tab.persistedWorkingCopy,
-        operationIndex: operationIndex(),
-        content: serializeCbmodel(textures, { ...initialModel.data }, textureGroups, { snapshotOwned: true, compact: true })
-      })).then(result => { if (result?.persistent !== undefined) tab.persistedWorkingCopy = result.persistent; });
-    tab.journalReady.catch(error => toast(`工作目錄建立失敗：${error.message}`));
+      .then((textures) =>
+        window.cubeBricksDesktop.initProjectJournal({
+          journalId: tab.journalId,
+          operationId,
+          imported: tab.persistedWorkingCopy,
+          operationIndex: operationIndex(),
+          content: serializeCbmodel(textures, { ...initialModel.data }, textureGroups, {
+            snapshotOwned: true,
+            compact: true
+          })
+        })
+      )
+      .then((result) => {
+        if (result?.persistent !== undefined) tab.persistedWorkingCopy = result.persistent;
+      });
+    tab.journalReady.catch((error) => toast(`工作目錄建立失敗：${error.message}`));
   }
 
   function scheduleProjectJournal(tab) {
+    if (tab.journalDisposed) return;
     if (!window.cubeBricksDesktop?.commitProjectJournal) return;
     clearTimeout(journalTimers.get(tab.id));
-    journalTimers.set(tab.id, setTimeout(() => {
-      journalTimers.delete(tab.id);
-      performanceMonitor.mark('journal.autosaveWake');
-      const editingDrag = state.dragging && !['pan', 'orbit', 'selection-box'].includes(state.dragging.type);
-      if (tab.journalUvHold || pendingPaintCommit(tab.session.project) || isNumericEditActive(tab.session.project)) {
-        scheduleProjectJournal(tab);
-        return;
-      }
-      if (tab.id === projectTabsController.activeId
-        && (editingDrag || getTexturePaintDrag() || getTextureUvDrag() || referenceImages.drag)) {
-        scheduleProjectJournal(tab);
-        return;
-      }
-      void flushProjectJournal(tab);
-    }, 400));
+    journalTimers.set(
+      tab.id,
+      setTimeout(() => {
+        journalTimers.delete(tab.id);
+        performanceMonitor.mark('journal.autosaveWake');
+        const editingDrag = state.dragging && !['pan', 'orbit', 'selection-box'].includes(state.dragging.type);
+        if (tab.journalUvHold || pendingPaintCommit(tab.session.project) || isNumericEditActive(tab.session.project)) {
+          scheduleProjectJournal(tab);
+          return;
+        }
+        if (
+          tab.id === projectTabsController.activeId &&
+          (editingDrag || getTexturePaintDrag() || getTextureUvDrag() || referenceImages.drag)
+        ) {
+          scheduleProjectJournal(tab);
+          return;
+        }
+        void flushProjectJournal(tab);
+      }, 400)
+    );
+  }
+
+  async function releaseProjectJournal(tab) {
+    tab.journalDisposed = true;
+    clearTimeout(journalTimers.get(tab.id));
+    journalTimers.delete(tab.id);
+    await tab.journalReady;
+    await flushProjectJournal(tab);
+    await tab.journalWrites;
+    if (tab.journalPending || tab.journalFailedWrites?.length) throw Error('項目仍有未完成的工作記錄，已保留後台資源');
+    if (tab.journalId) await window.cubeBricksDesktop?.releaseProjectJournal?.({ journalId: tab.journalId });
   }
 
   function noteJournalOperation(operationId, group = null) {
@@ -552,24 +733,31 @@ export function createProjectJournalController({ state, projectTabsController, t
     const tab = projectTabById(projectTabsController.activeId);
     if (!tab || tab.kind === 'home') return;
     tab.journalEditRevision = (tab.journalEditRevision || 0) + 1;
-    if (tab.journalPending && (tab.journalPending !== id || group != null && tab.journalPendingGroup !== group))
+    if (tab.journalPending && (tab.journalPending !== id || (group != null && tab.journalPendingGroup !== group)))
       void flushProjectJournal(tab);
     tab.journalPending = id;
     tab.journalPendingGroup = group;
-    if (isUvRemapOperation(id) && !tab.journalUvBefore) tab.journalUvBefore = captureUvLayout(state.project, state.textureAssets);
+    if (isUvRemapOperation(id) && !tab.journalUvBefore)
+      tab.journalUvBefore = captureUvLayout(state.project, state.textureAssets);
     scheduleProjectJournal(tab);
   }
 
   async function flushProjectJournal(tab = projectTabById(projectTabsController.activeId)) {
     if (!tab || !window.cubeBricksDesktop?.commitProjectJournal) return null;
-    if (tab.journalUvHold) { scheduleProjectJournal(tab); return null; }
+    if (tab.journalUvHold) {
+      scheduleProjectJournal(tab);
+      return null;
+    }
     if (!tab.journalPending && !tab.journalFailedWrites?.length) return null;
     clearTimeout(journalTimers.get(tab.id));
     journalTimers.delete(tab.id);
     if (!tab.journalPending) {
-      tab.journalWrites = (tab.journalWrites || Promise.resolve()).catch(() => {}).then(() => recoverFailedJournalWrite(tab));
-      try { return await tab.journalWrites; }
-      catch (error) {
+      tab.journalWrites = (tab.journalWrites || Promise.resolve())
+        .catch(() => {})
+        .then(() => recoverFailedJournalWrite(tab));
+      try {
+        return await tab.journalWrites;
+      } catch (error) {
         toast(`操作記錄恢復失敗：${error.message}`);
         return null;
       }
@@ -578,7 +766,7 @@ export function createProjectJournalController({ state, projectTabsController, t
     const operationId = requireOperation(tab.journalPending);
     const session = tab.session;
     const retention = session.project.historyLimit ?? configRegistry.get(ConfigKey.HISTORY_LIMIT);
-    const ordinal = tab.journalCommitOrdinal = (tab.journalCommitOrdinal || 0) + 1;
+    const ordinal = (tab.journalCommitOrdinal = (tab.journalCommitOrdinal || 0) + 1);
     const profile = performanceMonitor.enabled;
     const captureStartedAt = profile ? performance.now() : 0;
     let modelSnapshot = tab.journalModelSnapshot;
@@ -589,8 +777,9 @@ export function createProjectJournalController({ state, projectTabsController, t
     const projectContent = modelSnapshot.text;
     const textureGroups = structuredClone(session.textureGroups);
     const assets = structuredClone(session.textureAssets);
-    const uvRemap = tab.journalUvBefore ? compareUvLayouts(tab.journalUvBefore,
-      captureUvLayout(session.project, session.textureAssets), { operationId }) : null;
+    const uvRemap = tab.journalUvBefore
+      ? compareUvLayouts(tab.journalUvBefore, captureUvLayout(session.project, session.textureAssets), { operationId })
+      : null;
     tab.journalUvBefore = null;
     if (tab.recentModelHistory) {
       tab.recentModelHistory.countLimit = Math.max(0, Math.min(9, retention + 1));
@@ -598,9 +787,11 @@ export function createProjectJournalController({ state, projectTabsController, t
     }
     const snapshotEntry = tab.recentModelHistory?.push(projectContent, assets, operationId, textureGroups, {
       ordinal,
-      canKeepForkParent: entry => (entry.provenNew && Number.isInteger(entry.ordinal) && ordinal - entry.ordinal <= retention)
-        || (Number.isInteger(entry.sequence) && Number.isInteger(tab.journalLatestSequence)
-          && tab.journalLatestSequence - entry.sequence + ordinal - (tab.journalCommittedOrdinal || 0) <= retention)
+      canKeepForkParent: (entry) =>
+        (entry.provenNew && Number.isInteger(entry.ordinal) && ordinal - entry.ordinal <= retention) ||
+        (Number.isInteger(entry.sequence) &&
+          Number.isInteger(tab.journalLatestSequence) &&
+          tab.journalLatestSequence - entry.sequence + ordinal - (tab.journalCommittedOrdinal || 0) <= retention)
     });
     if (profile) performanceMonitor.record('journal.captureSnapshot', performance.now() - captureStartedAt);
     const requestId = crypto.randomUUID();
@@ -614,13 +805,20 @@ export function createProjectJournalController({ state, projectTabsController, t
       if (!payload) {
         const textures = await serializableTextureAssets(assets);
         const serializeStartedAt = profile ? performance.now() : 0;
-        const content = serializeCbmodel(textures, { ...modelSnapshot.data }, textureGroups, { snapshotOwned: true, compact: true });
+        const content = serializeCbmodel(textures, { ...modelSnapshot.data }, textureGroups, {
+          snapshotOwned: true,
+          compact: true
+        });
         if (profile) performanceMonitor.record('journal.serializeSnapshot', performance.now() - serializeStartedAt);
         payload = {
-          journalId: tab.journalId, content, operationId,
+          journalId: tab.journalId,
+          content,
+          operationId,
           operationLabel: operationDefinition(operationId).label,
           operationIndex: operationIndex(),
-          historyLimit: retention, requestId, ...(uvRemap ? { uvRemap } : {})
+          historyLimit: retention,
+          requestId,
+          ...(uvRemap ? { uvRemap } : {})
         };
       }
       let result;
@@ -644,26 +842,31 @@ export function createProjectJournalController({ state, projectTabsController, t
       if (result?.historyWarning) toast(`歷史裁剪未完成：${result.historyWarning}`);
       return result;
     };
-    tab.journalWrites = (tab.journalWrites || Promise.resolve()).catch(() => {}).then(async () => {
-      try {
-        if (tab.journalFailedWrites?.length) await recoverFailedJournalWrite(tab);
-        return await write();
-      } catch (error) {
-        (tab.journalFailedWrites ||= []).push(write);
-        if (tab.journalPreviewCount && !tab.journalWriteBlocked) {
-          tab.journalWriteBlocked = true;
-          tab.journalWriteFailureBlocked = true;
+    tab.journalWrites = (tab.journalWrites || Promise.resolve())
+      .catch(() => {})
+      .then(async () => {
+        try {
+          if (tab.journalFailedWrites?.length) await recoverFailedJournalWrite(tab);
+          return await write();
+        } catch (error) {
+          (tab.journalFailedWrites ||= []).push(write);
+          if (tab.journalPreviewCount && !tab.journalWriteBlocked) {
+            tab.journalWriteBlocked = true;
+            tab.journalWriteFailureBlocked = true;
+          }
+          throw error;
         }
-        throw error;
-      }
-    });
-    try { return await tab.journalWrites; }
-    catch (error) {
+      });
+    try {
+      return await tab.journalWrites;
+    } catch (error) {
       tab.recentModelHistory?.reset(null, null);
       toast(`操作記錄失敗：${error.message}`);
       if (tab.journalFailedWrites?.length && !tab.journalWriteBlocked && !tab.journalRecoveryScheduled) {
         tab.journalRecoveryScheduled = true;
-        setTimeout(() => { void flushProjectJournal(tab); }, 1200);
+        setTimeout(() => {
+          void flushProjectJournal(tab);
+        }, 1200);
       }
       return null;
     }
@@ -689,11 +892,28 @@ export function createProjectJournalController({ state, projectTabsController, t
     await window.cubeBricksDesktop.revealUvRemap({ journalId: tab.journalId, sequence });
   }
   return {
-    get suppressRecording() { return suppressJournalRecording; },
-    set suppressRecording(value) { suppressJournalRecording = Boolean(value); },
-    compactProjectHistorySnapshot, snapshot, restore, undo, redo, markDirty,
-    startProjectJournal, scheduleProjectJournal, noteJournalOperation, flushProjectJournal,
-    getProjectHistoryGraph, checkoutProjectHistory, pruneProjectHistoryBranch, setProjectHistoryMark,
-    holdUvRepack, revealUvRemap
+    get suppressRecording() {
+      return suppressJournalRecording;
+    },
+    set suppressRecording(value) {
+      suppressJournalRecording = Boolean(value);
+    },
+    compactProjectHistorySnapshot,
+    snapshot,
+    restore,
+    undo,
+    redo,
+    markDirty,
+    startProjectJournal,
+    scheduleProjectJournal,
+    noteJournalOperation,
+    flushProjectJournal,
+    releaseProjectJournal,
+    getProjectHistoryGraph,
+    checkoutProjectHistory,
+    pruneProjectHistoryBranch,
+    setProjectHistoryMark,
+    holdUvRepack,
+    revealUvRemap
   };
 }

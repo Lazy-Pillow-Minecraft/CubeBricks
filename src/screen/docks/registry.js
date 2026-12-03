@@ -1,5 +1,5 @@
 const DOCK_SIDES = new Set(['left', 'right', 'bottom', 'floating']);
-const EDITOR_MODES = new Set(['edit', 'uv', 'paint', 'animate']);
+const EDITOR_MODES = new Set(['edit', 'uv', 'paint', 'animate', 'particle', 'image']);
 
 export class DockPanelRegistry {
   constructor() {
@@ -14,8 +14,11 @@ export class DockPanelRegistry {
     if (!Number.isInteger(definition.index) || this.indices.has(definition.index))
       throw new TypeError(`Dock panel ${definition.id} requires a unique integer index.`);
     if (!DOCK_SIDES.has(definition.defaultDock)) throw new TypeError(`Invalid default dock: ${definition.id}`);
-    if (!Array.isArray(definition.modes) || !definition.modes.length
-      || definition.modes.some(mode => !EDITOR_MODES.has(mode)))
+    if (
+      !Array.isArray(definition.modes) ||
+      !definition.modes.length ||
+      definition.modes.some((mode) => !EDITOR_MODES.has(mode))
+    )
       throw new TypeError(`Invalid editor modes for dock panel: ${definition.id}`);
     const normalized = Object.freeze({
       ...definition,
@@ -29,7 +32,7 @@ export class DockPanelRegistry {
   }
 
   registerMany(definitions) {
-    return definitions.map(definition => this.register(definition));
+    return definitions.map((definition) => this.register(definition));
   }
 
   get(id) {

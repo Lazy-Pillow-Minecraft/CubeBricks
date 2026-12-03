@@ -3,8 +3,13 @@
 const definitions = new Map();
 
 export const OperationVerb = Object.freeze({
-  add: '新增', remove: '刪除', toggle: '切換', change: '修改',
-  move: '調整順序', bake: '烘焙', transform: '移動節點'
+  add: '新增',
+  remove: '刪除',
+  toggle: '切換',
+  change: '修改',
+  move: '調整順序',
+  bake: '烘焙',
+  transform: '移動節點'
 });
 
 export function registerOperation(id, label) {
@@ -34,6 +39,7 @@ export function requireOperation(id) {
 }
 
 const coreOperations = {
+  'core.particle.settings': 'ui.particle-settings-edit',
   'core.animation.variables': 'ui.molang-variables-edit',
   'core.animation.create': '新建動畫',
   'core.animation.import': '導入動畫',
@@ -94,6 +100,7 @@ const coreOperations = {
   'core.shape.snap_mode': '修改 Shape 吸附模式',
   'core.shape.inner_radius': '修改 Shape 內半徑',
   'core.shape.inner_radius_mode': '修改 Shape 內半徑模式',
+  'core.shape.prevent_z_fighting': '切換 Shape 防閃面',
   'core.curve.segmentation': '修改曲線分段',
   'core.curve.handle': '修改曲線手柄',
   'core.curve.tangent': '修改曲線切線',
@@ -141,6 +148,7 @@ const coreOperations = {
   'core.texture.selection-duplicate': '原地複製像素',
   'core.texture.selection-layer': '移到新建圖層',
   'core.texture.brush': '畫筆繪製',
+  'core.texture.symmetry-smear': '對稱塗抹',
   'core.texture.line': '直線繪製',
   'core.texture.rectangle': '矩形繪製',
   'core.texture.ellipse': '橢圓繪製',
@@ -178,26 +186,47 @@ for (const [id, label] of Object.entries(coreOperations)) registerOperation(id, 
 // Inspector controls are data-driven. Keep their IDs in the same index rather
 // than recording every numeric or checkbox edit as a generic property change.
 const inspectorFields = {
-  name: '名稱', unnamed: '系統命名', visible: '可見性', shade: '面陰影',
-  autoUv: '自動 UV', uvMode: 'UV 模式', uvNormalized: 'UV 歸一化',
-  exported: '導出', locked: '鎖定', color: '顯示色', inflate: '膨脹',
-  handlesEnabled: '貝塞爾手柄', symmetricHandles: '對稱手柄',
+  name: '名稱',
+  unnamed: '系統命名',
+  visible: '可見性',
+  shade: '面陰影',
+  autoUv: '自動 UV',
+  uvMode: 'UV 模式',
+  uvNormalized: 'UV 歸一化',
+  exported: '導出',
+  locked: '鎖定',
+  color: '顯示色',
+  inflate: '膨脹',
+  handlesEnabled: '貝塞爾手柄',
+  symmetricHandles: '對稱手柄',
   preserveSubdivisionEdits: '保留細分編輯'
 };
 for (const [key, label] of Object.entries(inspectorFields)) {
   registerOperation(`core.element.field.${key.toLowerCase()}`, `修改元素${label}`);
 }
 const inspectorVectors = {
-  position: '位置', origin: '位置', transformPosition: '位置', pivot: '樞軸', rotation: '旋轉',
-  size: '尺寸', handleIn: '前手柄', handleOut: '後手柄'
+  position: '位置',
+  origin: '位置',
+  transformPosition: '位置',
+  pivot: '樞軸',
+  rotation: '旋轉',
+  size: '尺寸',
+  handleIn: '前手柄',
+  handleOut: '後手柄'
 };
 for (const [key, label] of Object.entries(inspectorVectors)) {
   registerOperation(`core.element.vector.${key.toLowerCase()}`, `修改${label}三軸參數`);
 }
 const shapeParameters = {
-  radius: '半徑', height: '高度', sides: '邊數', innerRadius: '內半徑',
-  thickness: 'Cube 柱粗細', angleStep: '角度步長', segmentLength: '距離步長',
-  cubeSize: 'Cube 尺寸'
+  radius: '半徑',
+  height: '高度',
+  sides: '邊數',
+  innerRadius: '內半徑',
+  thickness: 'Cube 柱粗細',
+  angleStep: '角度步長',
+  segmentLength: '距離步長',
+  cubeSize: 'Cube 尺寸',
+  inwardAngle: '內傾角'
 };
 for (const [key, label] of Object.entries(shapeParameters)) {
   registerOperation(`core.shape.parameter.${key.toLowerCase()}`, `修改${label}`);

@@ -3,16 +3,20 @@ const TAU = Math.PI * 2;
 // Iterative radial cladogram: chronological siblings, shared ancestry inside,
 // tips around the outer rim. Long linear histories never recurse on the stack.
 export function layoutProjectHistory(graph, radius = 440) {
-  const nodes = new Map((graph?.nodes || []).map(node => [node.sequence, { ...node, children: [], depth: 0, leaves: 0 }]));
+  const nodes = new Map(
+    (graph?.nodes || []).map((node) => [node.sequence, { ...node, children: [], depth: 0, leaves: 0 }])
+  );
   const roots = [];
   for (const node of nodes.values()) {
     const parent = nodes.get(node.parent);
-    if (parent) parent.children.push(node); else roots.push(node);
+    if (parent) parent.children.push(node);
+    else roots.push(node);
   }
   roots.sort((a, b) => a.sequence - b.sequence);
   for (const node of nodes.values()) node.children.sort((a, b) => a.sequence - b.sequence);
-  const virtualCenter = roots.length > 1 || roots.some(node => node.detached);
-  const ordered = [], queue = roots.map(node => ({ node, depth: virtualCenter ? 1 : 0 }));
+  const virtualCenter = roots.length > 1 || roots.some((node) => node.detached);
+  const ordered = [],
+    queue = roots.map((node) => ({ node, depth: virtualCenter ? 1 : 0 }));
   let maxDepth = 1;
   for (let index = 0; index < queue.length; index++) {
     const { node, depth } = queue[index];
@@ -29,20 +33,27 @@ export function layoutProjectHistory(graph, radius = 440) {
   const totalLeaves = roots.reduce((sum, node) => sum + node.leaves, 0) || 1;
   const gap = totalLeaves > 1 ? TAU / totalLeaves : 0;
   let next = 0;
-  const spans = roots.map(node => {
+  const spans = roots.map((node) => {
     const start = next;
     next += node.leaves;
     return { node, start };
   });
-  const points = [], byId = new Map();
+  const points = [],
+    byId = new Map();
   for (let index = 0; index < spans.length; index++) {
     const { node, start } = spans[index];
     const angle = totalLeaves === 1 ? -Math.PI / 2 : -Math.PI / 2 + (start + (node.leaves - 1) / 2) * gap;
-    const distance = node.children.length ? node.depth / maxDepth * radius : (node.depth ? radius : 0);
+    const distance = node.children.length ? (node.depth / maxDepth) * radius : node.depth ? radius : 0;
     const point = {
-      ...node, angle, radius: distance, x: Math.cos(angle) * distance, y: Math.sin(angle) * distance,
-      tip: node.children.length === 0, current: node.sequence === graph.current,
-      canDelete: !node.damaged && nodes.size > 1, canPrune: !node.damaged && node.descendants < nodes.size
+      ...node,
+      angle,
+      radius: distance,
+      x: Math.cos(angle) * distance,
+      y: Math.sin(angle) * distance,
+      tip: node.children.length === 0,
+      current: node.sequence === graph.current,
+      canDelete: !node.damaged && nodes.size > 1,
+      canPrune: !node.damaged && node.descendants < nodes.size
     };
     points.push(point);
     byId.set(node.sequence, point);
@@ -63,7 +74,8 @@ export function layoutProjectHistory(graph, radius = 440) {
       run.push(parent);
       parent = byId.get(parent.parent);
     }
-    const start = parent?.radius || 0, step = (end.radius - start) / run.length;
+    const start = parent?.radius || 0,
+      step = (end.radius - start) / run.length;
     for (let index = 0; index < run.length; index++) {
       const point = run[index];
       point.radius = start + step * (run.length - index);
@@ -71,7 +83,9 @@ export function layoutProjectHistory(graph, radius = 440) {
       point.y = Math.sin(point.angle) * point.radius;
     }
   }
-  let path = '', detachedPath = '', edgeCount = 0;
+  let path = '',
+    detachedPath = '',
+    edgeCount = 0;
   for (const node of points) {
     const parent = byId.get(node.parent);
     if (!parent) {
@@ -79,14 +93,16 @@ export function layoutProjectHistory(graph, radius = 440) {
       continue;
     }
     edgeCount++;
-    const ax = Math.cos(node.angle) * parent.radius, ay = Math.sin(node.angle) * parent.radius;
+    const ax = Math.cos(node.angle) * parent.radius,
+      ay = Math.sin(node.angle) * parent.radius;
     const delta = node.angle - parent.angle;
     path += `M${parent.x},${parent.y}`;
     if (parent.radius && Math.abs(delta) > 1e-9)
       path += `A${parent.radius},${parent.radius} 0 ${Math.abs(delta) > Math.PI ? 1 : 0} ${delta >= 0 ? 1 : 0} ${ax},${ay}`;
     path += `L${node.x},${node.y}`;
   }
-  const buckets = new Map(), cell = 24;
+  const buckets = new Map(),
+    cell = 24;
   for (const point of points) {
     const key = `${Math.floor(point.x / cell)},${Math.floor(point.y / cell)}`;
     const bucket = buckets.get(key) || [];
@@ -98,7 +114,8 @@ export function layoutProjectHistory(graph, radius = 440) {
 
 export function nearestHistoryNode(layout, x, y, radius) {
   if (!layout) return null;
-  let closest = null, distance = radius * radius;
+  let closest = null,
+    distance = radius * radius;
   const { cell, buckets } = layout;
   for (let row = Math.floor((y - radius) / cell); row <= Math.floor((y + radius) / cell); row++)
     for (let column = Math.floor((x - radius) / cell); column <= Math.floor((x + radius) / cell); column++)

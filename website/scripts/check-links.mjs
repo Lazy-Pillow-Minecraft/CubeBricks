@@ -2,7 +2,7 @@ import { readFile, readdir, stat } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const root = fileURLToPath(new URL('../.vitepress/dist/', import.meta.url))
+const root = fileURLToPath(new URL("../.vitepress/dist", import.meta.url))
 const walk = async directory => (await Promise.all((await readdir(directory, { withFileTypes: true })).map(entry =>
   entry.isDirectory() ? walk(path.join(directory, entry.name)) : path.join(directory, entry.name)))).flat()
 const html = (await walk(root)).filter(file => file.endsWith('.html'))

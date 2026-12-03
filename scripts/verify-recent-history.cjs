@@ -1,7 +1,9 @@
 // Hidden full-app test. Deliberately stop durable commits; model and pixel undo
 // must still update before the stop is released. Uses only a disposable profile.
 const { app, BrowserWindow } = require('electron');
-const fs = require('node:fs'), path = require('node:path'), os = require('node:os');
+const fs = require('node:fs'),
+  path = require('node:path'),
+  os = require('node:os');
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'cubebricks-recent-history-'));
 app.setPath('userData', profile);
 app.setPath('sessionData', profile);
@@ -9,12 +11,17 @@ app.on('browser-window-created', (_event, win) => {
   win.hide();
   win.webContents.setBackgroundThrottling(false);
 });
-const { WorkerProjectJournal } = require('../electron/journal-service.cjs');
+const { WorkerProjectJournal } = require('../electron/journal/journal-service.cjs');
 const originalCommit = WorkerProjectJournal.prototype.commit;
-let blocked = false, release, gate, heldCommits = 0;
+let blocked = false,
+  release,
+  gate,
+  heldCommits = 0;
 function stopWrites() {
   blocked = true;
-  gate = new Promise(resolve => { release = resolve; });
+  gate = new Promise((resolve) => {
+    release = resolve;
+  });
 }
 function resumeWrites() {
   blocked = false;
@@ -32,7 +39,7 @@ app.whenReady().then(async () => {
   const report = { ok: false };
   try {
     const contents = BrowserWindow.getAllWindows()[0].webContents;
-    if (contents.isLoading()) await new Promise(resolve => contents.once('did-finish-load', resolve));
+    if (contents.isLoading()) await new Promise((resolve) => contents.once('did-finish-load', resolve));
     await contents.executeJavaScript(`(async()=>{
       window.undoTest={};const test=window.undoTest;
       test.$=s=>document.querySelector(s);test.wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -109,8 +116,11 @@ app.whenReady().then(async () => {
     })()`);
     report.heldCommits = heldCommits;
     report.ok = true;
-  } catch (error) { report.error = error.stack; }
-  finally { resumeWrites(); }
+  } catch (error) {
+    report.error = error.stack;
+  } finally {
+    resumeWrites();
+  }
   fs.mkdirSync(path.resolve('build/performance'), { recursive: true });
   fs.writeFileSync(path.resolve('build/performance/recent-history.json'), JSON.stringify(report, null, 2));
   console.log(JSON.stringify(report));

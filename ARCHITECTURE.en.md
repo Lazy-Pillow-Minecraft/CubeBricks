@@ -30,7 +30,7 @@ The [first optimization results (2026-11-06)](docs/OPTIMIZATION_2026-11-06.en.md
 | `electron/` | Desktop process, files, and project journal; it does not directly depend on renderer DOM. |
 | `scripts/` | Checks, focused tests, preview and builds. `scripts/i18n/` holds locally authored tables compiled into bundled locale modules. |
 
-`src/editor/toolbox/` separates toolbar markup, interaction coordination, and model transforms. Scale drags recompute from an immutable starting snapshot and the current snap precision, avoiding accumulated rounding errors. Reflection reuses the model-baking geometry and UV transform; procedural objects store local handedness without flattening into Cubes. Registered operation IDs connect each action to existing undo. `src/screen/object-icons.js` shares type-to-icon mappings between creation menus and the scene hierarchy.
+`src/editor/toolbox/` separates toolbar markup, interaction coordination, and model transforms. Scale drags recompute from an immutable starting snapshot and the current snap precision, avoiding accumulated rounding errors. Reflection reuses the model-baking geometry and UV transform; procedural objects store local handedness without flattening into Cubes. Registered operation IDs connect each action to existing undo. `src/screen/outliner/object-icons.js` shares type-to-icon mappings between creation menus and the scene hierarchy.
 
 ## Animation playback and history
 
@@ -38,14 +38,22 @@ Animation playback shares the scene frame queue. `sampling-plan.js` retains acti
 
 ## Conventions for new code
 
+### Internal categories and resource lifetime
+
+Directory moves update module, Worker and stylesheet references without changing UI behavior or saved data. Animation separates `curves`, `keys`, `timeline`, `ui`, `preview`, `io`, `molang` and `editing`. Textures separate `assets`, `layers`, `frames`, `uv`, `resize`, `image`, `save` and `export`. Screen code separates `viewport`, `gizmo`, `bone`, `controls`, `settings`, `layout`, `outliner` and `uv`. Desktop internals live under `electron/journal`, `electron/io` and `electron/settings`.
+
+Tests live under `scripts/tests/{animation,model,paint,texture,resources,storage,ui}`; source maintenance checks live under `scripts/maintenance`. `npm run format` formats owned source, `npm run format:check` checks formatting, and `npm run check` validates syntax and local module, Worker, stylesheet and HTML references. Vendor code, generated assets and build output are excluded from bulk formatting.
+
+Window controllers may outlive projects. Project-owned maps, previews, pending images and UI references must be released through `forgetProject`. A sampler's `reset` rewinds an existing session; `release` drops its calculation environment. Only enabled, nonempty texture animations may own a frame clock. Late asynchronous callbacks must not recreate resources after disposal. Run `npm run test:resources` for repeat-session regression coverage. See the [long-session audit (Chinese)](docs/CODE_AUDIT_2026-12-03.md) for findings and measurement limits.
+
 ### Boundaries added for 0.2.4-beta
 
-- `animation/key-sides.js` owns incoming/outgoing values and disabled outgoing caches. `record-key.js` inserts/splits transitions before recording gizmo offsets, keeping release behavior consistent with preview.
-- `animation/mirror.js` and `mirror-curves.js` handle group matching, axis signs and curve reflection without moving scene naming rules into timeline DOM code.
+- `animation/keys/key-sides.js` owns incoming/outgoing values and disabled outgoing caches. `record-key.js` inserts/splits transitions before recording gizmo offsets, keeping release behavior consistent with preview.
+- `animation/keys/mirror.js` and `mirror-curves.js` handle group matching, axis signs and curve reflection without moving scene naming rules into timeline DOM code.
 - Curve editing data, functions and fitting stay separate. `drawing-native-source.js` supplies analytic Java entity curves, `transition-export.js` handles native two-sided compensation, `blockbench-channel.js` writes executable BBModel channels, and `java-export.js` generates Java classes. `common/core/animation-format.js` exposes capability decisions without duplicating editor state.
 - `common/molang/java.js` and `java-runtime.js` own AST translation and generated support code, without animation UI dependencies; unsupported syntax fails explicitly.
 - `common/core/cube-inflate.js` shares per-axis signed inflation across preview and export. Animation rendering separates Mipmap surfaces from screen-width lines while preserving depth behavior.
-- `common/i18n/builtins.js` registers offline locales. `app-config.js` resolves language/overrides and opaque template parameters without executing source expressions. `screen/select-labels.js` handles single-line labels and overflow movement while retaining native selection interaction.
+- `common/i18n/builtins.js` registers offline locales. `app-config.js` resolves language/overrides and opaque template parameters without executing source expressions. `screen/controls/select-labels.js` handles single-line labels and overflow movement while retaining native selection interaction.
 
 Use `test:i18n`/`test:config` for language and settings changes, and `test:animation`/`test:animation-java-export` for animation exchange. The dependency/storage conventions below still apply.
 
@@ -59,17 +67,17 @@ Use `test:i18n`/`test:config` for language and settings changes, and `test:anima
 
 ## Entry-point boundary
 
-`model/formats/` separates Java JSON, Bedrock geometry, and integrity-checked Java model layers. Format definitions declare native export through `nativeExport`. `project/export-dialog.js` selects output and `native-export-controller.js` orchestrates textures before model files. Desktop paths and image writes live in `electron/native-model-io.cjs` and `texture-files.cjs`. `texture/save-state.js` refreshes only for changed content; a dedicated worker serializes pixel checks, avoiding false positives from PNG re-encoding and image work during camera drags.
+`model/formats/` separates Java JSON, Bedrock geometry, and integrity-checked Java model layers. Format definitions declare native export through `nativeExport`. `project/export-dialog.js` selects output and `native-export-controller.js` orchestrates textures before model files. Desktop paths and image writes live in `electron/io/native-model-io.cjs` and `texture-files.cjs`. `texture/save/save-state.js` refreshes only for changed content; a dedicated worker serializes pixel checks, avoiding false positives from PNG re-encoding and image work during camera drags.
 
-`texture/export-bake.js` processes the existing geometry bake result. `export-plan.js` resolves references, shares periodic tiled regions, computes frame-count LCMs, and packs atlases or box nets; `export-raster.js` composites private snapshots and bakes pixels; `export-progress.js` owns the delayed progress dialog. Format definitions declare merging through `singleTexture`. Export does not depend on frame selection, the global layer raster cache, or editable canvases, and never writes baked results into the source project.
+`texture/export/export-bake.js` processes the existing geometry bake result. `export-plan.js` resolves references, shares periodic tiled regions, computes frame-count LCMs, and packs atlases or box nets; `export-raster.js` composites private snapshots and bakes pixels; `export-progress.js` owns the delayed progress dialog. Format definitions declare merging through `singleTexture`. Export does not depend on frame selection, the global layer raster cache, or editable canvases, and never writes baked results into the source project.
 
 `app.js` retains a few forwarding functions to handle initialization order and callback cycles. Implementations should not flow back into the entry point. When moving code, preserve operation IDs and import/export and journal test coverage. The operation-ID audit scans all of `src/`, so moving a feature out of the entry point does not hide it from the audit.
 
 ## Texture templates and layers
 
-`src/texture/template-controller.js` gathers cube faces, packs new UVs, draws the template, and updates face assignments. It should not reimplement layer compositing. With layer preservation enabled, it copies the source layer/group tree, remaps image-layer pixels, and redirects mask UIDs to the new layer IDs. Final compositing still uses the layer pipeline in `src/common/core/texture-features.js`. With preservation off, the original flattened-template path remains available. `src/texture/asset-controller.js` owns loading, activation, and preview refresh for texture assets.
+`src/texture/uv/template-controller.js` gathers cube faces, packs new UVs, draws the template, and updates face assignments. It should not reimplement layer compositing. With layer preservation enabled, it copies the source layer/group tree, remaps image-layer pixels, and redirects mask UIDs to the new layer IDs. Final compositing still uses the layer pipeline in `src/common/core/texture-features.js`. With preservation off, the original flattened-template path remains available. `src/texture/assets/asset-controller.js` owns loading, activation, and preview refresh for texture assets.
 
-`src/texture/frame-elements.js` manages independent frames; `layerUids`, `visibility`, and `paintLayerUid` within `animation.frames` store links, frame-local visibility, and paint targets. `frame-links.js` resolves root/group membership. Separate controllers own lists, connections, and playback. Playback position is runtime state; FPS and interpolation are texture settings. Display composition caches at most four frames and reuses dirty-region updates, blending precomposited images for interpolation without rewriting original pixels or mask sources. `src/paint/eyedropper.js` shares unlit sampling, with 3D rays continuing past fully transparent hits.
+`src/texture/frames/frame-elements.js` manages independent frames; `layerUids`, `visibility`, and `paintLayerUid` within `animation.frames` store links, frame-local visibility, and paint targets. `frame-links.js` resolves root/group membership. Separate controllers own lists, connections, and playback. Playback position is runtime state; FPS and interpolation are texture settings. Display composition caches at most four frames and reuses dirty-region updates, blending precomposited images for interpolation without rewriting original pixels or mask sources. `src/paint/eyedropper.js` shares unlit sampling, with 3D rays continuing past fully transparent hits.
 
 ## Journal worker and viewport updates
 
@@ -79,7 +87,7 @@ Use `test:i18n`/`test:config` for language and settings changes, and `test:anima
 
 `project_settings` stores the project history limit and is included in both archive modes. Project Information separates model changes from retention settings. The latter use a dedicated settings API on the existing project write queue, without adding transactions or clearing redo. History comparisons ignore the limit in older snapshots, and model restoration preserves the current setting.
 
-`electron/history-marks.cjs` validates and atomically saves node marks through the existing project write queue. Frontend `history-mark-shapes.js` shares geometric paths; `history-mark-editor.js` manages the form and reuses the color picker. Inverse view scaling keeps marks and labels at fixed screen sizes, and labels render as literal user text. History focus shortcuts apply only to the topmost history dialog, and animation scheduling stops when focus settles.
+`electron/journal/history-marks.cjs` validates and atomically saves node marks through the existing project write queue. Frontend `history-mark-shapes.js` shares geometric paths; `history-mark-editor.js` manages the form and reuses the color picker. Inverse view scaling keeps marks and labels at fixed screen sizes, and labels render as literal user text. History focus shortcuts apply only to the topmost history dialog, and animation scheduling stops when focus settles.
 
 `journal-import.cjs` stages large archives: current transactions, element snapshots, textures, and required counters come first; remaining immutable history is written in the background. Undo can read pending records directly. A durable archive copy and recovery marker allow interrupted imports to resume, and are removed when finished. Closing and exporting wait for required writes; history pruning is deferred while an import remains active.
 

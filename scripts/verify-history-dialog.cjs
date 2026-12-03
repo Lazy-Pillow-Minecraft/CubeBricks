@@ -6,17 +6,22 @@ const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'cubebricks-history-dialog
 app.setPath('userData', profile);
 app.setPath('sessionData', profile);
 const errors = [];
-let initialCapture = null, markedCapture = null;
-app.on('web-contents-created', (_event, contents) => contents.on('console-message', details => {
-  if (details.level === 'error') errors.push(details.message);
-  if (details.message === 'CB_HISTORY_READY') initialCapture = contents.capturePage().then(capture => {
-    fs.mkdirSync(path.resolve('build/performance'), { recursive: true });
-    fs.writeFileSync(path.resolve('build/performance/history-dialog-branches.png'), capture.toPNG());
-  });
-  if (details.message === 'CB_HISTORY_MARK_READY') markedCapture = contents.capturePage().then(capture => {
-    fs.writeFileSync(path.resolve('build/performance/history-dialog-marked.png'), capture.toPNG());
-  });
-}));
+let initialCapture = null,
+  markedCapture = null;
+app.on('web-contents-created', (_event, contents) =>
+  contents.on('console-message', (details) => {
+    if (details.level === 'error') errors.push(details.message);
+    if (details.message === 'CB_HISTORY_READY')
+      initialCapture = contents.capturePage().then((capture) => {
+        fs.mkdirSync(path.resolve('build/performance'), { recursive: true });
+        fs.writeFileSync(path.resolve('build/performance/history-dialog-branches.png'), capture.toPNG());
+      });
+    if (details.message === 'CB_HISTORY_MARK_READY')
+      markedCapture = contents.capturePage().then((capture) => {
+        fs.writeFileSync(path.resolve('build/performance/history-dialog-marked.png'), capture.toPNG());
+      });
+  })
+);
 app.on('browser-window-created', (_event, win) => {
   win.hide();
   win.webContents.setBackgroundThrottling(false);
@@ -26,7 +31,7 @@ app.whenReady().then(async () => {
   let report;
   try {
     const contents = BrowserWindow.getAllWindows()[0].webContents;
-    if (contents.isLoading()) await new Promise(resolve => contents.once('did-finish-load', resolve));
+    if (contents.isLoading()) await new Promise((resolve) => contents.once('did-finish-load', resolve));
     report = await contents.executeJavaScript(`(async()=>{
       const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
       const check=(value,message)=>{if(!value)throw Error(message);};
@@ -221,7 +226,9 @@ app.whenReady().then(async () => {
     const capture = await contents.capturePage();
     fs.mkdirSync(path.resolve('build/performance'), { recursive: true });
     fs.writeFileSync(path.resolve('build/performance/history-dialog.png'), capture.toPNG());
-  } catch (error) { report = { ok: false, error: error.stack, errors }; }
+  } catch (error) {
+    report = { ok: false, error: error.stack, errors };
+  }
   const output = path.resolve('build/performance/history-dialog.json');
   fs.mkdirSync(path.dirname(output), { recursive: true });
   fs.writeFileSync(output, JSON.stringify(report, null, 2));

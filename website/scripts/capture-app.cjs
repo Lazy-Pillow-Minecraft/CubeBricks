@@ -4,7 +4,7 @@ const fs = require('node:fs/promises');
 const syncFs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const root = path.resolve(__dirname, '../..');
+const root = path.resolve(__dirname, "../..");
 const version = require(path.join(root, 'package.json')).version;
 const names = ['home', 'new-project', 'modeling', 'uv-template', 'painting', 'layers', 'skin', 'animation', 'curves', 'variables', 'bone', 'export', 'settings',
   'modifier-entry','modifier-xyz','modifier-panel','modifier-handle','modifier-moved','modifier-radial','modifier-mandala','modifier-baked','copy-nodes','copy-rotated',

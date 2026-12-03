@@ -2,20 +2,42 @@ import { BezierElement, CurveNode, chooseKnifeCutAxis, getKnifeFaceAxes, splitCu
 import { getEffectiveInflate } from '../common/core/geometry-utils.js';
 import { inflatedCubeEndpoints } from '../common/core/cube-inflate.js';
 
-export function createKnifeController({ state, sceneCanvas, sceneRenderer, worldPointToCubeLocal,
-  cubeLocalPointToWorld, snapValue, clamp, updateToolOptions, renderScene, renderAll,
-  freezeCubeUvs, snapshot, markDirty, toast, isBezierElement, selected, selectItem, hexToRgb }) {
+export function createKnifeController({
+  state,
+  sceneCanvas,
+  sceneRenderer,
+  worldPointToCubeLocal,
+  cubeLocalPointToWorld,
+  snapValue,
+  clamp,
+  updateToolOptions,
+  renderScene,
+  renderAll,
+  freezeCubeUvs,
+  snapshot,
+  markDirty,
+  toast,
+  isBezierElement,
+  selected,
+  selectItem,
+  hexToRgb
+}) {
   function getKnifeCandidate(event) {
     const rect = sceneCanvas.getBoundingClientRect();
-    const hit = sceneRenderer.pickDetailed(state.project, event.clientX - rect.left, event.clientY - rect.top,
-      true, { includeGenerated: !state.modifierResultGhost });
+    const hit = sceneRenderer.pickDetailed(state.project, event.clientX - rect.left, event.clientY - rect.top, true, {
+      includeGenerated: !state.modifierResultGhost
+    });
     if (hit?.generated) return null;
     const cube = hit && state.project.getNode(hit.uid);
     const faceAxes = hit && getKnifeFaceAxes(hit.faceName);
     if (!hit || cube?.type !== 'cube' || !faceAxes) return null;
     const localPoint = worldPointToCubeLocal(cube, hit.point);
     for (const axis of [faceAxes.horizontal, faceAxes.vertical]) {
-      localPoint[axis] = clamp(snapValue(localPoint[axis], event), cube.position[axis], cube.position[axis] + cube.size[axis]);
+      localPoint[axis] = clamp(
+        snapValue(localPoint[axis], event),
+        cube.position[axis],
+        cube.position[axis] + cube.size[axis]
+      );
     }
     return { uid: cube.uid, faceName: hit.faceName, localPoint, worldPoint: cubeLocalPointToWorld(cube, localPoint) };
   }
@@ -32,7 +54,10 @@ export function createKnifeController({ state, sceneCanvas, sceneRenderer, world
     // The second click is a direction on the starting face's infinite plane.
     // Ignore scene hits, grid snapping and face bounds, including in perspective.
     const origin = worldPointToCubeLocal(cube, ray.origin);
-    const ahead = worldPointToCubeLocal(cube, ray.origin.map((value, axis) => value + ray.direction[axis]));
+    const ahead = worldPointToCubeLocal(
+      cube,
+      ray.origin.map((value, axis) => value + ray.direction[axis])
+    );
     const direction = ahead.map((value, axis) => value - origin[axis]);
     if (Math.abs(direction[axes.normal]) < 1e-8) return null;
     const distance = (start.localPoint[axes.normal] - origin[axes.normal]) / direction[axes.normal];
@@ -43,8 +68,12 @@ export function createKnifeController({ state, sceneCanvas, sceneRenderer, world
   function getKnifePreviewAxis() {
     if (!state.knifeSelection || !state.knifeHover) return null;
     const cube = state.project.getNode(state.knifeSelection.uid);
-    return chooseKnifeCutAxis(state.knifeSelection.localPoint, state.knifeHover.localPoint,
-      state.knifeSelection.faceName, cube);
+    return chooseKnifeCutAxis(
+      state.knifeSelection.localPoint,
+      state.knifeHover.localPoint,
+      state.knifeSelection.faceName,
+      cube
+    );
   }
 
   function getKnifePreviewLabel(axis = getKnifePreviewAxis()) {
@@ -111,17 +140,26 @@ export function createKnifeController({ state, sceneCanvas, sceneRenderer, world
       return toast('切割後兩端都必須至少保留兩個節點');
     }
     snapshot('core.knife.curve');
-    const originalNodes = curve.nodes.map(node => new CurveNode(structuredClone(node), curve.dimension === 2));
+    const originalNodes = curve.nodes.map((node) => new CurveNode(structuredClone(node), curve.dimension === 2));
     curve.nodes = originalNodes.slice(0, segmentIndex + 1);
-    const second = new BezierElement({
-      name: curve.name, unnamed: curve.unnamed,
-      variant: curve.variant,
-      origin: [...curve.origin], rotation: [...curve.rotation],
-      nodes: originalNodes.slice(segmentIndex + 1).map(node => structuredClone(node)),
-      parameters: structuredClone(curve.parameters), autoUv: curve.autoUv,
-      exported: curve.exported, locked: curve.locked, shade: curve.shade,
-      visible: curve.visible, color: curve.color
-    }, curve.dimension);
+    const second = new BezierElement(
+      {
+        name: curve.name,
+        unnamed: curve.unnamed,
+        variant: curve.variant,
+        origin: [...curve.origin],
+        rotation: [...curve.rotation],
+        nodes: originalNodes.slice(segmentIndex + 1).map((node) => structuredClone(node)),
+        parameters: structuredClone(curve.parameters),
+        autoUv: curve.autoUv,
+        exported: curve.exported,
+        locked: curve.locked,
+        shade: curve.shade,
+        visible: curve.visible,
+        color: curve.color
+      },
+      curve.dimension
+    );
     state.project.elements.push(second);
     const parent = state.project.getParentGroup(curve.uid);
     const container = parent ? parent.children : state.project.outliner;
@@ -146,8 +184,12 @@ export function createKnifeController({ state, sceneCanvas, sceneRenderer, world
     }
     const rect = sceneCanvas.getBoundingClientRect();
     const activeCurve = isBezierElement(selected()) ? selected() : null;
-    const curveHit = sceneRenderer.pickCurveSegment(state.project,
-      event.clientX - rect.left, event.clientY - rect.top, activeCurve?.uid || null);
+    const curveHit = sceneRenderer.pickCurveSegment(
+      state.project,
+      event.clientX - rect.left,
+      event.clientY - rect.top,
+      activeCurve?.uid || null
+    );
     if (curveHit) return splitBezierAtSegment(state.project.getNode(curveHit.uid), curveHit.segmentIndex);
     const candidate = getKnifeCandidate(event);
     if (!candidate) return toast('刀具目前只能切割 Cube');
@@ -163,7 +205,7 @@ export function createKnifeController({ state, sceneCanvas, sceneRenderer, world
   function cssLineColor(variable, fallback) {
     const value = getComputedStyle(document.documentElement).getPropertyValue(variable).trim();
     const rgb = /^#[0-9a-f]{6}$/i.test(value) ? hexToRgb(value) : fallback;
-    return [...rgb.map(channel => channel / 255), 1];
+    return [...rgb.map((channel) => channel / 255), 1];
   }
 
   function offsetKnifePoint(cube, localPoint, faceName) {
@@ -171,7 +213,7 @@ export function createKnifeController({ state, sceneCanvas, sceneRenderer, world
     const point = [...localPoint];
     const center = cube.position[axes.normal] + cube.size[axes.normal] / 2;
     const fallbackSign = ['east', 'up', 'south'].includes(faceName) ? 1 : -1;
-    point[axes.normal] += (Math.sign(point[axes.normal] - center) || fallbackSign) * .012;
+    point[axes.normal] += (Math.sign(point[axes.normal] - center) || fallbackSign) * 0.012;
     return point;
   }
 
@@ -184,7 +226,7 @@ export function createKnifeController({ state, sceneCanvas, sceneRenderer, world
   }
 
   function pushKnifeCutLoop(lines, cube, cutAxis, coordinate, color) {
-    const [firstAxis, secondAxis] = [0, 1, 2].filter(axis => axis !== cutAxis);
+    const [firstAxis, secondAxis] = [0, 1, 2].filter((axis) => axis !== cutAxis);
     const inflate = getEffectiveInflate(cube, state.project.getGroupChain(cube.uid));
     const { from: surfaceStart, to: surfaceEnd } = inflatedCubeEndpoints(cube.position, cube.size, inflate);
     const minimum = surfaceStart.map((value, axis) => Math.min(value, surfaceEnd[axis]));
@@ -209,9 +251,10 @@ export function createKnifeController({ state, sceneCanvas, sceneRenderer, world
       [3, 0, firstAxis, -1]
     ];
     for (const [startIndex, endIndex, normalAxis, normalSign] of edges) {
-      const start = [...corners[startIndex]], end = [...corners[endIndex]];
-      start[normalAxis] += normalSign * .012;
-      end[normalAxis] += normalSign * .012;
+      const start = [...corners[startIndex]],
+        end = [...corners[endIndex]];
+      start[normalAxis] += normalSign * 0.012;
+      end[normalAxis] += normalSign * 0.012;
       lines.push({ start: cubeLocalPointToWorld(cube, start), end: cubeLocalPointToWorld(cube, end), color });
     }
   }
@@ -222,16 +265,20 @@ export function createKnifeController({ state, sceneCanvas, sceneRenderer, world
     const axes = cube && getKnifeFaceAxes(candidate.faceName);
     if (!cube || !axes) return;
     const shortest = Math.min(Math.abs(cube.size[axes.horizontal]), Math.abs(cube.size[axes.vertical]));
-    const radius = Math.max(.18, Math.min(.52, shortest * .06 || .3));
-    const thickness = Math.max(.012, Math.min(.026, radius * .05));
+    const radius = Math.max(0.18, Math.min(0.52, shortest * 0.06 || 0.3));
+    const thickness = Math.max(0.012, Math.min(0.026, radius * 0.05));
     for (const axis of [axes.horizontal, axes.vertical]) {
       const thicknessAxis = axis === axes.horizontal ? axes.vertical : axes.horizontal;
       for (const offset of [-thickness, 0, thickness]) {
-        const start = [...candidate.localPoint], end = [...candidate.localPoint];
+        const start = [...candidate.localPoint],
+          end = [...candidate.localPoint];
         start[axis] = clamp(start[axis] - radius, cube.position[axis], cube.position[axis] + cube.size[axis]);
         end[axis] = clamp(end[axis] + radius, cube.position[axis], cube.position[axis] + cube.size[axis]);
-        start[thicknessAxis] = end[thicknessAxis] = clamp(candidate.localPoint[thicknessAxis] + offset,
-          cube.position[thicknessAxis], cube.position[thicknessAxis] + cube.size[thicknessAxis]);
+        start[thicknessAxis] = end[thicknessAxis] = clamp(
+          candidate.localPoint[thicknessAxis] + offset,
+          cube.position[thicknessAxis],
+          cube.position[thicknessAxis] + cube.size[thicknessAxis]
+        );
         pushKnifeLocalLine(lines, cube, candidate.faceName, start, end, color);
       }
     }
@@ -255,7 +302,11 @@ export function createKnifeController({ state, sceneCanvas, sceneRenderer, world
     return buildKnifeOverlayLines();
   }
   return {
-    getKnifePreviewLabel, updateKnifeHover, refreshKnifeFromModifierEvent,
-    cancelKnifeSelection, useKnifePoint, buildEditorOverlayLines
+    getKnifePreviewLabel,
+    updateKnifeHover,
+    refreshKnifeFromModifierEvent,
+    cancelKnifeSelection,
+    useKnifePoint,
+    buildEditorOverlayLines
   };
 }

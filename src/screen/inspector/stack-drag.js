@@ -1,5 +1,5 @@
-import { createListDragAutoScroll } from '../list-drag-scroll.js';
-import { verticalDropTarget } from '../vertical-drop.js';
+import { createListDragAutoScroll } from '../layout/list-drag-scroll.js';
+import { verticalDropTarget } from '../layout/vertical-drop.js';
 
 // Stack order affects evaluation, so dragging previews only the destination.
 // Commit once on release; never collapse the real card or rebuild geometry
@@ -9,14 +9,18 @@ export function createStackCardDragController({ state, onReorder, onRefresh }) {
   let drag = null;
 
   function valid(session) {
-    return state.project === session.project && session.binding.ownerUid === session.owner.uid
-      && state.project.getNode(session.owner.uid) === session.owner
-      && session.row.isConnected && session.binding.root.contains(session.row);
+    return (
+      state.project === session.project &&
+      session.binding.ownerUid === session.owner.uid &&
+      state.project.getNode(session.owner.uid) === session.owner &&
+      session.row.isConnected &&
+      session.binding.root.contains(session.row)
+    );
   }
 
   function updateDrop(y) {
     if (!drag?.active) return;
-    const rows = [...drag.page.querySelectorAll(`[data-${drag.kind}-card]`)].filter(row => row !== drag.row);
+    const rows = [...drag.page.querySelectorAll(`[data-${drag.kind}-card]`)].filter((row) => row !== drag.row);
     const picked = verticalDropTarget(rows, y);
     drag.index = picked ? picked.index + (picked.position === 'after' ? 1 : 0) : 0;
     drag.guide.hidden = !picked;
@@ -29,7 +33,10 @@ export function createStackCardDragController({ state, onReorder, onRefresh }) {
   function move(event) {
     const session = drag;
     if (!session || event.pointerId !== session.pointerId) return;
-    if (!valid(session)) { cancel(); return; }
+    if (!valid(session)) {
+      cancel();
+      return;
+    }
     if (!session.active) {
       if (Math.hypot(event.clientX - session.x, event.clientY - session.y) < 6) return;
       session.active = true;
@@ -58,7 +65,7 @@ export function createStackCardDragController({ state, onReorder, onRefresh }) {
 
   function finish(event, commit) {
     const session = drag;
-    if (!session || event?.pointerId !== undefined && event.pointerId !== session.pointerId) return;
+    if (!session || (event?.pointerId !== undefined && event.pointerId !== session.pointerId)) return;
     const accepted = commit && session.active && valid(session);
     if (accepted) updateDrop(event.clientY);
     drag = null;
@@ -68,20 +75,33 @@ export function createStackCardDragController({ state, onReorder, onRefresh }) {
     document.removeEventListener('pointercancel', abort);
     window.removeEventListener('blur', cancel);
     if (session.handle.hasPointerCapture?.(session.pointerId)) session.handle.releasePointerCapture(session.pointerId);
-    session.ghost?.remove(); session.guide?.remove();
+    session.ghost?.remove();
+    session.guide?.remove();
     session.row.classList.remove('is-stack-dragging');
     session.binding.root.classList.remove('is-stack-dragging');
     const changed = accepted && onReorder(session.owner, session.kind, session.uid, session.index);
     if (session.deferredRender && !changed) onRefresh?.();
   }
-  function release(event) { finish(event, true); }
-  function abort(event) { finish(event, false); }
-  function cancel() { finish(null, false); }
+  function release(event) {
+    finish(event, true);
+  }
+  function abort(event) {
+    finish(event, false);
+  }
+  function cancel() {
+    finish(null, false);
+  }
 
   function prepareRender(owner) {
     // A background face-relation build can finish during a drag. Keep the
     // existing cards until release instead of destroying the active handle.
-    if (drag?.active && valid(drag) && owner === drag.owner && state.mode === drag.mode && state.inspectorPage === drag.pageKey) {
+    if (
+      drag?.active &&
+      valid(drag) &&
+      owner === drag.owner &&
+      state.mode === drag.mode &&
+      state.inspectorPage === drag.pageKey
+    ) {
       drag.deferredRender = true;
       return false;
     }
@@ -95,14 +115,31 @@ export function createStackCardDragController({ state, onReorder, onRefresh }) {
     const handle = event.target.closest('[data-stack-drag]');
     if (!handle || !binding.root.contains(handle)) return;
     const kind = handle.dataset.stackDrag;
-    if (!['modifier', 'operator'].includes(kind) || state.mode === 'paint' && kind === 'modifier') return;
-    const row = handle.closest(`[data-${kind}-card]`), page = row?.closest('.modifier-page');
+    if (!['modifier', 'operator'].includes(kind) || (state.mode === 'paint' && kind === 'modifier')) return;
+    const row = handle.closest(`[data-${kind}-card]`),
+      page = row?.closest('.modifier-page');
     const owner = state.project.getNode(binding.ownerUid);
     if (!row || !page || !owner) return;
-    cancel(); event.preventDefault(); event.stopPropagation();
-    drag = { binding, owner, project: state.project, row, page, kind, handle,
-      uid: handle.dataset.stackUid, x: event.clientX, y: event.clientY,
-      pointerId: event.pointerId, active: false, index: 0, mode: state.mode, pageKey: state.inspectorPage };
+    cancel();
+    event.preventDefault();
+    event.stopPropagation();
+    drag = {
+      binding,
+      owner,
+      project: state.project,
+      row,
+      page,
+      kind,
+      handle,
+      uid: handle.dataset.stackUid,
+      x: event.clientX,
+      y: event.clientY,
+      pointerId: event.pointerId,
+      active: false,
+      index: 0,
+      mode: state.mode,
+      pageKey: state.inspectorPage
+    };
     handle.setPointerCapture?.(event.pointerId);
     document.addEventListener('pointermove', move, { passive: false });
     document.addEventListener('pointerup', release);
@@ -118,11 +155,18 @@ export function createStackCardDragController({ state, onReorder, onRefresh }) {
       // Keep only the ID between drags so an empty inspector cannot retain
       // the last closed project's objects through this persistent listener.
       binding = { root, ownerUid: owner.uid };
-      binding.scroll = createListDragAutoScroll(root, () => Boolean(drag?.active && drag.binding === binding),
-        pointer => { if (pointer && drag?.binding === binding) updateDrop(pointer.y); });
+      binding.scroll = createListDragAutoScroll(
+        root,
+        () => Boolean(drag?.active && drag.binding === binding),
+        (pointer) => {
+          if (pointer && drag?.binding === binding) updateDrop(pointer.y);
+        }
+      );
       bindings.set(root, binding);
-      root.addEventListener('pointerdown', event => begin(event, binding));
-      root.addEventListener('dragstart', event => { if (event.target.closest('[data-stack-drag]')) event.preventDefault(); });
+      root.addEventListener('pointerdown', (event) => begin(event, binding));
+      root.addEventListener('dragstart', (event) => {
+        if (event.target.closest('[data-stack-drag]')) event.preventDefault();
+      });
     }
     binding.ownerUid = owner.uid;
   }

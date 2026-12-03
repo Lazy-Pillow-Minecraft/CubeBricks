@@ -1,0 +1,84 @@
+body[data-image-project='true'] .mode-tabs,
+body[data-image-project='true'] .global-options-lane,
+body[data-image-project='true'] .viewport-toolbar,
+body[data-image-project='true'] #viewport > :not(.image-editor-host),
+body[data-image-project='true']
+  .workspace-option-items
+  > :not(.image-workspace-options):not(:has(#alphaLockToggle)):not(:has(#paintIgnoreTransparentToggle)),
+body[data-image-project='true'] #paintBrushDepthControl,
+body[data-image-project='true'] #paintBrushOverlayControl,
+body[data-image-project='true'] #paintSelectionSymmetryControl,
+body[data-image-project='true'] #paintGradientModeControl,
+body[data-image-project='true'] #paintBucketSingleFaceControl,
+body[data-image-project='true'] .image-dock .texture-layer-mode-row,
+body[data-image-project='true'] [data-tool='symmetrySmear'] {
+  display: none !important;
+}
+.image-editor-host {
+  display: none;
+  min-width: 0;
+  min-height: 0;
+}
+body[data-image-project='true'] .workspace > .viewport-panel {
+  grid-template-rows: minmax(0, 1fr);
+}
+body[data-image-project='true'] .image-editor-host {
+  display: flex;
+  position: absolute;
+  inset: 0;
+}
+body[data-image-project='true'] .image-editor-host .texture-preview {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-height: none;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+}
+.image-workspace-options {
+  display: none;
+  align-items: center;
+  gap: 14px;
+}
+body[data-image-project='true'] .image-workspace-options {
+  display: flex;
+}
+.image-dock .texture-list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.image-dock .palette-view {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.image-dock .inspector {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.image-tile-preview {
+  display: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+body[data-image-project='true'] .image-editor-host .image-tile-preview:not([hidden]) {
+  display: block;
+}
+.image-tiles-active #textureStage {
+  visibility: hidden;
+}
+.image-editor-host #texturePreview {
+  outline: none;
+}
+.image-editor-host #texturePreview:focus-visible {
+  box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.4);
+}

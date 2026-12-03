@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { CubeBricksProject, buildModifierRenderInstances } from '../src/model.js';
 
 const require = createRequire(import.meta.url);
-const { unpackArchive } = require('../electron/archive-codec.cjs');
+const { unpackArchive } = require('../electron/journal/archive-codec.cjs');
 const filename = process.argv[2];
 if (!filename) throw new Error('Usage: node scripts/profile-project.mjs <file.cbmodel>');
 
@@ -15,7 +15,7 @@ const state = JSON.parse(entries.get('current_state')?.toString('utf8') || 'null
 const manifest = JSON.parse(entries.get(`transactions/${state?.activeHead}.json`)?.toString('utf8') || 'null');
 if (!manifest) throw new Error('This profiler requires an expanded-project cbmodel archive');
 const nodesStart = performance.now();
-const readNode = uid => {
+const readNode = (uid) => {
   const pointer = manifest.pointers[uid];
   const record = JSON.parse(entries.get(`${pointer.folder}/${pointer.local}.json`).toString('utf8'));
   return record.state;
@@ -28,12 +28,15 @@ const constructStart = performance.now();
 const project = new CubeBricksProject(data);
 const constructMs = performance.now() - constructStart;
 const oneCubeData = {
-  ...data, elements: data.elements.map((element, index) => index === 0
-    ? { ...element, position: [...(element.position || [0, 0, 0])] } : element)
+  ...data,
+  elements: data.elements.map((element, index) =>
+    index === 0 ? { ...element, position: [...(element.position || [0, 0, 0])] } : element
+  )
 };
 const undoConstructStart = performance.now();
 new CubeBricksProject(oneCubeData, {
-  reuseElementsFrom: project, changedUids: [data.elements[0]?.uid]
+  reuseElementsFrom: project,
+  changedUids: [data.elements[0]?.uid]
 });
 const oneCubeUndoConstructMs = performance.now() - undoConstructStart;
 const serializeStart = performance.now();
@@ -63,18 +66,28 @@ for (const [name, bytes] of entries) {
   item.bytes += bytes.length;
   buckets.set(bucket, item);
 }
-console.log(JSON.stringify({
-  archiveBytes: fs.statSync(filename).size,
-  entries: entries.size,
-  elements: project.elements.length,
-  groups: project.groups.length,
-  shapes: project.elements.filter(node => node.type === 'shape' || node.type?.startsWith('bezier')).length,
-  generatedCubes,
-  modifierInstances: instances.length,
-  timingsMs: {
-    unpack: unpackMs, readNodes: nodesMs, construct: constructMs,
-    oneCubeUndoConstruct: oneCubeUndoConstructMs,
-    serialize: serializeMs, modifiersMedianOf5: modifierMs, shapes: shapesMs
-  },
-  buckets: Object.fromEntries(buckets)
-}, null, 2));
+console.log(
+  JSON.stringify(
+    {
+      archiveBytes: fs.statSync(filename).size,
+      entries: entries.size,
+      elements: project.elements.length,
+      groups: project.groups.length,
+      shapes: project.elements.filter((node) => node.type === 'shape' || node.type?.startsWith('bezier')).length,
+      generatedCubes,
+      modifierInstances: instances.length,
+      timingsMs: {
+        unpack: unpackMs,
+        readNodes: nodesMs,
+        construct: constructMs,
+        oneCubeUndoConstruct: oneCubeUndoConstructMs,
+        serialize: serializeMs,
+        modifiersMedianOf5: modifierMs,
+        shapes: shapesMs
+      },
+      buckets: Object.fromEntries(buckets)
+    },
+    null,
+    2
+  )
+);

@@ -11,18 +11,24 @@ export function negateMolangSource(source) {
   try {
     if (source.length > 16384) throw Error('Molang source limit');
     const parser = new Molang({}, { useOptimizer: false, useCache: false, keepGroups: true });
-    const ast = parser.parse(source), pending = [ast];
+    const ast = parser.parse(source),
+      pending = [ast];
     if (!parser.getParser().match('EOF', false)) throw Error('Trailing Molang input');
     let count = 0;
     while (pending.length) {
       const node = pending.pop();
       if (++count > 4096) throw Error('Molang structure limit');
-      if (node.type === 'ReturnExpression') node.setExpressionAt(0,
-        new expressions.PrefixExpression('MINUS', new expressions.GroupExpression(node.allExpressions[0], '()')));
+      if (node.type === 'ReturnExpression')
+        node.setExpressionAt(
+          0,
+          new expressions.PrefixExpression('MINUS', new expressions.GroupExpression(node.allExpressions[0], '()'))
+        );
       pending.push(...node.allExpressions);
     }
     if (ast.type === 'StatementExpression' || ast.type === 'ReturnExpression') result = ast.toString();
-  } catch { /* Invalid source stays lossless and will be diagnosed by evaluation. */ }
+  } catch {
+    /* Invalid source stays lossless and will be diagnosed by evaluation. */
+  }
   if (negations.size >= 256) negations.delete(negations.keys().next().value);
   negations.set(source, result);
   return result;

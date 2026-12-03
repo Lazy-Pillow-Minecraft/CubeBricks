@@ -1,15 +1,31 @@
 // Renderer-wide texture lists cannot be offered to every geometry branch:
 // baby, adult, equipment and overlays frequently share one renderer.
 const BABY = /(?:^|[_.\/-])baby(?:$|[_.\/-])/i;
-const AUXILIARY = /(?:^|[_.\/-])(?:armor|collar|decor|markings?|overlay|outer|undercoat|saddle|glint|enchanted|eyes|eye|flower|carpet|chest|wings?|charged|beam|pattern|bioluminescent|pulsating|spots|tendrils|heart|wind|ropes|harness)(?:$|[_.\/-])/i;
+const AUXILIARY =
+  /(?:^|[_.\/-])(?:armor|collar|decor|markings?|overlay|outer|undercoat|saddle|glint|enchanted|eyes|eye|flower|carpet|chest|wings?|charged|beam|pattern|bioluminescent|pulsating|spots|tendrils|heart|wind|ropes|harness)(?:$|[_.\/-])/i;
 
-const filename = value => String(value || '').split('/').at(-1).replace(/\.png$/i, '');
-const directory = value => String(value || '').replace(/\\/g, '/').replace(/\/[^/]*$/, '');
-const isBaby = value => BABY.test(String(value || ''));
+const filename = (value) =>
+  String(value || '')
+    .split('/')
+    .at(-1)
+    .replace(/\.png$/i, '');
+const directory = (value) =>
+  String(value || '')
+    .replace(/\\/g, '/')
+    .replace(/\/[^/]*$/, '');
+const isBaby = (value) => BABY.test(String(value || ''));
 const sameAge = (textureKey, textureId, partKey, model) =>
   (isBaby(textureKey) || isBaby(filename(textureId))) === (isBaby(partKey) || isBaby(model));
 const JAVA_PALETTE_ENTITIES = new Set([
-  'axolotl', 'cat', 'cow', 'horse', 'llama', 'mooshroom', 'panda', 'rabbit', 'wolf'
+  'axolotl',
+  'cat',
+  'cow',
+  'horse',
+  'llama',
+  'mooshroom',
+  'panda',
+  'rabbit',
+  'wolf'
 ]);
 
 function modelDefaults(details) {
@@ -43,21 +59,20 @@ function javaVariant(textureId, partKey, part, model, owners) {
   const equipmentModel = /(?:^|[._])(?:armor|saddle|decor|harness|collar|leggings)(?:$|[._])/i.test(model);
   if (equipmentTexture && !equipmentModel) return false;
   if (equipmentTexture && /(?:^|_)(?:overlay|glint)(?:$|_)/i.test(name)) return false;
-  if (!equipmentTexture && (AUXILIARY.test(name) ||
-    !name.startsWith(filename(part.defaultTexture).split('_')[0]))) return false;
+  if (!equipmentTexture && (AUXILIARY.test(name) || !name.startsWith(filename(part.defaultTexture).split('_')[0])))
+    return false;
   // An explicit default for another geometry is not an appearance variant.
-  if ([...(owners.get(textureId) || [])].some(owner => owner !== model)) return false;
+  if ([...(owners.get(textureId) || [])].some((owner) => owner !== model)) return false;
   return true;
 }
 
 function bedrockVariant(textureKey, textureId, partKey, part, model, parts, owners) {
   if (!part.defaultTexture || directory(textureId) !== directory(part.defaultTexture)) return false;
   if (!sameAge(textureKey, textureId, partKey, model)) return false;
-  if ([...(owners.get(textureId) || [])].some(owner => owner !== model)) return false;
+  if ([...(owners.get(textureId) || [])].some((owner) => owner !== model)) return false;
 
   const role = partKey.toLowerCase();
-  if (AUXILIARY.test(role))
-    return new RegExp(`(?:^|_)${role.replace(/[^a-z0-9_]/g, '')}(?:$|_)`, 'i').test(textureKey);
+  if (AUXILIARY.test(role)) return new RegExp(`(?:^|_)${role.replace(/[^a-z0-9_]/g, '')}(?:$|_)`, 'i').test(textureKey);
   if (AUXILIARY.test(textureKey) || AUXILIARY.test(filename(textureId))) return false;
 
   // Some climate bodies share geometry; others have a distinct geometry.
@@ -74,11 +89,11 @@ export function skinTextureBindings(edition, model, details) {
   for (const [entityId, entity] of Object.entries(details.entities || {})) {
     const parts = entity.layers || entity.geometry || {};
     for (const [partKey, part] of relevantParts(edition, parts, model)) {
-      if (part.defaultTexture)
-        bindings.push({ id: part.defaultTexture, entityId, partKey, source: 'default' });
+      if (part.defaultTexture) bindings.push({ id: part.defaultTexture, entityId, partKey, source: 'default' });
       if (edition === 'java') {
         const entityName = entityId.replace(/^minecraft:/, '');
-        const includePalette = JAVA_PALETTE_ENTITIES.has(entityName) ||
+        const includePalette =
+          JAVA_PALETTE_ENTITIES.has(entityName) ||
           /(?:^|[._])(?:armor|saddle|decor|harness|collar|leggings)(?:$|[._])/i.test(model);
         const candidates = includePalette ? availableTextures : entity.textureHints || [];
         for (const id of candidates) {
@@ -93,6 +108,5 @@ export function skinTextureBindings(edition, model, details) {
       }
     }
   }
-  return bindings.filter((binding, index) =>
-    bindings.findIndex(other => other.id === binding.id) === index);
+  return bindings.filter((binding, index) => bindings.findIndex((other) => other.id === binding.id) === index);
 }

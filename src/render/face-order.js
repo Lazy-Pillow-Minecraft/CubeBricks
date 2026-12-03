@@ -1,7 +1,9 @@
 export function faceCameraDepth(face, eye, forward) {
-  return (face.center[0] - eye[0]) * forward[0]
-    + (face.center[1] - eye[1]) * forward[1]
-    + (face.center[2] - eye[2]) * forward[2];
+  return (
+    (face.center[0] - eye[0]) * forward[0] +
+    (face.center[1] - eye[1]) * forward[1] +
+    (face.center[2] - eye[2]) * forward[2]
+  );
 }
 
 export function facesRemainDepthSorted(faces, eye, forward) {
@@ -18,14 +20,14 @@ export function facesRemainDepthSorted(faces, eye, forward) {
 }
 
 export function sortFacesByDepth(faces, eye, forward, scratch = null) {
-  const entries = scratch ? scratch.entries ||= [] : [];
+  const entries = scratch ? (scratch.entries ||= []) : [];
   entries.length = faces.length;
   for (let index = 0; index < faces.length; index++) {
-    const entry = entries[index] ||= {};
+    const entry = (entries[index] ||= {});
     entry.face = faces[index];
     entry.index = index;
     entry.depth = faceCameraDepth(faces[index], eye, forward);
   }
   entries.sort((left, right) => right.depth - left.depth || left.index - right.index);
-  return entries.map(entry => entry.face);
+  return entries.map((entry) => entry.face);
 }

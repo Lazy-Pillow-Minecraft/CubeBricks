@@ -1,5 +1,7 @@
 const { app, BrowserWindow } = require('electron');
-const fs = require('node:fs'), path = require('node:path'), os = require('node:os');
+const fs = require('node:fs'),
+  path = require('node:path'),
+  os = require('node:os');
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'cubebricks-java-rotation-'));
 app.setPath('userData', profile);
 app.setPath('sessionData', profile);
@@ -12,7 +14,7 @@ app.whenReady().then(async () => {
   let report;
   try {
     const contents = BrowserWindow.getAllWindows()[0].webContents;
-    if (contents.isLoading()) await new Promise(resolve => contents.once('did-finish-load', resolve));
+    if (contents.isLoading()) await new Promise((resolve) => contents.once('did-finish-load', resolve));
     report = await contents.executeJavaScript(`(async()=>{
       const {state}=await import('./editor/state.js'),{exportBlockbench,importBlockbench}=await import('./model.js');
       const checks=[],check=(value,message)=>{if(!value)throw Error(message);checks.push(message);};
@@ -38,7 +40,9 @@ app.whenReady().then(async () => {
       }
       return {ok:true,checks};
     })()`);
-  } catch (error) { report = { ok: false, error: error.stack }; }
+  } catch (error) {
+    report = { ok: false, error: error.stack };
+  }
   fs.mkdirSync(path.resolve('build/performance'), { recursive: true });
   fs.writeFileSync(path.resolve('build/performance/java-rotation.json'), JSON.stringify(report, null, 2));
   console.log(JSON.stringify(report));

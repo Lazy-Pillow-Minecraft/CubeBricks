@@ -3,7 +3,20 @@
 export const FACE_TRIANGLE_SLOTS = [0, 2, 1, 2, 3, 1];
 
 export function pushVertex(target, position, color, normal = [0, 0, 0], uv = [0, 0]) {
-  target.push(position[0], position[1], position[2], color[0], color[1], color[2], color[3], normal[0], normal[1], normal[2], uv[0], uv[1]);
+  target.push(
+    position[0],
+    position[1],
+    position[2],
+    color[0],
+    color[1],
+    color[2],
+    color[3],
+    normal[0],
+    normal[1],
+    normal[2],
+    uv[0],
+    uv[1]
+  );
 }
 
 export function indexFacesByUid(faces) {
@@ -20,7 +33,7 @@ export function indexFacesByUid(faces) {
 }
 
 export function mergeAdjacentVertexRanges(ranges) {
-  const sorted = ranges.map(range => ({ ...range })).sort((left, right) => left.start - right.start);
+  const sorted = ranges.map((range) => ({ ...range })).sort((left, right) => left.start - right.start);
   const merged = [];
   for (const range of sorted) {
     const previous = merged[merged.length - 1];
@@ -33,9 +46,9 @@ export function mergeAdjacentVertexRanges(ranges) {
 export function complementVertexRanges(totalCount, excludedUids, rangesByUid, extraRanges = []) {
   if (!excludedUids?.size && !extraRanges.length) return totalCount ? [{ start: 0, count: totalCount }] : [];
   const excluded = [...(excludedUids || [])]
-    .map(uid => rangesByUid.get(uid))
+    .map((uid) => rangesByUid.get(uid))
     .concat(extraRanges)
-    .filter(range => range?.count)
+    .filter((range) => range?.count)
     .sort((left, right) => left.start - right.start);
   const merged = [];
   for (const range of excluded) {
@@ -56,11 +69,13 @@ export function complementVertexRanges(totalCount, excludedUids, rangesByUid, ex
 
 export function patchVertexArrays(targetVertices, targetRanges, sourceVertices, sourceRanges, uids) {
   for (const uid of uids) {
-    const target = targetRanges.get(uid), source = sourceRanges.get(uid);
+    const target = targetRanges.get(uid),
+      source = sourceRanges.get(uid);
     if (!target?.count) continue;
     const sourceStart = source.start * 12;
     const targetStart = target.start * 12;
-    for (let index = 0; index < source.count * 12; index++) targetVertices[targetStart + index] = sourceVertices[sourceStart + index];
+    for (let index = 0; index < source.count * 12; index++)
+      targetVertices[targetStart + index] = sourceVertices[sourceStart + index];
   }
 }
 

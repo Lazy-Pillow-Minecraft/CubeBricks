@@ -96,7 +96,7 @@
 
 ### D. 撤销的可见切换不能继续等整个持久化队列
 
-位置：`src/project/journal-controller.js:158`、`:171`、`:391`；`electron/journal-service.cjs:9`。
+位置：`src/project/journal-controller.js:158`、`:171`、`:391`；`electron/journal/journal-service.cjs:9`。
 
 现在的等待保护了正确的提交与指针顺序，不能直接删除 `await`。但本机已经复现初始写入积压时，撤销被队列挡住数秒；最近一步的普通切换也仍有约 74 ms 的记录切换成本。
 
@@ -108,7 +108,7 @@
 
 ### 图层资源按项目／资产拥有并释放
 
-位置：`src/common/core/texture-features.js:6`、`:52`；`src/project/tabs-controller.js:234`；`src/texture/asset-controller.js:722`。
+位置：`src/common/core/texture-features.js:6`、`:52`；`src/project/tabs-controller.js:234`；`src/texture/assets/asset-controller.js:722`。
 
 全局强引用 `Map<layerUid, raster>` 没有对应的项目关闭清理。关闭项目仅清引用图来源和资产级 blob URL，删除整张贴图也没有释放其图层光栅。单独删除图层已有部分清理，不能代替资产或项目级生命周期。
 
@@ -124,7 +124,7 @@
 
 ### 导出按来源帧缓存一次像素读回
 
-位置：`src/texture/export-raster.js:38`、`src/texture/export-bake.js`。
+位置：`src/texture/export/export-raster.js:38`、`src/texture/export/export-bake.js`。
 
 `paintBoxNet` 在面循环内对来源整图执行 `getImageData`。相同来源帧被不同 UV 网引用时仍重复读回；现有 UV 网去重能减少相同网，但不同网共享一张纹理仍会触发该问题。30 个小网的补测已经读回 720 MiB。
 

@@ -11,13 +11,17 @@ export class BoneDisplayLayer {
   }
 
   draw(drawGeometry) {
-    const renderer = this.renderer, gl = renderer.gl;
-    const target = gl.getParameter(gl.FRAMEBUFFER_BINDING), viewport = gl.getParameter(gl.VIEWPORT);
-    const width = viewport[2], height = viewport[3];
+    const renderer = this.renderer,
+      gl = renderer.gl;
+    const target = gl.getParameter(gl.FRAMEBUFFER_BINDING),
+      viewport = gl.getParameter(gl.VIEWPORT);
+    const width = viewport[2],
+      height = viewport[3];
     try {
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.framebuffer);
       if (width !== this.width || height !== this.height) {
-        this.width = width; this.height = height;
+        this.width = width;
+        this.height = height;
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, this.texture);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
@@ -33,7 +37,9 @@ export class BoneDisplayLayer {
           throw new Error('Unable to create the bone display render target.');
       }
       gl.viewport(0, 0, width, height);
-      gl.depthMask(true); gl.clearColor(0, 0, 0, 0); gl.clearDepth(1);
+      gl.depthMask(true);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clearDepth(1);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       drawGeometry();
     } finally {
@@ -49,13 +55,19 @@ export class BoneDisplayLayer {
     gl.bindBuffer(gl.ARRAY_BUFFER, renderer.postQuadBuffer);
     gl.enableVertexAttribArray(renderer.copyPositionLocation);
     gl.vertexAttribPointer(renderer.copyPositionLocation, 2, gl.FLOAT, false, 0, 0);
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.texture);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.texture);
     gl.uniform1i(renderer.copyTextureLocation, 0);
-    gl.depthMask(false); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
-    gl.enable(gl.BLEND); gl.blendEquation(gl.FUNC_ADD);
+    gl.depthMask(false);
+    gl.disable(gl.DEPTH_TEST);
+    gl.disable(gl.CULL_FACE);
+    gl.enable(gl.BLEND);
+    gl.blendEquation(gl.FUNC_ADD);
     gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
-    gl.disable(gl.BLEND); gl.depthMask(true); gl.enable(gl.DEPTH_TEST);
+    gl.disable(gl.BLEND);
+    gl.depthMask(true);
+    gl.enable(gl.DEPTH_TEST);
   }
 
   dispose() {

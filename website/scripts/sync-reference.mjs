@@ -4,7 +4,7 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const root = fileURLToPath(new URL('../../', import.meta.url))
+const root = fileURLToPath(new URL("../..", import.meta.url))
 const output = path.join(root, 'website/reference')
 const sources = {
   'docs/USER_GUIDE.md': ['user-guide', '完整操作手册'],

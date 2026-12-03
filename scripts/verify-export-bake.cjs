@@ -1,5 +1,7 @@
 const { app, BrowserWindow } = require('electron');
-const fs = require('node:fs'), path = require('node:path'), os = require('node:os');
+const fs = require('node:fs'),
+  path = require('node:path'),
+  os = require('node:os');
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'cubebricks-export-bake-'));
 app.setPath('userData', profile);
 app.setPath('sessionData', profile);
@@ -14,8 +16,9 @@ app.whenReady().then(async () => {
   let report;
   try {
     const contents = BrowserWindow.getAllWindows()[0].webContents;
-    if (contents.isLoading()) await new Promise(resolve => contents.once('did-finish-load', resolve));
-    const verification = fs.readFileSync(path.resolve('scripts/verify-export-bake.mjs'), 'utf8')
+    if (contents.isLoading()) await new Promise((resolve) => contents.once('did-finish-load', resolve));
+    const verification = fs
+      .readFileSync(path.resolve('scripts/verify-export-bake.mjs'), 'utf8')
       .replace(/import \{([^}]+)\} from '\.\.\/src\/([^']+)';/g, "const {$1} = await import('./$2');")
       .replace('export async function verifyExportBake', 'async function verifyExportBake');
     const checks = await contents.executeJavaScript(`(async()=>{
@@ -25,9 +28,14 @@ app.whenReady().then(async () => {
       return verifyExportBake();
     })()`);
     report = { ok: true, packaged, version: require(path.join(applicationRoot, 'package.json')).version, checks };
-  } catch (error) { report = { ok: false, error: error.stack }; }
+  } catch (error) {
+    report = { ok: false, error: error.stack };
+  }
   fs.mkdirSync(path.resolve('build/performance'), { recursive: true });
-  fs.writeFileSync(path.resolve(`build/performance/export-bake${packaged ? '-packaged' : ''}.json`), JSON.stringify(report, null, 2));
+  fs.writeFileSync(
+    path.resolve(`build/performance/export-bake${packaged ? '-packaged' : ''}.json`),
+    JSON.stringify(report, null, 2)
+  );
   console.log(JSON.stringify(report));
   app.exit(report.ok ? 0 : 1);
 });

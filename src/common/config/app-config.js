@@ -1,7 +1,15 @@
 import { ConfigRegistry, ConfigScope, ConfigType } from '../core/config-registry.js';
 import { translateEnglishUiText } from '../i18n/english.js';
 import { UI_MESSAGES } from '../i18n/messages.js';
-import { BUILTIN_LOCALES, builtinUiMessages, isBuiltinUiLanguage, matchBuiltinUiLanguage, runtimeTranslationParts, runtimeTranslationTemplate, translateRuntimeLiteral } from '../i18n/builtins.js';
+import {
+  BUILTIN_LOCALES,
+  builtinUiMessages,
+  isBuiltinUiLanguage,
+  matchBuiltinUiLanguage,
+  runtimeTranslationParts,
+  runtimeTranslationTemplate,
+  translateRuntimeLiteral
+} from '../i18n/builtins.js';
 import { toSimplified } from '../i18n/simplified.js';
 import { performanceMonitor } from '../../utils/performance-monitor.js';
 
@@ -10,8 +18,14 @@ export const AppLanguage = Object.freeze({
   TRADITIONAL_CHINESE: 'zh-Hant',
   SIMPLIFIED_CHINESE: 'zh-Hans',
   ENGLISH: 'en',
-  JAPANESE: 'ja', KOREAN: 'ko', SPANISH: 'es', PORTUGUESE: 'pt-BR',
-  FRENCH: 'fr', GERMAN: 'de', RUSSIAN: 'ru', ITALIAN: 'it'
+  JAPANESE: 'ja',
+  KOREAN: 'ko',
+  SPANISH: 'es',
+  PORTUGUESE: 'pt-BR',
+  FRENCH: 'fr',
+  GERMAN: 'de',
+  RUSSIAN: 'ru',
+  ITALIAN: 'it'
 });
 
 export const ConfigKey = Object.freeze({
@@ -33,6 +47,7 @@ export const ConfigKey = Object.freeze({
   PAINT_EXPLODE_GAP: 'paint.explode-gap',
   PAINT_SCREEN_HEIGHT: 'paint.screen-height',
   PAINT_SELECTION_SAMPLING: 'paint.selection-sampling',
+  PAINT_IMAGE_BUCKET_SCOPE: 'paint.image-bucket-scope',
   SHIFT_SNAP_MODE: 'editor.snap-shift-mode',
   SHIFT_SNAP_VALUE: 'editor.snap-shift-value',
   CTRL_SNAP_MODE: 'editor.snap-ctrl-mode',
@@ -62,18 +77,21 @@ export const LANGUAGE_OPTIONS = [
   { value: AppLanguage.TRADITIONAL_CHINESE, label: '繁體中文' },
   { value: AppLanguage.SIMPLIFIED_CHINESE, label: '简体中文' },
   { value: AppLanguage.ENGLISH, label: 'English' },
-  ...BUILTIN_LOCALES.map(locale => ({ value: locale.code, label: locale.label }))
+  ...BUILTIN_LOCALES.map((locale) => ({ value: locale.code, label: locale.label }))
 ];
 const builtinLanguageCount = LANGUAGE_OPTIONS.length;
 export const TOOL_TRANSFORM_SPACE = Object.freeze({
-  move: ConfigKey.MOVE_SPACE, rotate: ConfigKey.ROTATE_SPACE, pivot: ConfigKey.PIVOT_SPACE
+  move: ConfigKey.MOVE_SPACE,
+  rotate: ConfigKey.ROTATE_SPACE,
+  pivot: ConfigKey.PIVOT_SPACE
 });
 const externalLanguages = new Map();
 const uiSourceKeys = new Map(Object.entries(UI_MESSAGES).map(([key, message]) => [message.zhHant, key]));
-for (const [key, message] of Object.entries(UI_MESSAGES)) for (const value of [message.zhHans, message.en])
-  if (value && !uiSourceKeys.has(value)) uiSourceKeys.set(value, key);
-for (const locale of BUILTIN_LOCALES) for (const [key, value] of Object.entries(locale.messages))
-  if (value && !uiSourceKeys.has(value)) uiSourceKeys.set(value, key);
+for (const [key, message] of Object.entries(UI_MESSAGES))
+  for (const value of [message.zhHans, message.en]) if (value && !uiSourceKeys.has(value)) uiSourceKeys.set(value, key);
+for (const locale of BUILTIN_LOCALES)
+  for (const [key, value] of Object.entries(locale.messages))
+    if (value && !uiSourceKeys.has(value)) uiSourceKeys.set(value, key);
 const builtinPatterns = new Map();
 function getBuiltinPatterns(language) {
   if (!builtinPatterns.has(language)) {
@@ -85,16 +103,18 @@ function getBuiltinPatterns(language) {
         const pattern = compileTranslationPattern(runtimeTranslationTemplate(source), translation);
         if (pattern) {
           const parts = runtimeTranslationParts(source);
-          const expressions = parts.filter(part => part.expression !== undefined).map(part => part.expression);
+          const expressions = parts.filter((part) => part.expression !== undefined).map((part) => part.expression);
           if (expressions.length) {
-            const escape = text => text.replace(/[.*+?^$\{\}()|[\]\\]/g, '\\$&');
-            const expression = parts.map(part => {
-              if (part.text !== undefined) return escape(part.text);
-              // Restrict literal-only conditionals so adjacent empty/optional
-              // slots cannot consume part of the preceding label or object name.
-              const choices = part.expression.match(/^[^?]+\?\s*(['"])([^'"\\]*)\1\s*:\s*(['"])([^'"\\]*)\3\s*$/s);
-              return choices ? `(${[choices[2], choices[4]].map(escape).join('|')})` : '(.*?)';
-            }).join('');
+            const escape = (text) => text.replace(/[.*+?^$\{\}()|[\]\\]/g, '\\$&');
+            const expression = parts
+              .map((part) => {
+                if (part.text !== undefined) return escape(part.text);
+                // Restrict literal-only conditionals so adjacent empty/optional
+                // slots cannot consume part of the preceding label or object name.
+                const choices = part.expression.match(/^[^?]+\?\s*(['"])([^'"\\]*)\1\s*:\s*(['"])([^'"\\]*)\3\s*$/s);
+                return choices ? `(${[choices[2], choices[4]].map(escape).join('|')})` : '(.*?)';
+              })
+              .join('');
             pattern.expression = new RegExp(`^${expression}$`);
             pattern.literalExpressions = expressions;
           }
@@ -102,7 +122,10 @@ function getBuiltinPatterns(language) {
         }
       }
     }
-    builtinPatterns.set(language, patterns.sort((a, b) => b.specificity - a.specificity));
+    builtinPatterns.set(
+      language,
+      patterns.sort((a, b) => b.specificity - a.specificity)
+    );
   }
   return builtinPatterns.get(language);
 }
@@ -111,7 +134,7 @@ let resolvedSystemLanguage;
 
 export function resolveUiLanguage(language = configRegistry.get(ConfigKey.LANGUAGE)) {
   if (language !== AppLanguage.SYSTEM) return language;
-  return resolvedSystemLanguage ??= systemUiLanguage();
+  return (resolvedSystemLanguage ??= systemUiLanguage());
 }
 
 function systemUiLanguage() {
@@ -119,13 +142,17 @@ function systemUiLanguage() {
   const preferred = desktop?.length ? desktop : globalThis.navigator?.languages || [];
   for (const tag of preferred) {
     let locale;
-    try { locale = new Intl.Locale(tag); } catch { continue; }
-    const pack = [...externalLanguages.keys()].find(code => code.toLowerCase() === locale.baseName.toLowerCase());
+    try {
+      locale = new Intl.Locale(tag);
+    } catch {
+      continue;
+    }
+    const pack = [...externalLanguages.keys()].find((code) => code.toLowerCase() === locale.baseName.toLowerCase());
     if (pack) return pack;
-    if (locale.language === 'zh') return locale.maximize().script === 'Hant'
-      ? AppLanguage.TRADITIONAL_CHINESE : AppLanguage.SIMPLIFIED_CHINESE;
+    if (locale.language === 'zh')
+      return locale.maximize().script === 'Hant' ? AppLanguage.TRADITIONAL_CHINESE : AppLanguage.SIMPLIFIED_CHINESE;
     if (locale.language === 'en') return AppLanguage.ENGLISH;
-    const basePack = [...externalLanguages.keys()].find(code => code.toLowerCase() === locale.language);
+    const basePack = [...externalLanguages.keys()].find((code) => code.toLowerCase() === locale.language);
     if (basePack) return basePack;
     const builtin = matchBuiltinUiLanguage(locale);
     if (builtin) return builtin;
@@ -138,24 +165,33 @@ export function translateUiKey(key, language = configRegistry.get(ConfigKey.LANG
   const message = UI_MESSAGES[key];
   if (!message) return key;
   const external = externalLanguages.get(language);
-  const template = external?.messages[key] ?? builtinUiMessages(language)?.[key]
-    ?? (external && !isBuiltinUiLanguage(language) ? message.zhHant
-    : language === AppLanguage.ENGLISH || isBuiltinUiLanguage(language) ? message.en
-      : language === AppLanguage.SIMPLIFIED_CHINESE ? message.zhHans : message.zhHant);
+  const template =
+    external?.messages[key] ??
+    builtinUiMessages(language)?.[key] ??
+    (external && !isBuiltinUiLanguage(language)
+      ? message.zhHant
+      : language === AppLanguage.ENGLISH || isBuiltinUiLanguage(language)
+        ? message.en
+        : language === AppLanguage.SIMPLIFIED_CHINESE
+          ? message.zhHans
+          : message.zhHant);
   return String(template).replace(/\{(\d+)\}/g, (match, index) => values[index] ?? match);
 }
 
 function compileTranslationPattern(source, translation) {
   if (!/\{\d+\}/.test(source)) return null;
   const captures = [];
-  const expression = source.split(/(\{\d+\})/).map(part => {
-    const index = part.match(/^\{(\d+)\}$/);
-    if (index) {
-      captures.push(index[1]);
-      return '(.+?)';
-    }
-    return part.replace(/[.*+?^$\{\}()|[\]\\]/g, '\\$&');
-  }).join('');
+  const expression = source
+    .split(/(\{\d+\})/)
+    .map((part) => {
+      const index = part.match(/^\{(\d+)\}$/);
+      if (index) {
+        captures.push(index[1]);
+        return '(.+?)';
+      }
+      return part.replace(/[.*+?^$\{\}()|[\]\\]/g, '\\$&');
+    })
+    .join('');
   return { expression: new RegExp(`^${expression}$`), captures, translation, specificity: source.length };
 }
 
@@ -163,7 +199,7 @@ function compileRuntimeTemplatePattern(source, translation) {
   if (!source?.includes('${')) return null;
   const parts = source.split(/\$\{[^{}]*\}/);
   if (parts.length < 2) return null;
-  const escaped = parts.map(part => part.replace(/[.*+?^$\{\}()|[\]\\]/g, '\\$&'));
+  const escaped = parts.map((part) => part.replace(/[.*+?^$\{\}()|[\]\\]/g, '\\$&'));
   return { expression: new RegExp(`^${escaped.join('(.*?)')}$`), translation, specificity: parts.join('').length };
 }
 
@@ -209,13 +245,23 @@ configRegistry.register({
 
 configRegistry.registerMany([
   {
-    id: ConfigKey.THEME_MODE, type: ConfigType.ENUM, scope: ConfigScope.APPLICATION, defaultValue: 'system',
-    options: [{ value: 'system', label: '跟随系统' }, { value: 'light', label: '明亮' }, { value: 'dark', label: '深色' }],
+    id: ConfigKey.THEME_MODE,
+    type: ConfigType.ENUM,
+    scope: ConfigScope.APPLICATION,
+    defaultValue: 'system',
+    options: [
+      { value: 'system', label: '跟随系统' },
+      { value: 'light', label: '明亮' },
+      { value: 'dark', label: '深色' }
+    ],
     description: 'Use the system, light or dark color scheme for the selected theme.'
   },
   {
-    id: ConfigKey.SHORTCUTS, type: ConfigType.OBJECT, scope: ConfigScope.APPLICATION,
-    defaultValue: {}, validate: value => Object.values(value).every(entry => typeof entry === 'string' && entry.length < 160),
+    id: ConfigKey.SHORTCUTS,
+    type: ConfigType.OBJECT,
+    scope: ConfigScope.APPLICATION,
+    defaultValue: {},
+    validate: (value) => Object.values(value).every((entry) => typeof entry === 'string' && entry.length < 160),
     description: 'User-defined keyboard shortcuts; omitted actions use built-in bindings.'
   },
   {
@@ -223,30 +269,52 @@ configRegistry.registerMany([
     type: ConfigType.STRING,
     scope: ConfigScope.APPLICATION,
     defaultValue: 'system',
-    validate: value => typeof value === 'string' && value.length < 256,
+    validate: (value) => typeof value === 'string' && value.length < 256,
     description: 'Interface font pack.'
   },
-  ...Object.values(TOOL_TRANSFORM_SPACE).map(id => ({
-    id, type: ConfigType.ENUM, scope: ConfigScope.APPLICATION, defaultValue: 'self',
-    options: [{ value: 'global', label: '全局' }, { value: 'parent', label: '父級' }, { value: 'self', label: '自身' }],
+  ...Object.values(TOOL_TRANSFORM_SPACE).map((id) => ({
+    id,
+    type: ConfigType.ENUM,
+    scope: ConfigScope.APPLICATION,
+    defaultValue: 'self',
+    options: [
+      { value: 'global', label: '全局' },
+      { value: 'parent', label: '父級' },
+      { value: 'self', label: '自身' }
+    ],
     description: 'Coordinate system for this transform tool.'
   })),
   {
-    id: ConfigKey.TOOLBOX_FLIP_NAMES, type: ConfigType.BOOLEAN, scope: ConfigScope.APPLICATION, defaultValue: true,
+    id: ConfigKey.TOOLBOX_FLIP_NAMES,
+    type: ConfigType.BOOLEAN,
+    scope: ConfigScope.APPLICATION,
+    defaultValue: true,
     description: 'Swap axis direction names when flipping elements with the toolbox.'
   },
   {
-    id: ConfigKey.ANIMATION_EXPAND_ALL, type: ConfigType.BOOLEAN, scope: ConfigScope.APPLICATION, defaultValue: false,
+    id: ConfigKey.ANIMATION_EXPAND_ALL,
+    type: ConfigType.BOOLEAN,
+    scope: ConfigScope.APPLICATION,
+    defaultValue: false,
     description: 'Keep all group channels expanded in the animation timeline.'
   },
   {
-    id: ConfigKey.PAINT_SELECTION_SAMPLING, type: ConfigType.ENUM, scope: ConfigScope.APPLICATION, defaultValue: 'nearest',
-    options: [{ value: 'nearest', label: '最近鄰' }, { value: 'smooth', label: '平滑' }],
+    id: ConfigKey.PAINT_SELECTION_SAMPLING,
+    type: ConfigType.ENUM,
+    scope: ConfigScope.APPLICATION,
+    defaultValue: 'nearest',
+    options: [
+      { value: 'nearest', label: '最近鄰' },
+      { value: 'smooth', label: '平滑' }
+    ],
     description: 'Sampling for non-right-angle pixel selection rotations.'
   },
   {
-    id: ConfigKey.HISTORY_LIMIT, type: ConfigType.NUMBER, scope: ConfigScope.APPLICATION, defaultValue: 200,
-    validate: value => Number.isInteger(value) && value >= 0 && value <= 10000,
+    id: ConfigKey.HISTORY_LIMIT,
+    type: ConfigType.NUMBER,
+    scope: ConfigScope.APPLICATION,
+    defaultValue: 200,
+    validate: (value) => Number.isInteger(value) && value >= 0 && value <= 10000,
     description: 'Default maximum number of persisted undo operations per project.'
   },
   {
@@ -268,14 +336,15 @@ configRegistry.registerMany([
     type: ConfigType.BOOLEAN,
     scope: ConfigScope.APPLICATION,
     defaultValue: false,
-    description: 'Use left drag to orbit, right drag to pan, and Shift+left drag to box-select in the modeling viewport.'
+    description:
+      'Use left drag to orbit, right drag to pan, and Shift+left drag to box-select in the modeling viewport.'
   },
   {
     id: ConfigKey.SNAP,
     type: ConfigType.NUMBER,
     scope: ConfigScope.APPLICATION,
     defaultValue: 16,
-    validate: value => value > 0,
+    validate: (value) => value > 0,
     description: 'Transform snap subdivisions; the step is 16 divided by this value.'
   },
   {
@@ -286,21 +355,42 @@ configRegistry.registerMany([
     description: 'Allow cube dimensions to cross zero into negative values.'
   },
   {
-    id: ConfigKey.PAINT_EXPLODE_GAP, type: ConfigType.NUMBER, scope: ConfigScope.APPLICATION, defaultValue: 2,
-    validate: value => Number.isFinite(value) && value >= 0 && value <= 1000,
+    id: ConfigKey.PAINT_EXPLODE_GAP,
+    type: ConfigType.NUMBER,
+    scope: ConfigScope.APPLICATION,
+    defaultValue: 2,
+    validate: (value) => Number.isFinite(value) && value >= 0 && value <= 1000,
     description: 'Minimum world-space clearance between exploded paint groups.'
   },
   {
-    id: ConfigKey.PAINT_SCREEN_HEIGHT, type: ConfigType.NUMBER, scope: ConfigScope.APPLICATION, defaultValue: 512,
-    validate: value => Number.isInteger(value) && value >= 32 && value <= 4096,
+    id: ConfigKey.PAINT_SCREEN_HEIGHT,
+    type: ConfigType.NUMBER,
+    scope: ConfigScope.APPLICATION,
+    defaultValue: 512,
+    validate: (value) => Number.isInteger(value) && value >= 32 && value <= 4096,
     description: 'Virtual pixel height of the Ctrl screen-space painting plane.'
+  },
+  {
+    id: ConfigKey.PAINT_IMAGE_BUCKET_SCOPE,
+    type: ConfigType.ENUM,
+    scope: ConfigScope.APPLICATION,
+    defaultValue: 'all',
+    options: [
+      { value: 'all', label: 'ui.image-bucket-all' },
+      { value: 'color', label: 'ui.image-bucket-color' },
+      { value: 'contiguous', label: 'ui.image-bucket-contiguous' }
+    ],
+    description: 'Standalone image bucket scope, independent of model painting.'
   },
   {
     id: ConfigKey.SHIFT_SNAP_MODE,
     type: ConfigType.ENUM,
     scope: ConfigScope.APPLICATION,
     defaultValue: 'multiplier',
-    options: [{ value: 'value', label: '數值' }, { value: 'multiplier', label: '乘數' }],
+    options: [
+      { value: 'value', label: '數值' },
+      { value: 'multiplier', label: '乘數' }
+    ],
     description: 'How Shift modifies snap subdivisions.'
   },
   {
@@ -308,7 +398,7 @@ configRegistry.registerMany([
     type: ConfigType.NUMBER,
     scope: ConfigScope.APPLICATION,
     defaultValue: 4,
-    validate: value => value > 0,
+    validate: (value) => value > 0,
     description: 'Shift snap value or multiplier.'
   },
   {
@@ -316,7 +406,10 @@ configRegistry.registerMany([
     type: ConfigType.ENUM,
     scope: ConfigScope.APPLICATION,
     defaultValue: 'multiplier',
-    options: [{ value: 'value', label: '數值' }, { value: 'multiplier', label: '乘數' }],
+    options: [
+      { value: 'value', label: '數值' },
+      { value: 'multiplier', label: '乘數' }
+    ],
     description: 'How Ctrl modifies snap subdivisions.'
   },
   {
@@ -324,7 +417,7 @@ configRegistry.registerMany([
     type: ConfigType.NUMBER,
     scope: ConfigScope.APPLICATION,
     defaultValue: 8,
-    validate: value => value > 0,
+    validate: (value) => value > 0,
     description: 'Ctrl snap value or multiplier.'
   },
   {
@@ -332,7 +425,10 @@ configRegistry.registerMany([
     type: ConfigType.ENUM,
     scope: ConfigScope.APPLICATION,
     defaultValue: 'multiplier',
-    options: [{ value: 'value', label: '數值' }, { value: 'multiplier', label: '乘數' }],
+    options: [
+      { value: 'value', label: '數值' },
+      { value: 'multiplier', label: '乘數' }
+    ],
     description: 'How Shift+Ctrl modifies snap subdivisions.'
   },
   {
@@ -340,7 +436,7 @@ configRegistry.registerMany([
     type: ConfigType.NUMBER,
     scope: ConfigScope.APPLICATION,
     defaultValue: 64,
-    validate: value => value > 0,
+    validate: (value) => value > 0,
     description: 'Shift+Ctrl snap value or multiplier.'
   },
   {
@@ -355,7 +451,10 @@ configRegistry.registerMany([
     type: ConfigType.ENUM,
     scope: ConfigScope.APPLICATION,
     defaultValue: 'perspective',
-    options: [{ value: 'perspective', label: '透視' }, { value: 'orthographic', label: '正交' }],
+    options: [
+      { value: 'perspective', label: '透視' },
+      { value: 'orthographic', label: '正交' }
+    ],
     description: 'Viewport camera projection.'
   },
   {
@@ -377,7 +476,7 @@ configRegistry.registerMany([
     type: ConfigType.OBJECT,
     scope: ConfigScope.APPLICATION,
     defaultValue: { name: '內置玩家紋理', source: '' },
-    validate: value => typeof value.name === 'string' && typeof value.source === 'string',
+    validate: (value) => typeof value.name === 'string' && typeof value.source === 'string',
     description: 'Custom skin used by the non-editable player reference.'
   },
   {
@@ -402,8 +501,15 @@ configRegistry.registerMany([
     description: 'Show the viewport floor grid.'
   },
   {
-    id: ConfigKey.BACKGROUND_MODE, type: ConfigType.ENUM, scope: ConfigScope.APPLICATION, defaultValue: 'grid',
-    options: [{ value: 'black', label: '純黑' }, { value: 'current', label: '目前背景' }, { value: 'grid', label: '棋盤格' }],
+    id: ConfigKey.BACKGROUND_MODE,
+    type: ConfigType.ENUM,
+    scope: ConfigScope.APPLICATION,
+    defaultValue: 'grid',
+    options: [
+      { value: 'black', label: '純黑' },
+      { value: 'current', label: '目前背景' },
+      { value: 'grid', label: '棋盤格' }
+    ],
     description: 'Viewport background fill; independent of the floor reference grid.'
   },
   {
@@ -418,7 +524,7 @@ configRegistry.registerMany([
     type: ConfigType.NUMBER,
     scope: ConfigScope.APPLICATION,
     defaultValue: 60,
-    validate: value => value >= 0 && value <= 500,
+    validate: (value) => value >= 0 && value <= 500,
     description: 'Cube appearance animation in milliseconds; zero disables it.'
   },
   {
@@ -426,7 +532,7 @@ configRegistry.registerMany([
     type: ConfigType.NUMBER,
     scope: ConfigScope.APPLICATION,
     defaultValue: 60,
-    validate: value => value >= 0 && value <= 500,
+    validate: (value) => value >= 0 && value <= 500,
     description: 'Cube disappearance animation in milliseconds; zero disables it.'
   },
   {
@@ -434,7 +540,7 @@ configRegistry.registerMany([
     type: ConfigType.NUMBER,
     scope: ConfigScope.APPLICATION,
     defaultValue: 100,
-    validate: value => value >= 0 && value <= 100,
+    validate: (value) => value >= 0 && value <= 100,
     description: 'Opacity percentage used for locked viewport objects.'
   },
   {
@@ -449,7 +555,7 @@ configRegistry.registerMany([
     type: ConfigType.NUMBER,
     scope: ConfigScope.APPLICATION,
     defaultValue: 50,
-    validate: value => value >= 0 && value <= 100,
+    validate: (value) => value >= 0 && value <= 100,
     description: 'Opacity percentage at the center of the pointer fade region.'
   },
   {
@@ -457,22 +563,24 @@ configRegistry.registerMany([
     type: ConfigType.NUMBER,
     scope: ConfigScope.APPLICATION,
     defaultValue: 120,
-    validate: value => value >= 8 && value <= 2048,
+    validate: (value) => value >= 8 && value <= 2048,
     description: 'Screen-space radius in pixels for the locked-object pointer fade region.'
   }
 ]);
 
 export function getLanguageLabel(language = configRegistry.get(ConfigKey.LANGUAGE)) {
-  return LANGUAGE_OPTIONS.find(option => option.value === language)?.label || language;
+  return LANGUAGE_OPTIONS.find((option) => option.value === language)?.label || language;
 }
 
 export function populateLanguageSelect(select) {
   if (!select) return;
-  select.replaceChildren(...LANGUAGE_OPTIONS.map(option => {
-    const node = new Option(option.label, option.value);
-    if (option.value !== AppLanguage.SYSTEM) node.translate = false;
-    return node;
-  }));
+  select.replaceChildren(
+    ...LANGUAGE_OPTIONS.map((option) => {
+      const node = new Option(option.label, option.value);
+      if (option.value !== AppLanguage.SYSTEM) node.translate = false;
+      return node;
+    })
+  );
   select.value = configRegistry.get(ConfigKey.LANGUAGE);
 }
 
@@ -483,26 +591,33 @@ export function replaceLanguagePacks(packs) {
   LANGUAGE_OPTIONS.splice(builtinLanguageCount);
   for (const pack of packs) {
     if (!/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/i.test(pack.code) || externalLanguages.has(pack.code)) continue;
-    const messages = Object.fromEntries(Object.entries(pack.translations).map(([source, translated]) =>
-      [uiSourceKeys.get(source) || source, translated]));
+    const messages = Object.fromEntries(
+      Object.entries(pack.translations).map(([source, translated]) => [uiSourceKeys.get(source) || source, translated])
+    );
     externalLanguages.set(pack.code, {
       messages,
       patterns: [
-        ...Object.entries(pack.translations).map(([source, translated]) =>
-          compileTranslationPattern(source, translated)).filter(Boolean),
-        ...Object.entries(messages).map(([key, translated]) =>
-          compileRuntimeTemplatePattern(UI_MESSAGES[key]?.zhHant, translated)).filter(Boolean)
+        ...Object.entries(pack.translations)
+          .map(([source, translated]) => compileTranslationPattern(source, translated))
+          .filter(Boolean),
+        ...Object.entries(messages)
+          .map(([key, translated]) => compileRuntimeTemplatePattern(UI_MESSAGES[key]?.zhHant, translated))
+          .filter(Boolean)
       ].sort((a, b) => b.specificity - a.specificity)
     });
-    if (!LANGUAGE_OPTIONS.some(option => option.value === pack.code)) LANGUAGE_OPTIONS.push({ value: pack.code, label: pack.label });
+    if (!LANGUAGE_OPTIONS.some((option) => option.value === pack.code))
+      LANGUAGE_OPTIONS.push({ value: pack.code, label: pack.label });
   }
   resolvedSystemLanguage = undefined;
   configRegistry.setEnumOptions(ConfigKey.LANGUAGE, LANGUAGE_OPTIONS);
   const saved = !languagePacksInitialized ? configRegistry.persistedValues[ConfigKey.LANGUAGE] : null;
-  const selected = !languagePacksInitialized && LANGUAGE_OPTIONS.some(option => option.value === saved)
-    ? saved : current;
+  const selected =
+    !languagePacksInitialized && LANGUAGE_OPTIONS.some((option) => option.value === saved) ? saved : current;
   languagePacksInitialized = true;
-  if (LANGUAGE_OPTIONS.some(option => option.value === selected) && configRegistry.get(ConfigKey.LANGUAGE) !== selected) {
+  if (
+    LANGUAGE_OPTIONS.some((option) => option.value === selected) &&
+    configRegistry.get(ConfigKey.LANGUAGE) !== selected
+  ) {
     configRegistry.set(ConfigKey.LANGUAGE, selected, { source: 'language-pack' });
   }
   const select = typeof document === 'undefined' ? null : document.querySelector('#languageSelect');
@@ -523,8 +638,12 @@ export function translateUiText(source, language = configRegistry.get(ConfigKey.
     for (const pattern of patterns) {
       const match = text.match(pattern.expression);
       if (!match) continue;
-      const replacements = new Map((pattern.captures || match.slice(1).map((_, index) => String(index)))
-        .map((index, position) => [index, match[position + 1]]));
+      const replacements = new Map(
+        (pattern.captures || match.slice(1).map((_, index) => String(index))).map((index, position) => [
+          index,
+          match[position + 1]
+        ])
+      );
       return pattern.translation.replace(/\{(\d+)\}/g, (_, index) => replacements.get(index) ?? '');
     }
     if (!isBuiltinUiLanguage(language)) return text;
@@ -536,17 +655,20 @@ export function translateUiText(source, language = configRegistry.get(ConfigKey.
     for (const pattern of getBuiltinPatterns(language)) {
       const match = text.match(pattern.expression);
       if (!match) continue;
-      const values = new Map(pattern.captures.map((index, position) => {
-        let value = match[position + 1];
-        const expression = pattern.literalExpressions?.[position];
-        if (value && expression && (expression.includes(`'${value}'`) || expression.includes(`"${value}"`))) {
-          const prefix = value.match(/^[\s·]*/)[0];
-          const label = value.slice(prefix.length);
-          const literalKey = uiSourceKeys.get(label);
-          value = prefix + (literalKey ? translateUiKey(literalKey, language) : translateRuntimeLiteral(label, language));
-        }
-        return [index, value];
-      }));
+      const values = new Map(
+        pattern.captures.map((index, position) => {
+          let value = match[position + 1];
+          const expression = pattern.literalExpressions?.[position];
+          if (value && expression && (expression.includes(`'${value}'`) || expression.includes(`"${value}"`))) {
+            const prefix = value.match(/^[\s·]*/)[0];
+            const label = value.slice(prefix.length);
+            const literalKey = uiSourceKeys.get(label);
+            value =
+              prefix + (literalKey ? translateUiKey(literalKey, language) : translateRuntimeLiteral(label, language));
+          }
+          return [index, value];
+        })
+      );
       return pattern.translation.replace(/\{(\d+)\}/g, (_, index) => values.get(index) ?? '');
     }
     // Missing future messages remain readable until their local translation is
@@ -571,9 +693,12 @@ function translateTextNode(node) {
   const trimmed = current.trim();
   if (!trimmed) return;
   const previous = textSources.get(node);
-  const source = previous && (previous.translated === trimmed
-    || LANGUAGE_OPTIONS.some(option => translateUiText(previous.source, option.value) === trimmed))
-    ? previous.source : trimmed;
+  const source =
+    previous &&
+    (previous.translated === trimmed ||
+      LANGUAGE_OPTIONS.some((option) => translateUiText(previous.source, option.value) === trimmed))
+      ? previous.source
+      : trimmed;
   const translated = translateUiText(source, activeLanguage);
   textSources.set(node, { source, translated });
   const next = current.replace(trimmed, translated);
@@ -581,7 +706,7 @@ function translateTextNode(node) {
 }
 
 function translateElementAttributes(element) {
-  if (!TRANSLATED_ATTRIBUTES.some(attribute => element.hasAttribute(attribute))) return;
+  if (!TRANSLATED_ATTRIBUTES.some((attribute) => element.hasAttribute(attribute))) return;
   let sources = attributeSources.get(element);
   if (!sources) {
     sources = {};
@@ -591,9 +716,12 @@ function translateElementAttributes(element) {
     if (!element.hasAttribute(attribute)) continue;
     const current = element.getAttribute(attribute);
     const previous = sources[attribute];
-    const source = previous && (previous.translated === current
-      || LANGUAGE_OPTIONS.some(option => translateUiText(previous.source, option.value) === current))
-      ? previous.source : current;
+    const source =
+      previous &&
+      (previous.translated === current ||
+        LANGUAGE_OPTIONS.some((option) => translateUiText(previous.source, option.value) === current))
+        ? previous.source
+        : current;
     const translated = translateUiText(source, activeLanguage);
     sources[attribute] = { source, translated };
     if (translated !== current) element.setAttribute(attribute, translated);
@@ -607,8 +735,11 @@ function translateSubtree(root) {
     return;
   }
   if (root.nodeType !== 1 && root.nodeType !== 9) return;
-  if (root.nodeType === 1 && root.namespaceURI === 'http://www.w3.org/2000/svg'
-    && root.closest('#transformGizmo,#mirrorGuideOverlay,#locatorOverlay')) {
+  if (
+    root.nodeType === 1 &&
+    root.namespaceURI === 'http://www.w3.org/2000/svg' &&
+    root.closest('#transformGizmo,#mirrorGuideOverlay,#locatorOverlay')
+  ) {
     // The viewport recreates visual SVG paths as the camera moves. Most of
     // those nodes contain no language content; avoid walking each path in JS.
     translateElementAttributes(root);
@@ -636,15 +767,14 @@ export function applyLanguage(language = configRegistry.get(ConfigKey.LANGUAGE))
   document.documentElement.dir = 'ltr';
   translateSubtree(document);
   if (!languageObserver && typeof MutationObserver !== 'undefined') {
-    languageObserver = new MutationObserver(mutations => {
+    languageObserver = new MutationObserver((mutations) => {
       const start = performanceMonitor.enabled ? performance.now() : 0;
       for (const mutation of mutations) {
         if (mutation.type === 'characterData') translateTextNode(mutation.target);
         else if (mutation.type === 'attributes') translateElementAttributes(mutation.target);
         else mutation.addedNodes.forEach(translateSubtree);
       }
-      if (performanceMonitor.enabled)
-        performanceMonitor.record('ui.translationObserver', performance.now() - start);
+      if (performanceMonitor.enabled) performanceMonitor.record('ui.translationObserver', performance.now() - start);
     });
     languageObserver.observe(document.documentElement, {
       subtree: true,

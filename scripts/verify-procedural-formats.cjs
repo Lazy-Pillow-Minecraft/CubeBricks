@@ -1,6 +1,8 @@
 // Isolated, hidden GPU check. Only generated fixtures and a temporary profile.
 const { app, BrowserWindow } = require('electron');
-const fs = require('node:fs'), path = require('node:path'), os = require('node:os');
+const fs = require('node:fs'),
+  path = require('node:path'),
+  os = require('node:os');
 const { pathToFileURL } = require('node:url');
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'cubebricks-procedural-formats-'));
 app.setPath('userData', profile);
@@ -10,7 +12,12 @@ app.whenReady().then(async () => {
   try {
     const page = path.join(profile, 'verify.html');
     fs.writeFileSync(page, '<!doctype html><body style="margin:0">');
-    const win = new BrowserWindow({ show: false, width: 400, height: 400, webPreferences: { backgroundThrottling: false } });
+    const win = new BrowserWindow({
+      show: false,
+      width: 400,
+      height: 400,
+      webPreferences: { backgroundThrottling: false }
+    });
     await win.loadFile(page);
     const root = pathToFileURL(path.resolve('src')).href;
     const checks = await win.webContents.executeJavaScript(`(async()=>{
@@ -64,7 +71,9 @@ app.whenReady().then(async () => {
       return {checks:[...new Set(checks)],samples:checks.length};
     })()`);
     report = { ok: true, ...checks };
-  } catch (error) { report = { ok: false, error: error.stack }; }
+  } catch (error) {
+    report = { ok: false, error: error.stack };
+  }
   const directory = path.resolve('build/performance');
   fs.mkdirSync(directory, { recursive: true });
   fs.writeFileSync(path.join(directory, 'procedural-formats.json'), JSON.stringify(report, null, 2));

@@ -34,7 +34,8 @@ export const performanceMonitor = {
     if (values.length > SAMPLE_LIMIT) values.shift();
     if (milliseconds >= (name.endsWith('Interval') || name === 'scheduler.sceneQueue' ? 40 : 20)) {
       slowEvents.push({
-        at: Number(performance.now().toFixed(1)), name,
+        at: Number(performance.now().toFixed(1)),
+        name,
         ms: Number(milliseconds.toFixed(1))
       });
       if (slowEvents.length > SLOW_EVENT_LIMIT) slowEvents.shift();
@@ -49,14 +50,15 @@ export const performanceMonitor = {
     const result = {};
     for (const [name, values] of samples) {
       const sorted = [...values].sort((a, b) => a - b);
-      const percentile = p => sorted[Math.min(sorted.length - 1, Math.ceil(p * sorted.length) - 1)];
+      const percentile = (p) => sorted[Math.min(sorted.length - 1, Math.ceil(p * sorted.length) - 1)];
       result[name] = {
         count: sorted.length,
-        totalCount: totals.get(name).count, max: Number(totals.get(name).max.toFixed(2)),
+        totalCount: totals.get(name).count,
+        max: Number(totals.get(name).max.toFixed(2)),
         over40ms: totals.get(name).over40ms,
-        p50: Number(percentile(.5).toFixed(2)),
-        p95: Number(percentile(.95).toFixed(2)),
-        p99: Number(percentile(.99).toFixed(2))
+        p50: Number(percentile(0.5).toFixed(2)),
+        p95: Number(percentile(0.95).toFixed(2)),
+        p99: Number(percentile(0.99).toFixed(2))
       };
     }
     return result;
@@ -78,7 +80,7 @@ export const performanceMonitor = {
     let previousCallback = 0;
     let previousHeapSize = 0;
     if (typeof requestAnimationFrame === 'function') {
-      const heartbeat = now => {
+      const heartbeat = (now) => {
         const callbackTime = performance.now();
         if (previousCallback) this.record('scheduler.rafCallbackInterval', callbackTime - previousCallback);
         this.record('scheduler.rafLag', Math.max(0, callbackTime - now));
@@ -89,7 +91,8 @@ export const performanceMonitor = {
           this.record('scheduler.rafInterval', interval);
           if (interval >= 40 && previousHeapSize && heapSize) {
             slowEvents.push({
-              at: Number(now.toFixed(1)), name: 'scheduler.heapAcrossGap',
+              at: Number(now.toFixed(1)),
+              name: 'scheduler.heapAcrossGap',
               beforeMb: Number((previousHeapSize / 1048576).toFixed(1)),
               afterMb: Number((heapSize / 1048576).toFixed(1))
             });
@@ -103,10 +106,11 @@ export const performanceMonitor = {
       animationFrame = requestAnimationFrame(heartbeat);
     }
     try {
-      observer = new PerformanceObserver(list => {
+      observer = new PerformanceObserver((list) => {
         for (const entry of list.getEntries()) {
           slowEvents.push({
-            at: Number(entry.startTime.toFixed(1)), name: 'renderer.longTask',
+            at: Number(entry.startTime.toFixed(1)),
+            name: 'renderer.longTask',
             ms: Number(entry.duration.toFixed(1))
           });
           if (slowEvents.length > SLOW_EVENT_LIMIT) slowEvents.shift();
@@ -117,25 +121,31 @@ export const performanceMonitor = {
       observer?.disconnect();
       observer = null;
     }
-    capturePromise = new Promise(resolve => setTimeout(async () => {
-      if (animationFrame !== null && typeof cancelAnimationFrame === 'function')
-        cancelAnimationFrame(animationFrame);
-      observer?.disconnect();
-      this.enabled = false;
-      let mainProcess = null;
-      try {
-        if (mainStart) {
-          await mainStart;
-          mainProcess = await desktop.endMainPerfCapture();
+    capturePromise = new Promise((resolve) =>
+      setTimeout(async () => {
+        if (animationFrame !== null && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(animationFrame);
+        observer?.disconnect();
+        this.enabled = false;
+        let mainProcess = null;
+        try {
+          if (mainStart) {
+            await mainStart;
+            mainProcess = await desktop.endMainPerfCapture();
+          }
+        } catch {
+          /* Browser-only preview or a closing desktop process. */
         }
-      } catch { /* Browser-only preview or a closing desktop process. */ }
-      const report = {
-        duration: captureDuration, summary: this.summary(), slowEvents: [...slowEvents],
-        rendererTimeOrigin: performance.timeOrigin, mainProcess
-      };
-      capturePromise = null;
-      resolve(report);
-    }, captureDuration));
+        const report = {
+          duration: captureDuration,
+          summary: this.summary(),
+          slowEvents: [...slowEvents],
+          rendererTimeOrigin: performance.timeOrigin,
+          mainProcess
+        };
+        capturePromise = null;
+        resolve(report);
+      }, captureDuration)
+    );
     return capturePromise;
   }
 };

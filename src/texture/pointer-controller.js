@@ -2,17 +2,42 @@ import { PAINT_TOOLS } from '../editor/tool-registry.js';
 import { editUvRectangleField } from '../common/core/uv-rectangle.js';
 
 export function createTexturePointerController({
-  state, $, dockManager, uvEditorController, getTexturePaintDrag,
-  cancelTextureFocus, setDockHotspotFocus, startTexturePaintPointer,
-  clientToTextureUv, textureUvEntries, selectedTextureUvEntries,
-  normalizedUvBounds, textureUvHandleAt, textureUvHit,
-  renderTextureUvOverlay, updateFaceSelectionOverlay, updateTextureBrushCursor,
-  moveTexturePaintPointer, endTexturePaintPointer, applyTextureUvDrag,
-  clamp, snapValue, snapTexturePan, updateTextureStageTransform,
-  snapshot, materializeUvFaces, markDirty, invalidateSelectionRenderGeometry, invalidateUvPreviewGeometry,
-  scheduleSceneRender, renderAll, toast, setTilingCoordinate
+  state,
+  $,
+  dockManager,
+  uvEditorController,
+  getTexturePaintDrag,
+  cancelTextureFocus,
+  setDockHotspotFocus,
+  startTexturePaintPointer,
+  clientToTextureUv,
+  textureUvEntries,
+  selectedTextureUvEntries,
+  normalizedUvBounds,
+  textureUvHandleAt,
+  textureUvHit,
+  renderTextureUvOverlay,
+  updateFaceSelectionOverlay,
+  updateTextureBrushCursor,
+  moveTexturePaintPointer,
+  endTexturePaintPointer,
+  applyTextureUvDrag,
+  clamp,
+  snapValue,
+  snapTexturePan,
+  updateTextureStageTransform,
+  snapshot,
+  materializeUvFaces,
+  markDirty,
+  invalidateSelectionRenderGeometry,
+  invalidateUvPreviewGeometry,
+  scheduleSceneRender,
+  renderAll,
+  toast,
+  setTilingCoordinate
 }) {
   function startTexturePointer(event) {
+    if (getTexturePaintDrag()) return;
     if (![0, 1].includes(event.button)) return;
     event.preventDefault();
     cancelTextureFocus();
@@ -26,7 +51,13 @@ export function createTexturePointerController({
     if (event.button === 1) {
       $('#textureBrushCursor').hidden = true;
       preview.style.cursor = '';
-      uvEditorController.textureUvDrag = { kind: 'pan', pointerId: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
+      uvEditorController.textureUvDrag = {
+        kind: 'pan',
+        pointerId: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        moved: false
+      };
       preview.classList.add('is-panning');
       return;
     }
@@ -35,33 +66,47 @@ export function createTexturePointerController({
     let selectedEntries = selectedTextureUvEntries(entries);
     if (event.shiftKey || event.ctrlKey || event.metaKey) {
       uvEditorController.textureUvDrag = {
-        kind: 'marquee', pointerId: event.pointerId, startX: event.clientX, startY: event.clientY,
-        startUv: point, currentUv: point, moved: false,
+        kind: 'marquee',
+        pointerId: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY,
+        startUv: point,
+        currentUv: point,
+        moved: false,
         subtract: Boolean(event.ctrlKey || event.metaKey),
-        baseSelection: new Set(state.selectedUvFaces), entries
+        baseSelection: new Set(state.selectedUvFaces),
+        entries
       };
       preview.style.cursor = 'crosshair';
       return;
     }
     if (event.altKey && selectedEntries.length) {
-      if (selectedEntries.some(entry => entry.cube.uvMode === 'box')) {
+      if (selectedEntries.some((entry) => entry.cube.uvMode === 'box')) {
         toast('箱型 UV 只能整體移動，不能逐面重新指定');
         return;
       }
       uvEditorController.textureUvDrag = {
-        kind: 'assign', pointerId: event.pointerId, startX: event.clientX, startY: event.clientY,
-        startUv: point, currentUv: point, entries: selectedEntries, moved: false, blank: false, snapshotTaken: false
+        kind: 'assign',
+        pointerId: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY,
+        startUv: point,
+        currentUv: point,
+        entries: selectedEntries,
+        moved: false,
+        blank: false,
+        snapshotTaken: false
       };
       preview.style.cursor = 'crosshair';
       return;
     }
     const bounds = normalizedUvBounds(selectedEntries);
-    const handle = selectedEntries.some(entry => entry.cube.uvMode === 'box') ? null : textureUvHandleAt(point, bounds);
+    const handle = selectedEntries.some((entry) => entry.cube.uvMode === 'box')
+      ? null
+      : textureUvHandleAt(point, bounds);
     const hit = textureUvHit(entries, point);
     if (!handle && hit) {
-      const next = event.shiftKey || event.ctrlKey || event.metaKey
-        ? new Set(state.selectedUvFaces)
-        : new Set();
+      const next = event.shiftKey || event.ctrlKey || event.metaKey ? new Set(state.selectedUvFaces) : new Set();
       if (event.ctrlKey || event.metaKey) next.has(hit.key) ? next.delete(hit.key) : next.add(hit.key);
       else next.add(hit.key);
       state.selectedUvFaces = next;
@@ -70,9 +115,19 @@ export function createTexturePointerController({
       updateFaceSelectionOverlay();
     }
     uvEditorController.textureUvDrag = {
-      kind: handle ? 'resize' : selectedEntries.length && (!hit || state.selectedUvFaces.has(hit.key)) ? 'move' : 'select',
-      handle, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY,
-      startUv: point, moved: false, blank: !hit && !handle, snapshotTaken: false
+      kind: handle
+        ? 'resize'
+        : selectedEntries.length && (!hit || state.selectedUvFaces.has(hit.key))
+          ? 'move'
+          : 'select',
+      handle,
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      startUv: point,
+      moved: false,
+      blank: !hit && !handle,
+      snapshotTaken: false
     };
   }
 
@@ -96,7 +151,14 @@ export function createTexturePointerController({
       updateTextureStageTransform();
       return;
     }
-    if (!uvEditorController.textureUvDrag.moved && Math.hypot(event.clientX - uvEditorController.textureUvDrag.startX, event.clientY - uvEditorController.textureUvDrag.startY) < 3) return;
+    if (
+      !uvEditorController.textureUvDrag.moved &&
+      Math.hypot(
+        event.clientX - uvEditorController.textureUvDrag.startX,
+        event.clientY - uvEditorController.textureUvDrag.startY
+      ) < 3
+    )
+      return;
     uvEditorController.textureUvDrag.moved = true;
     if (uvEditorController.textureUvDrag.kind === 'marquee') {
       const drag = uvEditorController.textureUvDrag;
@@ -106,8 +168,8 @@ export function createTexturePointerController({
       const next = new Set(drag.baseSelection);
       for (const entry of drag.entries) {
         const [u1, v1, u2, v2] = entry.uv;
-        if (Math.max(u1, u2) < left || Math.min(u1, u2) > right
-          || Math.max(v1, v2) < top || Math.min(v1, v2) > bottom) continue;
+        if (Math.max(u1, u2) < left || Math.min(u1, u2) > right || Math.max(v1, v2) < top || Math.min(v1, v2) > bottom)
+          continue;
         if (drag.subtract) next.delete(entry.key);
         else next.add(entry.key);
       }
@@ -131,8 +193,7 @@ export function createTexturePointerController({
   }
 
   function onTexturePointerMove(event) {
-    if (event.pointerType === 'pen' && getTexturePaintDrag()
-      && typeof event.getCoalescedEvents === 'function') {
+    if (event.pointerType === 'pen' && getTexturePaintDrag() && typeof event.getCoalescedEvents === 'function') {
       const samples = event.getCoalescedEvents();
       if (samples.length) {
         event.preventDefault();
@@ -178,9 +239,10 @@ export function createTexturePointerController({
       const v1 = clamp(snapValue(Math.min(drag.startUv[1], drag.currentUv[1]), event), 0, height);
       const u2 = clamp(snapValue(Math.max(drag.startUv[0], drag.currentUv[0]), event), 0, width);
       const v2 = clamp(snapValue(Math.max(drag.startUv[1], drag.currentUv[1]), event), 0, height);
-      if (u2 > u1 && v2 > v1) drag.entries.forEach(entry => {
-        entry.cube.faces[entry.faceName].uv = [u1, v1, u2, v2];
-      });
+      if (u2 > u1 && v2 > v1)
+        drag.entries.forEach((entry) => {
+          entry.cube.faces[entry.faceName].uv = [u1, v1, u2, v2];
+        });
       markDirty();
       invalidateSelectionRenderGeometry();
       invalidateUvPreviewGeometry();
@@ -210,7 +272,9 @@ export function createTexturePointerController({
     const point = clientToTextureUv(event.clientX, event.clientY);
     const selectedEntries = selectedTextureUvEntries();
     const bounds = normalizedUvBounds(selectedEntries);
-    const handle = selectedEntries.some(entry => entry.cube.uvMode === 'box') ? null : textureUvHandleAt(point, bounds);
+    const handle = selectedEntries.some((entry) => entry.cube.uvMode === 'box')
+      ? null
+      : textureUvHandleAt(point, bounds);
     const cursors = {
       nw: 'nwse-resize',
       se: 'nwse-resize',
@@ -221,8 +285,7 @@ export function createTexturePointerController({
       e: 'ew-resize',
       w: 'ew-resize'
     };
-    preview.style.cursor = cursors[handle]
-      || (textureUvHit(selectedEntries, point) ? 'move' : '');
+    preview.style.cursor = cursors[handle] || (textureUvHit(selectedEntries, point) ? 'move' : '');
   }
 
   function wheelTextureView(event) {
@@ -230,15 +293,19 @@ export function createTexturePointerController({
     cancelTextureFocus();
     setDockHotspotFocus('texture');
     if (!uvEditorController.textureViewLayout) updateTextureStageTransform();
-    if (event.ctrlKey || event.metaKey) {
+    if (event.ctrlKey || event.metaKey || (state.project.formatId === 'image' && !event.shiftKey)) {
       const before = clientToTextureUv(event.clientX, event.clientY);
-      state.textureView.zoom = Math.max(.05, Math.min(64, state.textureView.zoom * (event.deltaY > 0 ? .9 : 1.1)));
+      state.textureView.zoom = Math.max(0.05, Math.min(64, state.textureView.zoom * (event.deltaY > 0 ? 0.9 : 1.1)));
       updateTextureStageTransform();
       const after = clientToTextureUv(event.clientX, event.clientY);
       state.textureView.panX += (after[0] - before[0]) * uvEditorController.textureViewLayout.scale;
       state.textureView.panY += (after[1] - before[1]) * uvEditorController.textureViewLayout.scale;
     } else if (event.shiftKey) state.textureView.panX -= event.deltaY || event.deltaX;
-    else if (uvEditorController.textureViewLayout.textureHeight * uvEditorController.textureViewLayout.scale > uvEditorController.textureViewLayout.viewportHeight + 1) state.textureView.panY -= event.deltaY;
+    else if (
+      uvEditorController.textureViewLayout.textureHeight * uvEditorController.textureViewLayout.scale >
+      uvEditorController.textureViewLayout.viewportHeight + 1
+    )
+      state.textureView.panY -= event.deltaY;
     snapTexturePan();
     updateTextureStageTransform();
     updateTextureBrushCursor(event);
@@ -252,14 +319,19 @@ export function createTexturePointerController({
     }
     const entries = selectedTextureUvEntries();
     if (!entries.length || !Number.isFinite(value)) return;
-    if (entries.some(entry => entry.cube.uvMode === 'box')) return toast('箱型 UV 的六面相對位置固定，不能單獨修改面座標');
-    const maximum = coordinate % 2 === 0 ? uvEditorController.texturePreviewSize[0] : uvEditorController.texturePreviewSize[1];
-    const edits = entries.map(entry => ({ entry, uv: editUvRectangleField(entry.uv, coordinate, value, maximum) }))
+    if (entries.some((entry) => entry.cube.uvMode === 'box'))
+      return toast('箱型 UV 的六面相對位置固定，不能單獨修改面座標');
+    const maximum =
+      coordinate % 2 === 0 ? uvEditorController.texturePreviewSize[0] : uvEditorController.texturePreviewSize[1];
+    const edits = entries
+      .map((entry) => ({ entry, uv: editUvRectangleField(entry.uv, coordinate, value, maximum) }))
       .filter(({ entry, uv }) => uv.some((number, index) => number !== entry.uv[index]));
     if (!edits.length) return;
     snapshot('core.uv.coordinate');
     materializeUvFaces(entries);
-    edits.forEach(({ entry, uv }) => { entry.cube.faces[entry.faceName].uv = uv; });
+    edits.forEach(({ entry, uv }) => {
+      entry.cube.faces[entry.faceName].uv = uv;
+    });
     markDirty();
     invalidateUvPreviewGeometry();
     renderAll('selection');
@@ -272,7 +344,7 @@ export function createTexturePointerController({
     if (!element || element.hidden || element.classList.contains('is-collapsed')) return;
     const width = element.getBoundingClientRect().width || panel?.state.width || 236;
     const [textureWidth, textureHeight] = uvEditorController.texturePreviewSize;
-    const previewHeight = Math.max(1, width - 24) * textureHeight / textureWidth;
+    const previewHeight = (Math.max(1, width - 24) * textureHeight) / textureWidth;
     element.style.setProperty('--texture-preview-priority-height', `${previewHeight}px`);
   }
 
@@ -284,6 +356,6 @@ export function createTexturePointerController({
     updateTextureUvCursor,
     wheelTextureView,
     setUvCoordinate,
-    syncTexturePreviewPriority,
+    syncTexturePreviewPriority
   };
 }

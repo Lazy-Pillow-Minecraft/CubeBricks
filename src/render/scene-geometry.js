@@ -1,6 +1,14 @@
 // Build CPU-side geometry and vertex ranges for the viewport buffers.
 
-import { applyGroupTransforms, getEffectiveInflate, hasAssignedFaceTexture, isCubeFaceCulled, rescaleRotationPoint, rotatePoint, UV_PREVIEW_CULLED_UV } from '../common/core/geometry-utils.js';
+import {
+  applyGroupTransforms,
+  getEffectiveInflate,
+  hasAssignedFaceTexture,
+  isCubeFaceCulled,
+  rescaleRotationPoint,
+  rotatePoint,
+  UV_PREVIEW_CULLED_UV
+} from '../common/core/geometry-utils.js';
 import { constrainElementCube } from '../common/core/procedural-format.js';
 import { proceduralMirrorPoint } from '../common/core/procedural-mirror.js';
 import { tiledFaceReference, tiledFaceRegions } from '../common/core/texture-features.js';
@@ -11,7 +19,7 @@ import { boneBoundsPoints } from './bone-mesh.js';
 import { supportsBones } from '../common/core/bone-display.js';
 import { inflatedCubeEndpoints } from '../common/core/cube-inflate.js';
 
-export const GRID_MAJOR_COLOR = Object.freeze([.43, .34, .5, .38]);
+export const GRID_MAJOR_COLOR = Object.freeze([0.43, 0.34, 0.5, 0.38]);
 
 // Each face is expressed in Blockbench's four UV vertex slots:
 // top-left, top-right, bottom-left, bottom-right. The triangle order mirrors
@@ -31,7 +39,7 @@ const FACE_PREVIEW_COLORS = Object.freeze({
   east: [0.27, 0.65, 0.92],
   west: [0.62, 0.43, 0.86],
   up: [0.48, 0.82, 0.42],
-  down: [0.28, 0.50, 0.48]
+  down: [0.28, 0.5, 0.48]
 });
 
 const UNTEXTURED_UV_SENTINEL = -1000000;
@@ -44,7 +52,7 @@ export function normalizeSelectedNodeUids(selection) {
 
 export function getDynamicElementUids(project, selection) {
   const dynamic = new Set();
-  const visit = uid => {
+  const visit = (uid) => {
     const node = project.getNode(uid);
     if (!node) return;
     if (node.type === 'group') node.children.forEach(visit);
@@ -55,9 +63,9 @@ export function getDynamicElementUids(project, selection) {
 }
 
 export function collectLockedState(project) {
-  const nodes = new Map([...project.elements, ...project.groups].map(node => [node.uid, node]));
-  const elementUids = new Set(project.elements.map(element => element.uid));
-  const uids = new Set(project.elements.filter(element => element.locked).map(element => element.uid));
+  const nodes = new Map([...project.elements, ...project.groups].map((node) => [node.uid, node]));
+  const elementUids = new Set(project.elements.map((element) => element.uid));
+  const uids = new Set(project.elements.filter((element) => element.locked).map((element) => element.uid));
   const visitedGroups = new Map();
   const visit = (uid, inheritedLocked = false) => {
     const node = nodes.get(uid);
@@ -73,12 +81,19 @@ export function collectLockedState(project) {
       } else visit(childUid, locked);
     }
   };
-  project.outliner.forEach(uid => visit(uid, false));
-  project.groups.forEach(group => visit(group.uid, false));
+  project.outliner.forEach((uid) => visit(uid, false));
+  project.groups.forEach((group) => visit(group.uid, false));
   return { uids, nodes };
 }
 
-export function buildElementGeometry(project, elements, selection, selectionOutline = [1, 1, 1], faceDistinct = false, textureLayout = null) {
+export function buildElementGeometry(
+  project,
+  elements,
+  selection,
+  selectionOutline = [1, 1, 1],
+  faceDistinct = false,
+  textureLayout = null
+) {
   const selectedUids = normalizeSelectedNodeUids(selection);
   const triangles = [];
   const faces = [];
@@ -96,7 +111,8 @@ export function buildElementGeometry(project, elements, selection, selectionOutl
     const triangleStart = triangles.length / 12;
     const edgeStart = edges.length / 12;
     const helperStart = helpers.length / 12;
-    const elementCubeTriangles = [], elementCubeEdges = [];
+    const elementCubeTriangles = [],
+      elementCubeEdges = [];
     const elementCubePoints = [];
     const finishRanges = () => {
       triangleRanges.set(element.uid, { start: triangleStart, count: triangles.length / 12 - triangleStart });
@@ -108,7 +124,7 @@ export function buildElementGeometry(project, elements, selection, selectionOutl
     };
     const subdivisionOwner = element.subdivisionOwnerUid && project.getNode(element.subdivisionOwnerUid);
     const groupChain = project.getGroupChain(subdivisionOwner?.uid || element.uid);
-    const selectedByGroup = groupChain.some(group => selectedUids.has(group.uid));
+    const selectedByGroup = groupChain.some((group) => selectedUids.has(group.uid));
     const selectedForBounds = selectedUids.has(element.uid) || selectedByGroup;
     if (element.type === 'bone') {
       if (element.visible && supportsBones(project)) boundsPoints.push(...boneBoundsPoints(element, project));
@@ -116,7 +132,8 @@ export function buildElementGeometry(project, elements, selection, selectionOutl
       continue;
     }
     if (element.type === 'locator' || element.type === 'node') {
-      const geometry = element.type === 'locator' ? locatorGeometry(element, groupChain) : nodeElementGeometry(element, groupChain);
+      const geometry =
+        element.type === 'locator' ? locatorGeometry(element, groupChain) : nodeElementGeometry(element, groupChain);
       if (element.visible) helpers.push(...geometry.lines);
       if (element.visible) ownerPoints.set(element.uid, geometry.points);
       if (element.visible || selectedForBounds) boundsPoints.push(...geometry.points);
@@ -128,35 +145,39 @@ export function buildElementGeometry(project, elements, selection, selectionOutl
       if (element.visible) helpers.push(...curveGeometry.lines);
     }
     const cubes = subdivisionOwner
-      ? [{
-        cube: element,
-        offset: subdivisionOwner.origin || [0, 0, 0],
-        ownerRotation: subdivisionOwner.rotation || [0, 0, 0],
-        ownerOrigin: subdivisionOwner.pivot || subdivisionOwner.origin || [0, 0, 0],
-        groupChain,
-        textureSize: project.textureSize,
-        shade: element.shade !== false && subdivisionOwner.shade !== false
-      }]
+      ? [
+          {
+            cube: element,
+            offset: subdivisionOwner.origin || [0, 0, 0],
+            ownerRotation: subdivisionOwner.rotation || [0, 0, 0],
+            ownerOrigin: subdivisionOwner.pivot || subdivisionOwner.origin || [0, 0, 0],
+            groupChain,
+            textureSize: project.textureSize,
+            shade: element.shade !== false && subdivisionOwner.shade !== false
+          }
+        ]
       : typeof element.toCubes === 'function'
         ? element.toCubes(project).map((cube, cubeIndex) => ({
-          cube,
-          cubeIndex,
-          offset: element.origin,
-          ownerRotation: element.rotation,
-          ownerOrigin: element.pivot || element.origin,
-          groupChain,
-          textureSize: project.textureSize,
-          shade: element.shade
-        }))
-        : [{
-          cube: constrainElementCube(project, element),
-          offset: [0, 0, 0],
-          ownerRotation: [0, 0, 0],
-          ownerOrigin: element.pivot,
-          groupChain,
-          textureSize: project.textureSize,
-          shade: element.shade
-        }];
+            cube,
+            cubeIndex,
+            offset: element.origin,
+            ownerRotation: element.rotation,
+            ownerOrigin: element.pivot || element.origin,
+            groupChain,
+            textureSize: project.textureSize,
+            shade: element.shade
+          }))
+        : [
+            {
+              cube: constrainElementCube(project, element),
+              offset: [0, 0, 0],
+              ownerRotation: [0, 0, 0],
+              ownerOrigin: element.pivot,
+              groupChain,
+              textureSize: project.textureSize,
+              shade: element.shade
+            }
+          ];
 
     if (!element.visible) {
       if (selectedForBounds) boundsPoints.push(...cubes.flatMap(cubeWorldCorners));
@@ -167,13 +188,24 @@ export function buildElementGeometry(project, elements, selection, selectionOutl
     for (const entry of cubes) {
       const cubeTriangleStart = triangles.length / 12;
       const cubeEdgeStart = edges.length / 12;
-      const geometry = cubeGeometry(entry, element.color, selectedForBounds, selectionOutline, faceDistinct, textureLayout);
+      const geometry = cubeGeometry(
+        entry,
+        element.color,
+        selectedForBounds,
+        selectionOutline,
+        faceDistinct,
+        textureLayout
+      );
       triangles.push(...geometry.triangles);
-      faces.push(...geometry.faces.map(face => ({
-        ...face, uid: element.uid, cube: entry.cube,
-        cubeUid: entry.cube.uid || element.uid,
-        cubeIndex: entry.cubeIndex ?? entry.cube.subdivisionIndex ?? null
-      })));
+      faces.push(
+        ...geometry.faces.map((face) => ({
+          ...face,
+          uid: element.uid,
+          cube: entry.cube,
+          cubeUid: entry.cube.uid || element.uid,
+          cubeIndex: entry.cubeIndex ?? entry.cube.subdivisionIndex ?? null
+        }))
+      );
       edges.push(...geometry.edges);
       elementCubeTriangles.push({ start: cubeTriangleStart, count: triangles.length / 12 - cubeTriangleStart });
       elementCubeEdges.push({ start: cubeEdgeStart, count: edges.length / 12 - cubeEdgeStart });
@@ -186,8 +218,19 @@ export function buildElementGeometry(project, elements, selection, selectionOutl
   }
   const bounds = geometryBounds(boundsPoints);
   return {
-    triangles, faces, edges, helpers, ownerPoints, triangleRanges, edgeRanges, helperRanges,
-    cubeTriangleRanges, cubeEdgeRanges, cubePoints, bounds, boundsPoints
+    triangles,
+    faces,
+    edges,
+    helpers,
+    ownerPoints,
+    triangleRanges,
+    edgeRanges,
+    helperRanges,
+    cubeTriangleRanges,
+    cubeEdgeRanges,
+    cubePoints,
+    bounds,
+    boundsPoints
   };
 }
 
@@ -221,34 +264,41 @@ export function nodeLocalPoint(element, point) {
   return rotatePoint(translated, element.origin, element.rotation || [0, 0, 0]);
 }
 
-function appendLine(lines, start, end, color = [1, 1, 1, .9]) {
+function appendLine(lines, start, end, color = [1, 1, 1, 0.9]) {
   pushVertex(lines, start, color);
   pushVertex(lines, end, color);
 }
 
 function curveNodeMark(node, transformPoint) {
-  const lines = [], points = [];
+  const lines = [],
+    points = [];
   const center = transformPoint(node.position);
-  const oriented = offset => transformPoint(rotatePoint(
-    node.position.map((value, axis) => value + offset[axis]), node.position, node.rotation || [0, 0, 0]));
+  const oriented = (offset) =>
+    transformPoint(
+      rotatePoint(
+        node.position.map((value, axis) => value + offset[axis]),
+        node.position,
+        node.rotation || [0, 0, 0]
+      )
+    );
   const rawDirection = node.directionVector || (node.handlesEnabled ? node.handleOut : null) || [0, 0, 1];
   const directionLength = Math.hypot(...rawDirection) || 1;
-  const directionEnd = oriented(rawDirection.map(value => value / directionLength * 1.25));
+  const directionEnd = oriented(rawDirection.map((value) => (value / directionLength) * 1.25));
   appendLine(lines, center, directionEnd);
   points.push(center, directionEnd);
-  let previous = oriented([.38, 0, 0]);
+  let previous = oriented([0.38, 0, 0]);
   for (let index = 1; index <= 20; index++) {
-    const angle = index / 20 * Math.PI * 2;
-    const next = oriented([Math.cos(angle) * .38, 0, Math.sin(angle) * .38]);
-    appendLine(lines, previous, next, [1, 1, 1, .78]);
+    const angle = (index / 20) * Math.PI * 2;
+    const next = oriented([Math.cos(angle) * 0.38, 0, Math.sin(angle) * 0.38]);
+    appendLine(lines, previous, next, [1, 1, 1, 0.78]);
     points.push(next);
     previous = next;
   }
   if (node.handlesEnabled) {
     const handleIn = oriented(node.handleIn);
     const handleOut = oriented(node.handleOut);
-    appendLine(lines, handleIn, center, [1, 1, 1, .58]);
-    appendLine(lines, center, handleOut, [1, 1, 1, .58]);
+    appendLine(lines, handleIn, center, [1, 1, 1, 0.58]);
+    appendLine(lines, center, handleOut, [1, 1, 1, 0.58]);
     points.push(handleIn, handleOut);
   }
   return { lines, points };
@@ -262,32 +312,35 @@ function nodeElementGeometry(element, groupChain) {
     handleIn: element.handleIn,
     handleOut: element.handleOut
   };
-  const transformPoint = point => applyGroupTransforms(point, groupChain);
+  const transformPoint = (point) => applyGroupTransforms(point, groupChain);
   return curveNodeMark(node, transformPoint);
 }
 
 function bezierHelperGeometry(element, groupChain) {
-  const lines = [], points = [];
-  const transformPoint = point => applyGroupTransforms(nodeLocalPoint(element, point), groupChain);
+  const lines = [],
+    points = [];
+  const transformPoint = (point) => applyGroupTransforms(nodeLocalPoint(element, point), groupChain);
   const sampled = element.sampleCurve();
   for (let index = 0; index < sampled.length - 1; index++) {
     const start = transformPoint(sampled[index].point);
     const end = transformPoint(sampled[index + 1].point);
-    appendLine(lines, start, end, [1, 1, 1, .7]);
+    appendLine(lines, start, end, [1, 1, 1, 0.7]);
     points.push(start, end);
   }
   element.nodes.forEach((node, index) => {
     const resolved = element.resolvedNodeState(index);
-    const directionVector = index < element.nodes.length - 1
-      ? resolved.localHandleOut
-      : resolved.localHandleIn.map(value => -value);
-    const geometry = curveNodeMark({
-      ...node,
-      rotation: resolved.rotation,
-      handleIn: resolved.localHandleIn,
-      handleOut: resolved.localHandleOut,
-      directionVector
-    }, transformPoint);
+    const directionVector =
+      index < element.nodes.length - 1 ? resolved.localHandleOut : resolved.localHandleIn.map((value) => -value);
+    const geometry = curveNodeMark(
+      {
+        ...node,
+        rotation: resolved.rotation,
+        handleIn: resolved.localHandleIn,
+        handleOut: resolved.localHandleOut,
+        directionVector
+      },
+      transformPoint
+    );
     lines.push(...geometry.lines);
     points.push(...geometry.points);
   });
@@ -304,17 +357,31 @@ export function mergeOwnerPoints(staticPoints, dynamicPoints) {
 export function createSignedCubeCorners(position, size, inflate = 0) {
   const { from, to } = inflatedCubeEndpoints(position, size, inflate);
   return [
-    [from[0], from[1], from[2]], [to[0], from[1], from[2]], [to[0], to[1], from[2]], [from[0], to[1], from[2]],
-    [from[0], from[1], to[2]], [to[0], from[1], to[2]], [to[0], to[1], to[2]], [from[0], to[1], to[2]]
+    [from[0], from[1], from[2]],
+    [to[0], from[1], from[2]],
+    [to[0], to[1], from[2]],
+    [from[0], to[1], from[2]],
+    [from[0], from[1], to[2]],
+    [to[0], from[1], to[2]],
+    [to[0], to[1], to[2]],
+    [from[0], to[1], to[2]]
   ];
 }
 
-function cubeGeometry(entry, color, selected, selectionOutline = [1, 1, 1], faceDistinct = false, textureLayout = null) {
+function cubeGeometry(
+  entry,
+  color,
+  selected,
+  selectionOutline = [1, 1, 1],
+  faceDistinct = false,
+  textureLayout = null
+) {
   const corners = cubeWorldCorners(entry);
   const { cube, offset, ownerRotation, ownerOrigin, groupChain, textureSize, shade } = entry;
 
   const edgeBoost = selected ? 1.08 : 1;
-  const triangles = [], faceBatches = [];
+  const triangles = [],
+    faceBatches = [];
   for (const [faceName, quadIndices] of Object.entries(FACE_LAYOUTS)) {
     const faceData = cube.faces?.[faceName];
     // A face without a texture remains renderable using the same display
@@ -322,33 +389,77 @@ function cubeGeometry(entry, color, selected, selectionOutline = [1, 1, 1], face
     if (isCubeFaceCulled(faceData)) continue;
     const culledPreview = faceData?._uvPreviewCulled === true;
     const textured = !culledPreview && hasAssignedFaceTexture(faceData);
-    const indices = FACE_TRIANGLE_SLOTS.map(slot => quadIndices[slot]);
-    const a = corners[indices[0]], b = corners[indices[1]], c = corners[indices[2]];
+    const indices = FACE_TRIANGLE_SLOTS.map((slot) => quadIndices[slot]);
+    const a = corners[indices[0]],
+      b = corners[indices[1]],
+      c = corners[indices[2]];
     const normal = normalize(cross(subtract(b, a), subtract(c, a)));
     const sourceColor = getCubeFaceDisplayColor(color, faceName, faceDistinct);
-    const faceColor = sourceColor.map(channel => Math.min(1, channel * edgeBoost));
-    const faceUv = culledPreview ? Array.from({ length: 6 }, () => [UV_PREVIEW_CULLED_UV, UV_PREVIEW_CULLED_UV]) : textured
-      ? getFaceUv(cube, faceName, textureSize, textureLayout)
-      : Array.from({ length: 6 }, () => [UNTEXTURED_UV_SENTINEL, UNTEXTURED_UV_SENTINEL]);
+    const faceColor = sourceColor.map((channel) => Math.min(1, channel * edgeBoost));
+    const faceUv = culledPreview
+      ? Array.from({ length: 6 }, () => [UV_PREVIEW_CULLED_UV, UV_PREVIEW_CULLED_UV])
+      : textured
+        ? getFaceUv(cube, faceName, textureSize, textureLayout)
+        : Array.from({ length: 6 }, () => [UNTEXTURED_UV_SENTINEL, UNTEXTURED_UV_SENTINEL]);
     const faceVertices = [];
     const textureEntry = textureLayoutEntry(textureLayout, faceData?.texture);
-    const quad = quadIndices.map(index => corners[index]);
+    const quad = quadIndices.map((index) => corners[index]);
     if (textured && textureEntry?.mode === 'tiled') {
       const regions = tiledFaceRegions(cube, faceName);
-      const point = (u, v) => quad[0].map((value, axis) => value + (quad[1][axis] - value) * u + (quad[2][axis] - value) * v);
+      const point = (u, v) =>
+        quad[0].map((value, axis) => value + (quad[1][axis] - value) * u + (quad[2][axis] - value) * v);
       for (const region of regions) {
         const tileEntry = textureLayout.byReference.get(tiledFaceReference(cube, faceName, textureEntry, region));
         if (!tileEntry) continue;
-        const points = [point(region.x / region.faceWidth, region.y / region.faceHeight), point((region.x + region.width) / region.faceWidth, region.y / region.faceHeight), point(region.x / region.faceWidth, (region.y + region.height) / region.faceHeight), point((region.x + region.width) / region.faceWidth, (region.y + region.height) / region.faceHeight)];
-        const uvs = createAtlasFaceUvs([0, 0, tileEntry.width, tileEntry.height], 0, tileEntry, [textureLayout.width, textureLayout.height]);
-        FACE_TRIANGLE_SLOTS.forEach((slot, index) => pushVertex(faceVertices, points[slot], [...faceColor, selected ? 2 : 1], shade === false ? [0, 0, 0] : normal, uvs[index]));
+        const points = [
+          point(region.x / region.faceWidth, region.y / region.faceHeight),
+          point((region.x + region.width) / region.faceWidth, region.y / region.faceHeight),
+          point(region.x / region.faceWidth, (region.y + region.height) / region.faceHeight),
+          point((region.x + region.width) / region.faceWidth, (region.y + region.height) / region.faceHeight)
+        ];
+        const uvs = createAtlasFaceUvs([0, 0, tileEntry.width, tileEntry.height], 0, tileEntry, [
+          textureLayout.width,
+          textureLayout.height
+        ]);
+        FACE_TRIANGLE_SLOTS.forEach((slot, index) =>
+          pushVertex(
+            faceVertices,
+            points[slot],
+            [...faceColor, selected ? 2 : 1],
+            shade === false ? [0, 0, 0] : normal,
+            uvs[index]
+          )
+        );
       }
-    } else indices.forEach((index, vertexIndex) => pushVertex(faceVertices, corners[index], [...faceColor, selected ? 2 : 1], shade === false ? [0, 0, 0] : normal, faceUv[vertexIndex]));
+    } else
+      indices.forEach((index, vertexIndex) =>
+        pushVertex(
+          faceVertices,
+          corners[index],
+          [...faceColor, selected ? 2 : 1],
+          shade === false ? [0, 0, 0] : normal,
+          faceUv[vertexIndex]
+        )
+      );
     triangles.push(...faceVertices);
     faceBatches.push({ faceName, quad, vertices: faceVertices, center: averagePoints(quad) });
   }
-  const edges = [], edgeColor = selected ? [...selectionOutline, 1] : [.46, .56, .4, 1];
-  for (const [a, b] of [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]]) {
+  const edges = [],
+    edgeColor = selected ? [...selectionOutline, 1] : [0.46, 0.56, 0.4, 1];
+  for (const [a, b] of [
+    [0, 1],
+    [1, 2],
+    [2, 3],
+    [3, 0],
+    [4, 5],
+    [5, 6],
+    [6, 7],
+    [7, 4],
+    [0, 4],
+    [1, 5],
+    [2, 6],
+    [3, 7]
+  ]) {
     pushVertex(edges, corners[a], edgeColor);
     pushVertex(edges, corners[b], edgeColor);
   }
@@ -365,18 +476,20 @@ function cubeWorldCorners(entry) {
   const start = cube.position.map((value, axis) => value + offset[axis]);
   const cubePivot = cube.pivot.map((value, axis) => value + offset[axis]);
   return createSignedCubeCorners(start, cube.size, inflate)
-    .map(point => rescaleRotationPoint(point, cubePivot, cube.rotation || [0, 0, 0], cube.rescale))
-    .map(point => rotatePoint(point, cubePivot, cube.rotation || [0, 0, 0]))
-    .map(point => rotatePoint(point, ownerOrigin, ownerRotation || [0, 0, 0]))
-    .map(point => applyGroupTransforms(point, groupChain));
+    .map((point) => rescaleRotationPoint(point, cubePivot, cube.rotation || [0, 0, 0], cube.rescale))
+    .map((point) => rotatePoint(point, cubePivot, cube.rotation || [0, 0, 0]))
+    .map((point) => rotatePoint(point, ownerOrigin, ownerRotation || [0, 0, 0]))
+    .map((point) => applyGroupTransforms(point, groupChain));
 }
 
 export function gridGeometry(subdivisions = 16, javaBlock = false) {
-  const fine = [], major = [], direction = [];
-  const floorY = -.025;
+  const fine = [],
+    major = [],
+    direction = [];
+  const floorY = -0.025;
   const shift = javaBlock ? 8 : 0;
   const majorColor = GRID_MAJOR_COLOR;
-  const fineColor = [.46, .37, .54, .28];
+  const fineColor = [0.46, 0.37, 0.54, 0.28];
   for (const coordinate of [-24, -8, 8, 24]) {
     pushVertex(major, [coordinate + shift, floorY, -24 + shift], majorColor);
     pushVertex(major, [coordinate + shift, floorY, 24 + shift], majorColor);
@@ -388,7 +501,7 @@ export function gridGeometry(subdivisions = 16, javaBlock = false) {
   const step = 16 / count;
   for (let index = 1; index < count; index++) {
     const coordinate = -8 + shift + index * step;
-    if (Math.abs(coordinate) < .00001) continue;
+    if (Math.abs(coordinate) < 0.00001) continue;
     pushVertex(fine, [coordinate, floorY, -8 + shift], fineColor);
     pushVertex(fine, [coordinate, floorY, 8 + shift], fineColor);
     pushVertex(fine, [-8 + shift, floorY, coordinate], fineColor);
@@ -403,20 +516,22 @@ export function gridGeometry(subdivisions = 16, javaBlock = false) {
     pushVertex(direction, a, color);
     pushVertex(direction, b, color);
   };
-  const red = [.96, .18, .28, .9], blue = [.18, .42, 1, .9], marker = [.55, .43, .65, .72];
-  addLine([0, floorY + .004, 0], [javaBlock ? 16 : 8, floorY + .004, 0], red);
-  addLine([0, floorY + .004, 0], [0, floorY + .004, javaBlock ? 16 : 8], blue);
-  const y = floorY + .006;
+  const red = [0.96, 0.18, 0.28, 0.9],
+    blue = [0.18, 0.42, 1, 0.9],
+    marker = [0.55, 0.43, 0.65, 0.72];
+  addLine([0, floorY + 0.004, 0], [javaBlock ? 16 : 8, floorY + 0.004, 0], red);
+  addLine([0, floorY + 0.004, 0], [0, floorY + 0.004, javaBlock ? 16 : 8], blue);
+  const y = floorY + 0.006;
   // Minecraft north is negative Z. Keep the N and arrow centred above the central cell.
-  addLine([shift - .45, y, shift - 8.65], [shift - .45, y, shift - 9.75], marker);
-  addLine([shift - .45, y, shift - 9.75], [shift + .45, y, shift - 8.65], marker);
-  addLine([shift + .45, y, shift - 8.65], [shift + .45, y, shift - 9.75], marker);
-  addLine([shift - .42, y, shift - 10.15], [shift, y, shift - 10.57], marker);
-  addLine([shift, y, shift - 10.57], [shift + .42, y, shift - 10.15], marker);
+  addLine([shift - 0.45, y, shift - 8.65], [shift - 0.45, y, shift - 9.75], marker);
+  addLine([shift - 0.45, y, shift - 9.75], [shift + 0.45, y, shift - 8.65], marker);
+  addLine([shift + 0.45, y, shift - 8.65], [shift + 0.45, y, shift - 9.75], marker);
+  addLine([shift - 0.42, y, shift - 10.15], [shift, y, shift - 10.57], marker);
+  addLine([shift, y, shift - 10.57], [shift + 0.42, y, shift - 10.15], marker);
   return { fine, major, direction };
 }
 
-export function boundsWireGeometry(points, color = [.82, 1, .48, .68]) {
+export function boundsWireGeometry(points, color = [0.82, 1, 0.48, 0.68]) {
   if (!points.length) return [];
   const min = [...points[0]];
   const max = [...points[0]];
@@ -428,10 +543,29 @@ export function boundsWireGeometry(points, color = [.82, 1, .48, .68]) {
     }
   }
   const corners = [
-    [min[0], min[1], min[2]], [max[0], min[1], min[2]], [max[0], max[1], min[2]], [min[0], max[1], min[2]],
-    [min[0], min[1], max[2]], [max[0], min[1], max[2]], [max[0], max[1], max[2]], [min[0], max[1], max[2]]
+    [min[0], min[1], min[2]],
+    [max[0], min[1], min[2]],
+    [max[0], max[1], min[2]],
+    [min[0], max[1], min[2]],
+    [min[0], min[1], max[2]],
+    [max[0], min[1], max[2]],
+    [max[0], max[1], max[2]],
+    [min[0], max[1], max[2]]
   ];
-  const edges = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4], [0, 4], [1, 5], [2, 6], [3, 7]];
+  const edges = [
+    [0, 1],
+    [1, 2],
+    [2, 3],
+    [3, 0],
+    [4, 5],
+    [5, 6],
+    [6, 7],
+    [7, 4],
+    [0, 4],
+    [1, 5],
+    [2, 6],
+    [3, 7]
+  ];
   const vertices = [];
   for (const [a, b] of edges) {
     pushVertex(vertices, corners[a], color);

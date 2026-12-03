@@ -1,8 +1,13 @@
 import { ModelFormatId } from '../common/config/model-formats.js';
 import { bindDialogDrag } from '../utils/dom/dialog-drag.js';
 import { shortcutMatches } from '../screen/shortcuts.js';
-import { availableUvModes, JAVA_BLOCK_VERSIONS, newProjectDefaults, geckoProjectOption,
-  prepareNewProjectData } from './new-project-options.js';
+import {
+  availableUvModes,
+  JAVA_BLOCK_VERSIONS,
+  newProjectDefaults,
+  geckoProjectOption,
+  prepareNewProjectData
+} from './new-project-options.js';
 
 export function createNewProjectDialog({ $, language, createProject, toast }) {
   const dialog = $('#newModelProjectDialog');
@@ -12,24 +17,27 @@ export function createNewProjectDialog({ $, language, createProject, toast }) {
   let javaVersion = JAVA_BLOCK_VERSIONS[0].value;
 
   function picker(button, menu, options, value, onChange) {
-    button.textContent = options.find(option => option.value === value)?.label || '';
-    menu.replaceChildren(...options.map(option => {
-      const item = document.createElement('button');
-      item.type = 'button';
-      item.role = 'option';
-      item.dataset.value = option.value;
-      item.textContent = option.label;
-      item.setAttribute('aria-selected', String(option.value === value));
-      item.addEventListener('click', () => {
-        onChange(option.value);
-        button.textContent = option.label;
-        menu.querySelectorAll('[role="option"]').forEach(entry =>
-          entry.setAttribute('aria-selected', String(entry.dataset.value === option.value)));
-        closeMenus();
-        button.focus();
-      });
-      return item;
-    }));
+    button.textContent = options.find((option) => option.value === value)?.label || '';
+    menu.replaceChildren(
+      ...options.map((option) => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.role = 'option';
+        item.dataset.value = option.value;
+        item.textContent = option.label;
+        item.setAttribute('aria-selected', String(option.value === value));
+        item.addEventListener('click', () => {
+          onChange(option.value);
+          button.textContent = option.label;
+          menu
+            .querySelectorAll('[role="option"]')
+            .forEach((entry) => entry.setAttribute('aria-selected', String(entry.dataset.value === option.value)));
+          closeMenus();
+          button.focus();
+        });
+        return item;
+      })
+    );
   }
 
   function closeMenus() {
@@ -40,7 +48,8 @@ export function createNewProjectDialog({ $, language, createProject, toast }) {
   }
 
   for (const id of ['newModelJavaVersion', 'newModelUv']) {
-    const button = $(`#${id}Button`), menu = $(`#${id}Menu`);
+    const button = $(`#${id}Button`),
+      menu = $(`#${id}Menu`);
     button.addEventListener('click', () => {
       const show = menu.hidden;
       closeMenus();
@@ -49,17 +58,22 @@ export function createNewProjectDialog({ $, language, createProject, toast }) {
     });
   }
 
-  dialog.addEventListener('pointerdown', event => {
+  dialog.addEventListener('pointerdown', (event) => {
     if (!event.target.closest('.project-info-version-picker')) closeMenus();
   });
-  dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+  dialog.addEventListener('click', (event) => {
+    if (event.target === dialog) dialog.close();
+  });
   dialog.addEventListener('close', closeMenus);
-  dialog.addEventListener('keydown', event => { if (shortcutMatches(event, 'dismiss')) closeMenus(); });
-  dialog.querySelectorAll('[data-action="cancelNewModelProject"]').forEach(button =>
-    button.addEventListener('click', () => dialog.close()));
+  dialog.addEventListener('keydown', (event) => {
+    if (shortcutMatches(event, 'dismiss')) closeMenus();
+  });
+  dialog
+    .querySelectorAll('[data-action="cancelNewModelProject"]')
+    .forEach((button) => button.addEventListener('click', () => dialog.close()));
   bindDialogDrag(dialog, dialog.querySelector('.dialog-heading'));
 
-  form.addEventListener('submit', event => {
+  form.addEventListener('submit', (event) => {
     event.preventDefault();
     if (!format) return;
     try {
@@ -70,13 +84,16 @@ export function createNewProjectDialog({ $, language, createProject, toast }) {
         snap: $('#newModelSnap').value,
         historyLimit: $('#newModelHistoryLimit').value,
         description: $('#newModelDescription').value,
-        uvMode, javaBlockVersion: javaVersion,
+        uvMode,
+        javaBlockVersion: javaVersion,
         javaBlockBoundsEnabled: !$('#newModelJavaBoundsDisabled').checked,
         geckoLib: $('#newModelGecko').checked
       });
       createProject(format, data);
       dialog.close();
-    } catch (error) { toast(error.message); }
+    } catch (error) {
+      toast(error.message);
+    }
   });
 
   function open(nextFormat) {
@@ -98,14 +115,27 @@ export function createNewProjectDialog({ $, language, createProject, toast }) {
     $('#newModelJavaVersionRow').hidden = !javaBlock;
     $('#newModelJavaBoundsRow').hidden = !javaBlock;
     $('#newModelJavaBoundsDisabled').checked = !defaults.javaBlockBoundsEnabled;
-    if (javaBlock) picker($('#newModelJavaVersionButton'), $('#newModelJavaVersionMenu'),
-      JAVA_BLOCK_VERSIONS, javaVersion, value => { javaVersion = value; });
+    if (javaBlock)
+      picker(
+        $('#newModelJavaVersionButton'),
+        $('#newModelJavaVersionMenu'),
+        JAVA_BLOCK_VERSIONS,
+        javaVersion,
+        (value) => {
+          javaVersion = value;
+        }
+      );
     const modes = availableUvModes(format);
     $('#newModelUvFixedRow').hidden = modes.length !== 1;
-    $('#newModelUvPickerRow').hidden = modes.length === 1;
+    $('#newModelUvPickerRow').hidden = modes.length <= 1;
+    $('#newModelSnap').closest('label').hidden = format.id === ModelFormatId.IMAGE;
+    for (const id of ['newModelTextureWidth', 'newModelTextureHeight'])
+      $(`#${id}`).closest('label').querySelector('small').hidden = format.id === ModelFormatId.IMAGE;
     if (modes.length === 1) $('#newModelUvFixedRow').querySelector('output').textContent = modes[0].label;
-    else picker($('#newModelUvButton'), $('#newModelUvMenu'), modes, uvMode,
-      value => { uvMode = value; });
+    else
+      picker($('#newModelUvButton'), $('#newModelUvMenu'), modes, uvMode, (value) => {
+        uvMode = value;
+      });
     closeMenus();
     for (const property of ['left', 'top', 'position', 'margin']) dialog.style.removeProperty(property);
     dialog.showModal();

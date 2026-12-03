@@ -6,7 +6,10 @@ const PREFIXES = [
   ['Unsupported particle component: ', 'ui.particles-unsupported-component']
 ];
 const EXACT = new Map([
-  ['Particle terrain checks require a game-world provider; editor preview has no Minecraft blocks', 'ui.particles-no-terrain'],
+  [
+    'Particle terrain checks require a game-world provider; editor preview has no Minecraft blocks',
+    'ui.particles-no-terrain'
+  ],
   ['Dynamic Minecraft item/block atlas uses a neutral texture in editor preview', 'ui.particles-dynamic-atlas'],
   ['Bound parametric particles require emitter_local_space.position', 'ui.particles-parametric-local'],
   ['Particle emitter limit reached', 'ui.particles-emitter-limit'],

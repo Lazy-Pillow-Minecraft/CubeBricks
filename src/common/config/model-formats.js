@@ -1,4 +1,5 @@
 import { ModelFormatRegistry } from '../core/model-format-registry.js';
+import { createParticleEditorData } from '../../particles/editor-data.js';
 
 export const ModelFormatId = Object.freeze({
   GENERIC: 'generic_model',
@@ -8,6 +9,7 @@ export const ModelFormatId = Object.freeze({
   BEDROCK_BLOCK: 'bedrock_block',
   MODDED_ENTITY: 'modded_entity',
   MINECRAFT_SKIN: 'minecraft_skin',
+  PARTICLE: 'bedrock_particle',
   GECKOLIB: 'geckolib_animated_model'
 });
 
@@ -54,9 +56,8 @@ modelFormatRegistry.registerMany([
     category: 'general',
     icon: 'image',
     blockbenchFormat: 'image',
-    status: 'placeholder',
-    placeholderReason: '圖像編輯尚未實現',
     snap: standardSnap,
+    createProject: () => ({ elements: [], groups: [], outliner: [] }),
     defaults: { uvMode: 'face', textureSize: [16, 16], renderType: 'cutout', cullFaces: false },
     capabilities: {
       elements: [],
@@ -144,8 +145,38 @@ modelFormatRegistry.registerMany([
     aliases: ['minecraft_skin'],
     snap: standardSnap,
     defaults: { uvMode: 'box', textureSize: [64, 64], renderType: 'cutout', cullFaces: false },
-    capabilities: { ...cubeCapabilities, elements: ['cube', 'group', 'locator'], locators: true,
-      animation: false, singleTexture: false }
+    capabilities: {
+      ...cubeCapabilities,
+      elements: ['cube', 'group', 'locator'],
+      locators: true,
+      animation: false,
+      singleTexture: false
+    }
+  },
+  {
+    id: ModelFormatId.PARTICLE,
+    name: 'ui.particle-project',
+    category: 'minecraft',
+    icon: 'particle',
+    blockbenchFormat: 'bedrock_particle',
+    aliases: ['particle'],
+    snap: standardSnap,
+    defaults: { uvMode: 'face', textureSize: [16, 16], renderType: 'translucent', cullFaces: false },
+    createProject: () => ({
+      elements: [],
+      groups: [],
+      outliner: [],
+      formatData: { particleEditor: createParticleEditorData() }
+    }),
+    capabilities: {
+      elements: [],
+      meshes: false,
+      locators: false,
+      animation: false,
+      texturePainting: false,
+      boxUv: false,
+      faceUv: false
+    }
   },
   {
     id: ModelFormatId.GECKOLIB,

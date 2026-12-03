@@ -1,6 +1,8 @@
 // Hidden, isolated WebGL verification; never opens or changes user projects.
 const { app, BrowserWindow } = require('electron');
-const fs = require('node:fs'), path = require('node:path'), os = require('node:os');
+const fs = require('node:fs'),
+  path = require('node:path'),
+  os = require('node:os');
 const { pathToFileURL } = require('node:url');
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'cubebricks-face-culling-'));
 app.setPath('userData', profile);
@@ -13,7 +15,9 @@ app.whenReady().then(async () => {
   fs.writeFileSync(page, '<!doctype html><meta charset="utf-8"><body style="margin:0">');
   try {
     const win = new BrowserWindow({
-      show: false, width: 400, height: 400,
+      show: false,
+      width: 400,
+      height: 400,
       webPreferences: { backgroundThrottling: false, contextIsolation: true }
     });
     await win.loadFile(page);
@@ -60,7 +64,9 @@ app.whenReady().then(async () => {
       return {checks:checks.filter((message,index)=>index===checks.indexOf(message)),samples:checks.length};
     })()`);
     report = { ok: true, ...checks };
-  } catch (error) { report = { ok: false, error: error.stack }; }
+  } catch (error) {
+    report = { ok: false, error: error.stack };
+  }
   fs.writeFileSync(path.join(directory, 'face-culling-preview.json'), JSON.stringify(report, null, 2));
   console.log(JSON.stringify(report));
   app.exit(report.ok ? 0 : 1);

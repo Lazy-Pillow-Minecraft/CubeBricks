@@ -1,7 +1,7 @@
 // Use the actual desktop journal and preload in an isolated, invisible process.
 // The BrowserWindow wrapper forces show:false before construction.
 const fs=require('node:fs/promises'),syncFs=require('node:fs'),path=require('node:path');
-const root=path.resolve(__dirname,'../..'),parent=path.join(root,'build/tutorial-native');
+const root=path.resolve(__dirname,"../.."),parent=path.join(root,'build/tutorial-native');
 const archive='D:/CubeBricks-Tutorial-Originals/0.2.4-beta-20261130';
 if(!process.versions.electron){
   (async()=>{

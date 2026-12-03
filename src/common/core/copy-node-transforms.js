@@ -3,8 +3,11 @@
 const nodeKey = (modifier, node) => `${modifier.uid}:${node.uid}`;
 
 export function captureSiblingCopyNodes(owner) {
-  return new Map((owner.modifiers || []).filter(modifier => modifier.type === 'element_copy')
-    .flatMap(modifier => (modifier.nodes || []).map(node => [nodeKey(modifier, node), [...node.position]])));
+  return new Map(
+    (owner.modifiers || [])
+      .filter((modifier) => modifier.type === 'element_copy')
+      .flatMap((modifier) => (modifier.nodes || []).map((node) => [nodeKey(modifier, node), [...node.position]]))
+  );
 }
 
 export function translateSiblingCopyNodes(owner, delta, baseline = null) {

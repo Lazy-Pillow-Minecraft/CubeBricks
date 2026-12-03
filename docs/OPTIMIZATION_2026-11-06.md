@@ -71,7 +71,7 @@
 - `scripts/audit-animation-performance.cjs`：支持 `--render`、`--pixels`、`--suffix=名称`。
 - `scripts/audit-workflow-performance.cjs`：真实撤销、分支保存和缓存释放；支持 `--suffix=名称`。
 - `scripts/profile-viewport-input.cjs`：真实应用视角测试。
-- `scripts/test-optimization-caches.mjs`：缓存上限、失效、快照隔离、索引回退、去重及组拖动提交。
+- `scripts/tests/model/test-optimization-caches.mjs`：缓存上限、失效、快照隔离、索引回退、去重及组拖动提交。
 
 量测原始文件在 Git 忽略的 `build/performance/`，包括 `modifier-comparison-2026-11-06.json`、`camera-1000-2026-11-06.json`、带 `-final` 后缀的性能报告，以及 `optimization-rendering.json`。
 

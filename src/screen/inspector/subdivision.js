@@ -1,12 +1,19 @@
 // Generated cubes stay in the live hierarchy only during subdivision editing.
 export function createSubdivisionController({
-  state, sceneRenderer, setTool, renderAll, updateToolVisibility,
-  invalidateAllRenderGeometry, toast
+  state,
+  sceneRenderer,
+  setTool,
+  renderAll,
+  updateToolVisibility,
+  invalidateAllRenderGeometry,
+  toast
 }) {
   let subdivisionSession = null;
 
   function isProceduralShape(item) {
-    return Boolean(item && item.type !== 'cube' && typeof item.toCubes === 'function' && typeof item.toBaseCubes === 'function');
+    return Boolean(
+      item && item.type !== 'cube' && typeof item.toCubes === 'function' && typeof item.toBaseCubes === 'function'
+    );
   }
 
   function subdivisionOwner(item) {
@@ -20,11 +27,26 @@ export function createSubdivisionController({
     const patch = {};
     for (const field of ['position', 'size', 'pivot', 'rotation']) {
       const delta = cube[field].map((value, axis) => Number(value) - Number(base[field][axis]));
-      if (delta.some(value => Math.abs(value) > 1e-8)) patch[`${field}Delta`] = delta;
+      if (delta.some((value) => Math.abs(value) > 1e-8)) patch[`${field}Delta`] = delta;
     }
     const inflateDelta = Number(cube.inflate || 0) - Number(base.inflate || 0);
     if (Math.abs(inflateDelta) > 1e-8) patch.inflateDelta = inflateDelta;
-    for (const field of ['name', 'unnamed', 'uvMode', 'uvNormalized', 'uv', 'uvScale', 'mirrorUv', 'faces', 'autoUv', 'exported', 'locked', 'shade', 'visible', 'color']) {
+    for (const field of [
+      'name',
+      'unnamed',
+      'uvMode',
+      'uvNormalized',
+      'uv',
+      'uvScale',
+      'mirrorUv',
+      'faces',
+      'autoUv',
+      'exported',
+      'locked',
+      'shade',
+      'visible',
+      'color'
+    ]) {
       if (JSON.stringify(cube[field]) !== JSON.stringify(base[field])) patch[field] = structuredClone(cube[field]);
     }
     return Object.keys(patch).length ? patch : null;
@@ -72,8 +94,8 @@ export function createSubdivisionController({
     if (!subdivisionSession) return;
     syncSubdivisionEdits();
     const ownerUid = subdivisionSession.ownerUid;
-    const transientUids = new Set(subdivisionSession.cubes.map(cube => cube.uid));
-    state.project.elements = state.project.elements.filter(element => !transientUids.has(element.uid));
+    const transientUids = new Set(subdivisionSession.cubes.map((cube) => cube.uid));
+    state.project.elements = state.project.elements.filter((element) => !transientUids.has(element.uid));
     state.project.invalidateHierarchyIndex();
     sceneRenderer.invalidateLockState();
     subdivisionSession = null;
@@ -92,9 +114,18 @@ export function createSubdivisionController({
   }
 
   return {
-    get subdivisionSession() { return subdivisionSession; },
-    set subdivisionSession(value) { subdivisionSession = value; },
-    isProceduralShape, subdivisionOwner, subdivisionPatch,
-    syncSubdivisionEdits, enterSubdivisionEdit, exitSubdivisionEdit, discardSubdivisionEdits
+    get subdivisionSession() {
+      return subdivisionSession;
+    },
+    set subdivisionSession(value) {
+      subdivisionSession = value;
+    },
+    isProceduralShape,
+    subdivisionOwner,
+    subdivisionPatch,
+    syncSubdivisionEdits,
+    enterSubdivisionEdit,
+    exitSubdivisionEdit,
+    discardSubdivisionEdits
   };
 }

@@ -16,35 +16,86 @@ const EXACT = new Map([
   ['"&" not followed by another "&"', 'ui.molang-error-double-and'],
   ['"|" not followed by another "|"', 'ui.molang-error-double-or']
 ]);
-const SYMBOLS = { LEFT_PARENT: '(', RIGHT_PARENT: ')', CURLY_LEFT: '{', CURLY_RIGHT: '}', ARRAY_LEFT: '[', ARRAY_RIGHT: ']',
-  COMMA: ',', SEMICOLON: ';', PLUS: '+', MINUS: '-', ASTERISK: '*', SLASH: '/', EQUALS: '=', ASSIGN: '=', BANG: '!',
-  GREATER: '>', SMALLER: '<', QUESTION: '?', COLON: ':', AND: '&', OR: '|',
-  LOOP: 'loop', FOR_EACH: 'for_each', RETURN: 'return', BREAK: 'break', CONTINUE: 'continue', TRUE: 'true', FALSE: 'false' };
-const TYPES = { number: 'number', NumericExpression: 'number', boolean: 'boolean', BooleanExpression: 'boolean',
-  string: 'string', StringExpression: 'string', undefined: 'undefined', object: 'object', NameExpression: 'name', EOF: 'end',
-  NAME: 'name', NUMBER: 'number', STRING: 'string', GenericOperatorExpression: 'expression', GroupExpression: 'expression',
-  FunctionExpression: 'function', VoidExpression: 'undefined' };
+const SYMBOLS = {
+  LEFT_PARENT: '(',
+  RIGHT_PARENT: ')',
+  CURLY_LEFT: '{',
+  CURLY_RIGHT: '}',
+  ARRAY_LEFT: '[',
+  ARRAY_RIGHT: ']',
+  COMMA: ',',
+  SEMICOLON: ';',
+  PLUS: '+',
+  MINUS: '-',
+  ASTERISK: '*',
+  SLASH: '/',
+  EQUALS: '=',
+  ASSIGN: '=',
+  BANG: '!',
+  GREATER: '>',
+  SMALLER: '<',
+  QUESTION: '?',
+  COLON: ':',
+  AND: '&',
+  OR: '|',
+  LOOP: 'loop',
+  FOR_EACH: 'for_each',
+  RETURN: 'return',
+  BREAK: 'break',
+  CONTINUE: 'continue',
+  TRUE: 'true',
+  FALSE: 'false'
+};
+const TYPES = {
+  number: 'number',
+  NumericExpression: 'number',
+  boolean: 'boolean',
+  BooleanExpression: 'boolean',
+  string: 'string',
+  StringExpression: 'string',
+  undefined: 'undefined',
+  object: 'object',
+  NameExpression: 'name',
+  EOF: 'end',
+  NAME: 'name',
+  NUMBER: 'number',
+  STRING: 'string',
+  GenericOperatorExpression: 'expression',
+  GroupExpression: 'expression',
+  FunctionExpression: 'function',
+  VoidExpression: 'undefined'
+};
 
 function typeName(value, t) {
   const type = TYPES[value];
   return type ? t(`ui.molang-type-${type}`) : value;
 }
-function tokenName(value, t) { return SYMBOLS[value] || typeName(value, t); }
+function tokenName(value, t) {
+  return SYMBOLS[value] || typeName(value, t);
+}
 
 // Keep diagnostics and source language-neutral in storage/runtime. Only the
 // presentation layer translates explanations; names and source stay verbatim.
 export function molangDiagnosticText(issue, t) {
   const detail = String(issue.detail || '');
   if (issue.code === 'unavailable') {
-    const kind = detail.startsWith('query.') ? 'query' : detail.startsWith('context.') ? 'context'
-      : detail.startsWith('math.') ? 'function' : detail.startsWith('array.') ? 'array' : 'data';
+    const kind = detail.startsWith('query.')
+      ? 'query'
+      : detail.startsWith('context.')
+        ? 'context'
+        : detail.startsWith('math.')
+          ? 'function'
+          : detail.startsWith('array.')
+            ? 'array'
+            : 'data';
     return t(`ui.molang-error-missing-${kind}`, [detail]);
   }
   if (EXACT.has(detail)) return t(EXACT.get(detail));
   let match;
   if ((match = detail.match(/^Expected token "([^"]+)" and found "([^"]+)"$/)))
     return t('ui.molang-error-expected-token', [tokenName(match[1], t), tokenName(match[2], t)]);
-  if ((match = detail.match(/^Cannot parse (\S+) expression/))) return t('ui.molang-error-unexpected-token', [tokenName(match[1], t)]);
+  if ((match = detail.match(/^Cannot parse (\S+) expression/)))
+    return t('ui.molang-error-unexpected-token', [tokenName(match[1], t)]);
   if ((match = detail.match(/^Unknown (?:prefix operator|infix parselet): "([^"]+)"$/)))
     return t('ui.molang-error-unknown-operator', [tokenName(match[1], t)]);
   if ((match = detail.match(/^(loop|for_each|function)\(\) called without arguments$/)))
@@ -56,12 +107,19 @@ export function molangDiagnosticText(issue, t) {
   if ((match = detail.match(/^First loop\(\) argument must be of type number, received "(.*?)"$/)))
     return t('ui.molang-error-argument-type', ['loop', 1, typeName('number', t), typeName(match[1], t)]);
   if ((match = detail.match(/^(First|Second) for_each\(\) argument must be (a variable|an array), received "(.*?)"$/)))
-    return t('ui.molang-error-argument-type', ['for_each', match[1] === 'First' ? 1 : 2,
-      t(match[2] === 'a variable' ? 'ui.molang-type-name' : 'ui.molang-type-array'), typeName(match[3], t)]);
-  if ((match = detail.match(/^(.*?) is not callable!$/))) return t('ui.molang-error-not-callable', [typeName(match[1], t)]);
-  if ((match = detail.match(/^"(.*?)" is not an array$/))) return t('ui.molang-error-not-array', [typeName(match[1], t)]);
+    return t('ui.molang-error-argument-type', [
+      'for_each',
+      match[1] === 'First' ? 1 : 2,
+      t(match[2] === 'a variable' ? 'ui.molang-type-name' : 'ui.molang-type-array'),
+      typeName(match[3], t)
+    ]);
+  if ((match = detail.match(/^(.*?) is not callable!$/)))
+    return t('ui.molang-error-not-callable', [typeName(match[1], t)]);
+  if ((match = detail.match(/^"(.*?)" is not an array$/)))
+    return t('ui.molang-error-not-array', [typeName(match[1], t)]);
   if (detail.startsWith('No closing bracket for opening bracket')) return t('ui.molang-error-missing-bracket');
-  if ((match = detail.match(/^Cannot assign to (.*)$/))) return t('ui.molang-error-invalid-assignment', [typeName(match[1], t)]);
+  if ((match = detail.match(/^Cannot assign to (.*)$/)))
+    return t('ui.molang-error-invalid-assignment', [typeName(match[1], t)]);
   if ((match = detail.match(/^Cannot use numeric operators for expression "([\s\S]*)"$/)))
     return t('ui.molang-error-numeric-operands', [match[1]]);
   if ((match = detail.match(/^Cannot use "(.*?)" operator in front of (\S+) "([\s\S]*)"$/)))

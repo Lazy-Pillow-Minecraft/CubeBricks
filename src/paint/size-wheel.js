@@ -1,29 +1,46 @@
-import { PAINT_SHAPE_TOOLS } from '../editor/tool-registry.js';
+import { PAINT_SHAPE_TOOLS, PAINT_BRUSH_TOOLS } from '../editor/tool-registry.js';
 import { shortcutHeld } from '../screen/shortcuts.js';
 
 export const PAINT_SIZE_WHEEL_COOLDOWN_MS = 200;
 
 // Shared by the 2D and 3D surfaces, before either surface handles navigation.
-export function createPaintSizeWheelHandler({ state, sceneCanvas, texturePreview, sizeInput, updateToolOptions, updateTextureBrushCursor,
-  now = () => performance.now() }) {
-  let remainder = 0, previousAt = 0, previousSurface = null, previousTool = null;
+export function createPaintSizeWheelHandler({
+  state,
+  sceneCanvas,
+  texturePreview,
+  sizeInput,
+  updateToolOptions,
+  updateTextureBrushCursor,
+  now = () => performance.now()
+}) {
+  let remainder = 0,
+    previousAt = 0,
+    previousSurface = null,
+    previousTool = null;
   let blockedUntil = -Infinity;
   const middlePointers = new Map();
   const NodeClass = sceneCanvas.ownerDocument?.defaultView?.Node;
-  const surfaceFor = target => {
+  const surfaceFor = (target) => {
     if (NodeClass && !(target instanceof NodeClass)) return null;
     return sceneCanvas.contains(target) ? sceneCanvas : texturePreview.contains(target) ? texturePreview : null;
   };
-  const finishMiddle = id => {
+  const finishMiddle = (id) => {
     if (middlePointers.get(id)) blockedUntil = now() + PAINT_SIZE_WHEEL_COOLDOWN_MS;
     middlePointers.delete(id);
   };
-  const handle = event => {
+  const handle = (event) => {
     const surface = surfaceFor(event.target);
     const delta = Number(event.deltaY || event.deltaX || 0);
-    if (event.defaultPrevented || state.mode !== 'paint' || !surface || !Number.isFinite(delta) || !delta
-      || !shortcutHeld('brushSizeWheel', event) || shortcutHeld('temporaryEyedropper', event)
-      || !(state.tool === 'brush' || PAINT_SHAPE_TOOLS.includes(state.tool))) {
+    if (
+      event.defaultPrevented ||
+      state.mode !== 'paint' ||
+      !surface ||
+      !Number.isFinite(delta) ||
+      !delta ||
+      !shortcutHeld('brushSizeWheel', event) ||
+      shortcutHeld('temporaryEyedropper', event) ||
+      !(PAINT_BRUSH_TOOLS.includes(state.tool) || PAINT_SHAPE_TOOLS.includes(state.tool))
+    ) {
       remainder = 0;
       return false;
     }
@@ -35,18 +52,27 @@ export function createPaintSizeWheelHandler({ state, sceneCanvas, texturePreview
       remainder = 0;
       return true;
     }
-    if (surface !== previousSurface || state.tool !== previousTool || stamp - previousAt > 180
-      || Math.sign(remainder) !== Math.sign(delta)) remainder = 0;
-    previousSurface = surface; previousTool = state.tool; previousAt = stamp;
+    if (
+      surface !== previousSurface ||
+      state.tool !== previousTool ||
+      stamp - previousAt > 180 ||
+      Math.sign(remainder) !== Math.sign(delta)
+    )
+      remainder = 0;
+    previousSurface = surface;
+    previousTool = state.tool;
+    previousAt = stamp;
     // Normalize mouse notches; accumulate fine trackpad motion instead of
     // treating each tiny delta as an entire pixel of brush-size change.
     remainder += event.deltaMode || Math.abs(delta) >= 40 ? Math.sign(delta) * 40 : delta;
     const ticks = Math.trunc(remainder / 40);
     remainder -= ticks * 40;
     if (!ticks) return true;
-    const current = state.tool === 'brush' ? state.paintBrushSize : state.paintToolSettings[state.tool].size;
+    const current = PAINT_BRUSH_TOOLS.includes(state.tool)
+      ? state.paintBrushSize
+      : state.paintToolSettings[state.tool].size;
     const size = Math.max(1, Math.min(64, (Math.round(Number(current)) || 1) - ticks));
-    if (state.tool === 'brush') state.paintBrushSize = size;
+    if (PAINT_BRUSH_TOOLS.includes(state.tool)) state.paintBrushSize = size;
     else state.paintToolSettings[state.tool].size = size;
     sizeInput.value = String(size);
     updateToolOptions();
@@ -55,7 +81,7 @@ export function createPaintSizeWheelHandler({ state, sceneCanvas, texturePreview
   };
   // This only guards the size-wheel shortcut. Camera/texture panning is never
   // delayed, including a Shift press halfway through an existing middle drag.
-  handle.observeNavigation = event => {
+  handle.observeNavigation = (event) => {
     const id = event.pointerId ?? 0;
     if (event.type === 'blur') {
       if (event.currentTarget && event.target !== event.currentTarget) return;
@@ -71,7 +97,8 @@ export function createPaintSizeWheelHandler({ state, sceneCanvas, texturePreview
       return;
     }
     if (event.type === 'pointerdown') {
-      if (state.mode === 'paint' && event.button === 1 && surfaceFor(event.target)) middlePointers.set(id, event.shiftKey === true);
+      if (state.mode === 'paint' && event.button === 1 && surfaceFor(event.target))
+        middlePointers.set(id, event.shiftKey === true);
     } else if (event.type === 'pointermove' && middlePointers.has(id)) {
       if (Number.isFinite(event.buttons) && !(event.buttons & 4)) finishMiddle(id);
       else if (event.shiftKey) middlePointers.set(id, true);

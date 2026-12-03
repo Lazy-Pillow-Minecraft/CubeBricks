@@ -1,6 +1,8 @@
 // Full-app verification in a hidden window and an isolated temporary workspace.
 const { app, BrowserWindow } = require('electron');
-const fs = require('node:fs'), path = require('node:path'), os = require('node:os');
+const fs = require('node:fs'),
+  path = require('node:path'),
+  os = require('node:os');
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'cubebricks-layer-commands-'));
 app.setPath('userData', profile);
 app.setPath('sessionData', profile);
@@ -13,7 +15,7 @@ app.whenReady().then(async () => {
   let report;
   try {
     const contents = BrowserWindow.getAllWindows()[0].webContents;
-    if (contents.isLoading()) await new Promise(resolve => contents.once('did-finish-load', resolve));
+    if (contents.isLoading()) await new Promise((resolve) => contents.once('did-finish-load', resolve));
     report = await contents.executeJavaScript(`(async()=>{
       const $=selector=>document.querySelector(selector),checks=[],wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
       const check=(value,message)=>{if(!value)throw Error(message);checks.push(message);};
@@ -85,7 +87,7 @@ app.whenReady().then(async () => {
       check(state.project.elements.length===1,'layer shortcuts do not copy model elements');
       menu(asset().activeLayerUid);check(!$('#contextMenu').closest('dialog'),'context menu also works in the dock');
 
-      const {createLayerCommands}=await import('./texture/layer-commands.js');
+      const {createLayerCommands}=await import('./texture/layers/layer-commands.js');
       const frames=await import('./common/core/frame-links.js');
       const blue=make(255);blue.getContext('2d').fillStyle='blue';blue.getContext('2d').fillRect(0,0,4,4);
       const a={_uid:'isolated-a',layers:[{uid:'isolated-ink',name:'Ink',source:ink.toDataURL()}],activeLayerUid:'isolated-ink'},
@@ -109,7 +111,9 @@ app.whenReady().then(async () => {
       check(await commands.binarizeAlpha()===false&&history.length===afterBinary,'already binary alpha adds no redundant undo operation');
       return {ok:true,checks};
     })()`);
-  } catch (error) { report = { ok: false, error: error.stack }; }
+  } catch (error) {
+    report = { ok: false, error: error.stack };
+  }
   const directory = path.resolve('build/performance');
   fs.mkdirSync(directory, { recursive: true });
   fs.writeFileSync(path.join(directory, 'layer-commands.json'), JSON.stringify(report, null, 2));

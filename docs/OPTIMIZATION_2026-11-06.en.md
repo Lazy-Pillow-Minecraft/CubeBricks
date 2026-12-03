@@ -71,7 +71,7 @@ Reproducible scripts:
 - `scripts/audit-animation-performance.cjs`: supports `--render`, `--pixels`, and `--suffix=name`.
 - `scripts/audit-workflow-performance.cjs`: real undo, branch persistence, and cache cleanup; supports `--suffix=name`.
 - `scripts/profile-viewport-input.cjs`: real-application camera profiling.
-- `scripts/test-optimization-caches.mjs`: bounds, invalidation, snapshot isolation, index fallback, deduplication, and group drag commit tests.
+- `scripts/tests/model/test-optimization-caches.mjs`: bounds, invalidation, snapshot isolation, index fallback, deduplication, and group drag commit tests.
 
 Raw results are in the Git-ignored `build/performance/` directory, including `modifier-comparison-2026-11-06.json`, `camera-1000-2026-11-06.json`, performance reports ending in `-final`, and `optimization-rendering.json`.
 

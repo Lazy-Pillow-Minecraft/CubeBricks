@@ -9,7 +9,9 @@ export function tiledFacePaintCoordinates(hit, cube, faceName) {
   const vAxis = hit.facePoints[2].map((value, axis) => value - origin[axis]);
   const offset = hit.point.map((value, axis) => value - origin[axis]);
   const [offsetX, offsetY, width, height] = faceTilingValues(cube.faces?.[faceName]);
-  const uu = dot3(uAxis, uAxis), uv = dot3(uAxis, vAxis), vv = dot3(vAxis, vAxis);
+  const uu = dot3(uAxis, uAxis),
+    uv = dot3(uAxis, vAxis),
+    vv = dot3(vAxis, vAxis);
   const determinant = uu * vv - uv * uv;
   if (Math.abs(determinant) < 1e-12) return null;
   const u = (dot3(offset, uAxis) * vv - dot3(offset, vAxis) * uv) / determinant;
@@ -21,16 +23,20 @@ export function tiledFacePaintPoint(hit, cube, faceName, canvas, wrap = true) {
   const coordinates = tiledFacePaintCoordinates(hit, cube, faceName);
   if (!coordinates) return null;
   const point = coordinates.map(Math.floor);
-  return wrap ? point.map((value, axis) => {
-    const period = axis ? canvas.height : canvas.width;
-    return ((value % period) + period) % period;
-  }) : point;
+  return wrap
+    ? point.map((value, axis) => {
+        const period = axis ? canvas.height : canvas.width;
+        return ((value % period) + period) % period;
+      })
+    : point;
 }
 
 export function tiledFacePaintBounds(cube, faceName) {
   const [offsetX, offsetY, width, height] = faceTilingValues(cube.faces?.[faceName]);
   return {
-    minU: Math.floor(offsetX), minV: Math.floor(offsetY),
-    maxU: Math.ceil(offsetX + width), maxV: Math.ceil(offsetY + height)
+    minU: Math.floor(offsetX),
+    minV: Math.floor(offsetY),
+    maxU: Math.ceil(offsetX + width),
+    maxV: Math.ceil(offsetY + height)
   };
 }

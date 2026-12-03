@@ -1,0 +1,10 @@
+{
+  "singleQuote": true,
+  "quoteProps": "preserve",
+  "printWidth": 120,
+  "tabWidth": 2,
+  "trailingComma": "none",
+  "endOfLine": "lf",
+  "embeddedLanguageFormatting": "off",
+  "htmlWhitespaceSensitivity": "strict"
+}

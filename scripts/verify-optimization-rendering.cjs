@@ -1,25 +1,35 @@
 // Pixel comparison against the previous compositor and non-indexed renderer.
 // Always uses a hidden window, temporary profile, and generated fixtures.
 const { app, BrowserWindow } = require('electron');
-const fs = require('node:fs'), path = require('node:path'), os = require('node:os');
+const fs = require('node:fs'),
+  path = require('node:path'),
+  os = require('node:os');
 const { execFileSync } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'cubebricks-optimization-verify-'));
-const baseline = process.argv.find(value => value.startsWith('--baseline='))?.slice(11)
-  || 'a6dfa154184cd15f4d84a511ab39913865ccd6f3';
+const baseline =
+  process.argv.find((value) => value.startsWith('--baseline='))?.slice(11) ||
+  'a6dfa154184cd15f4d84a511ab39913865ccd6f3';
 app.setPath('userData', profile);
 app.setPath('sessionData', profile);
 app.whenReady().then(async () => {
   let report;
   try {
-    const original = execFileSync('git', ['show', `${baseline}:src/common/core/texture-features.js`], { encoding: 'utf8' });
+    const original = execFileSync('git', ['show', `${baseline}:src/common/core/texture-features.js`], {
+      encoding: 'utf8'
+    });
     const start = original.indexOf('export function compositeLayers(');
     const end = original.indexOf('\n// A group', start);
     if (start < 0 || end < 0) throw Error('Missing baseline compositor');
     const legacy = original.slice(start, end).replace('export function', 'function');
     const page = path.join(profile, 'verify.html');
     fs.writeFileSync(page, '<!doctype html><body style="margin:0">');
-    const win = new BrowserWindow({ show: false, width: 400, height: 400, webPreferences: { backgroundThrottling: false } });
+    const win = new BrowserWindow({
+      show: false,
+      width: 400,
+      height: 400,
+      webPreferences: { backgroundThrottling: false }
+    });
     await win.loadFile(page);
     const root = pathToFileURL(path.resolve('src')).href;
     const checks = await win.webContents.executeJavaScript(`(async()=>{
@@ -84,7 +94,9 @@ app.whenReady().then(async () => {
       return checks;
     })()`);
     report = { ok: true, baseline, checks };
-  } catch (error) { report = { ok: false, error: error.stack }; }
+  } catch (error) {
+    report = { ok: false, error: error.stack };
+  }
   fs.mkdirSync(path.resolve('build/performance'), { recursive: true });
   fs.writeFileSync(path.resolve('build/performance/optimization-rendering.json'), JSON.stringify(report, null, 2));
   console.log(JSON.stringify(report));

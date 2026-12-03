@@ -13,22 +13,34 @@ export function molangIndentEdit(source, start, end, key, outdent = false) {
     const text = first + (inside && after.startsWith('}') ? '\n' + indent : '');
     return { start, end, text, selectionStart: start + first.length, selectionEnd: start + first.length };
   }
-  if (start === end && !outdent) return {
-    start, end, text: INDENT, selectionStart: start + INDENT.length, selectionEnd: start + INDENT.length
-  };
+  if (start === end && !outdent)
+    return {
+      start,
+      end,
+      text: INDENT,
+      selectionStart: start + INDENT.length,
+      selectionEnd: start + INDENT.length
+    };
   const lastLine = end > start && source[end - 1] === '\n' ? end - 1 : end;
   const replaceEnd = source.indexOf('\n', lastLine);
   const limit = replaceEnd < 0 ? source.length : replaceEnd;
   const lines = source.slice(lineStart, limit).split('\n');
-  let firstDelta = 0, totalDelta = 0;
-  const text = lines.map((line, index) => {
-    const removed = outdent ? (line.match(/^(?: {1,2}|\t)/)?.[0].length || 0) : 0;
-    const delta = outdent ? -removed : INDENT.length;
-    if (!index) firstDelta = delta;
-    totalDelta += delta;
-    return outdent ? line.slice(removed) : INDENT + line;
-  }).join('\n');
-  return { start: lineStart, end: limit, text,
+  let firstDelta = 0,
+    totalDelta = 0;
+  const text = lines
+    .map((line, index) => {
+      const removed = outdent ? line.match(/^(?: {1,2}|\t)/)?.[0].length || 0 : 0;
+      const delta = outdent ? -removed : INDENT.length;
+      if (!index) firstDelta = delta;
+      totalDelta += delta;
+      return outdent ? line.slice(removed) : INDENT + line;
+    })
+    .join('\n');
+  return {
+    start: lineStart,
+    end: limit,
+    text,
     selectionStart: Math.max(lineStart, start + firstDelta),
-    selectionEnd: Math.max(lineStart, end + (start === end ? firstDelta : totalDelta)) };
+    selectionEnd: Math.max(lineStart, end + (start === end ? firstDelta : totalDelta))
+  };
 }

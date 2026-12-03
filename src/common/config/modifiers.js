@@ -8,7 +8,16 @@ modifierRegistry.register({
   constrainFormat: constrainSymmetryFormat,
   label: '對稱',
   allowMultiple: true,
-  targets: ['group', 'cube', 'polygon_prism', 'dodecahedron', 'truncated_icosahedron', 'bezier2d', 'bezier3d', 'locator'],
+  targets: [
+    'group',
+    'cube',
+    'polygon_prism',
+    'dodecahedron',
+    'truncated_icosahedron',
+    'bezier2d',
+    'bezier3d',
+    'locator'
+  ],
   createDefault: () => ({
     mode: 'axes',
     axes: { x: true, y: false, z: false },
@@ -31,4 +40,3 @@ modifierRegistry.register({
   targets: ['group', 'cube', 'polygon_prism', 'dodecahedron', 'truncated_icosahedron', 'bezier2d', 'bezier3d'],
   createDefault: () => ({ nodes: [] })
 });
-

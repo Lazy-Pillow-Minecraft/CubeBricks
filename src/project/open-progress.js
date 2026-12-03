@@ -7,9 +7,14 @@ export function beginProjectOpenProgress({ waitForProgress = false } = {}) {
   if (bar) bar.value = 0;
   if (status) status.textContent = '正在載入項目…';
   if (percent) percent.textContent = '0%';
-  if (dialog) dialog.oncancel = event => event.preventDefault();
+  if (dialog) dialog.oncancel = (event) => event.preventDefault();
   let timer = null;
-  const start = () => { if (timer === null) timer = setTimeout(() => { if (dialog && !dialog.open) dialog.showModal(); }, 500); };
+  const start = () => {
+    if (timer === null)
+      timer = setTimeout(() => {
+        if (dialog && !dialog.open) dialog.showModal();
+      }, 500);
+  };
   if (!waitForProgress) start();
   const unsubscribe = window.cubeBricksDesktop?.onProjectOpenProgress?.(({ value, label }) => {
     start();

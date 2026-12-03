@@ -21,16 +21,22 @@ export class OperatorRegistry {
     return normalized;
   }
 
-  get(id) { return this.definitions.get(id) || null; }
+  get(id) {
+    return this.definitions.get(id) || null;
+  }
 
   supports(id, targetType) {
     const definition = this.get(id);
-    return Boolean(definition && (definition.targets.includes('*') || definition.targets.includes(targetType)
-      || shapeRegistry.get(targetType)?.external && definition.targets.includes('polygon_prism')));
+    return Boolean(
+      definition &&
+        (definition.targets.includes('*') ||
+          definition.targets.includes(targetType) ||
+          (shapeRegistry.get(targetType)?.external && definition.targets.includes('polygon_prism')))
+    );
   }
 
   listFor(targetType) {
-    return [...this.definitions.values()].filter(definition => this.supports(definition.id, targetType));
+    return [...this.definitions.values()].filter((definition) => this.supports(definition.id, targetType));
   }
 
   create(id, targetType, data = {}) {

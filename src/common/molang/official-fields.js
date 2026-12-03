@@ -5,7 +5,8 @@ import { molangName } from './ast.js';
 // for them merely because the editor cannot simulate their in-game data.
 // https://learn.microsoft.com/en-us/minecraft/creator/reference/content/molangreference/examples/molangconcepts/queryfunctions
 // https://mojang.github.io/bedrock-samples/Molang.html
-const QUERIES = new Set(`
+const QUERIES = new Set(
+  `
   above_top_solid actor_count all all_animations_finished all_tags
   anger_level anim_time any any_animation_finished any_tag
   approx_eq armor_color_slot armor_damage_slot armor_material_slot armor_texture_slot
@@ -68,13 +69,19 @@ const QUERIES = new Set(`
   timer_flag_3 total_emitter_count total_particle_count touch_only_affects_hotbar trade_tier
   variant vertical_speed walk_distance wing_flap_position wing_flap_speed
   yaw_speed
-`.trim().split(/\s+/));
+`
+    .trim()
+    .split(/\s+/)
+);
 const ENTITY_FIELDS = new Set(['is_first_person', 'is_paperdoll', 'attack_time']);
 
 export function isOfficialMolangField(field) {
   const name = molangName(field);
   const [namespace, member] = name.split('.');
   // Context is supplied by Minecraft for the expression's owning feature.
-  return namespace === 'context' || namespace === 'query' && QUERIES.has(member)
-    || namespace === 'variable' && ENTITY_FIELDS.has(member);
+  return (
+    namespace === 'context' ||
+    (namespace === 'query' && QUERIES.has(member)) ||
+    (namespace === 'variable' && ENTITY_FIELDS.has(member))
+  );
 }

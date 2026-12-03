@@ -3,7 +3,7 @@ const { performance, PerformanceObserver } = require('node:perf_hooks');
 let active = null;
 const pendingOperations = new Set();
 const EVENT_LIMIT = 128;
-const currentOperations = () => [...pendingOperations].filter(entry => !entry.name.startsWith('app:perf-'));
+const currentOperations = () => [...pendingOperations].filter((entry) => !entry.name.startsWith('app:perf-'));
 
 function append(events, entry) {
   events.push(entry);
@@ -29,18 +29,21 @@ function startMainPerformanceCapture() {
     const now = performance.now();
     const delay = now - capture.previousTick - 10;
     capture.previousTick = now;
-    if (delay >= 30) append(capture.eventLoopGaps, {
-      at: Number((performance.timeOrigin + now).toFixed(1)),
-      delayMs: Number(delay.toFixed(1))
-    });
+    if (delay >= 30)
+      append(capture.eventLoopGaps, {
+        at: Number((performance.timeOrigin + now).toFixed(1)),
+        delayMs: Number(delay.toFixed(1))
+      });
   }, 10);
   capture.timer.unref?.();
   try {
-    capture.observer = new PerformanceObserver(list => {
-      for (const entry of list.getEntries()) append(capture.gcEvents, {
-        at: Number((performance.timeOrigin + entry.startTime).toFixed(1)),
-        durationMs: Number(entry.duration.toFixed(1)), kind: entry.detail?.kind ?? null
-      });
+    capture.observer = new PerformanceObserver((list) => {
+      for (const entry of list.getEntries())
+        append(capture.gcEvents, {
+          at: Number((performance.timeOrigin + entry.startTime).toFixed(1)),
+          durationMs: Number(entry.duration.toFixed(1)),
+          kind: entry.detail?.kind ?? null
+        });
     });
     capture.observer.observe({ entryTypes: ['gc'] });
   } catch {
@@ -78,10 +81,11 @@ function trackMainOperation(name, handler) {
     pendingOperations.add(operation);
     const finish = () => {
       pendingOperations.delete(operation);
-      if (active && !name.startsWith('app:perf-')) append(active.operations, {
-        ...operation,
-        durationMs: Number((performance.timeOrigin + performance.now() - operation.startedAt).toFixed(1))
-      });
+      if (active && !name.startsWith('app:perf-'))
+        append(active.operations, {
+          ...operation,
+          durationMs: Number((performance.timeOrigin + performance.now() - operation.startedAt).toFixed(1))
+        });
     };
     try {
       const result = handler.apply(this, args);

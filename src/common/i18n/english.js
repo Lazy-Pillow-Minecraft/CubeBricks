@@ -30,7 +30,8 @@ export function translateEnglishUiText(text, language, translateUiText) {
     '點尺寸（直徑，px）': 'Dot diameter (px)',
     '最小間隔（px）': 'Minimum edge gap (px)',
     '對稱面共用同一組隨機點': 'Share one random pattern across symmetric faces',
-    '最小間隔按兩個圓點的邊緣計算；保留圖層原有像素。': 'The gap is measured between dot edges. Existing layer pixels are preserved.',
+    '最小間隔按兩個圓點的邊緣計算；保留圖層原有像素。':
+      'The gap is measured between dot edges. Existing layer pixels are preserved.',
     '正在準備圖層…': 'Preparing layer…',
     '正在計算點位…': 'Calculating dots…',
     '正在繪製點位…': 'Drawing dots…',
@@ -46,9 +47,11 @@ export function translateEnglishUiText(text, language, translateUiText) {
     '皮膚貼圖載入失敗': 'Failed to load skin texture',
     '皮膚預覽渲染失敗': 'Failed to render skin preview',
     '底图': 'Base layer',
-    '無法確認撤回前的歷史位置；已停止後續寫入': 'Could not verify the history position before undo; further writes were stopped',
+    '無法確認撤回前的歷史位置；已停止後續寫入':
+      'Could not verify the history position before undo; further writes were stopped',
     '預覽無法顯示': 'Preview unavailable',
-    '歷史指針未能安全恢復，請先另存目前模型並重新開啟': 'The history pointer could not be restored safely. Save the current model separately and reopen it',
+    '歷史指針未能安全恢復，請先另存目前模型並重新開啟':
+      'The history pointer could not be restored safely. Save the current model separately and reopen it',
     '正在渲染模型…': 'Rendering model…',
     '新建模型': 'New model',
     '建立後仍可修改': 'Can be changed later',
@@ -62,7 +65,8 @@ export function translateEnglishUiText(text, language, translateUiText) {
     '此格式不支援所選 UV 模式': 'This format does not support the selected UV mode',
     '可在項目信息中修改': 'Can be changed in project information',
     '操作歷史上限必須是 0 至 10000 的整數': 'History limit must be an integer from 0 to 10000',
-    'UV 模式及貼圖尺寸沿用所選模型，保留原始貼圖位置。': 'UV mode and texture size follow the selected model and preserve the original UV positions.',
+    'UV 模式及貼圖尺寸沿用所選模型，保留原始貼圖位置。':
+      'UV mode and texture size follow the selected model and preserve the original UV positions.',
     '新建皮膚繪製': 'New skin project',
     'Java 版': 'Java Edition',
     '基岩版': 'Bedrock Edition',
@@ -72,7 +76,8 @@ export function translateEnglishUiText(text, language, translateUiText) {
     '使用遊戲內紋理': 'Use in-game texture',
     '選擇遊戲內紋理': 'Choose in-game texture',
     '新建模板紋理': 'Create template texture',
-    '模板使用六面配色描邊，保留此模型的原始 UV 位置與尺寸。': 'The six-face colored template keeps the model’s original UV positions and sizes.',
+    '模板使用六面配色描邊，保留此模型的原始 UV 位置與尺寸。':
+      'The six-face colored template keeps the model’s original UV positions and sizes.',
     '開始繪畫': 'Start painting',
     '快捷鍵': 'Keyboard shortcuts',
     '編輯': 'Editing',
@@ -117,15 +122,20 @@ export function translateEnglishUiText(text, language, translateUiText) {
     '导出模型': 'Export model',
     '保留可编辑工程、贴图和可选历史': 'Keep the editable project, textures, and optional history',
     '烘焙程序化对象和贴图，内嵌图片': 'Bake procedural objects and textures; embed images',
-    '只能导回 CubeBricks 导出且未经修改的 Java 文件': 'Only unchanged Java files exported by CubeBricks can be reimported',
+    '只能导回 CubeBricks 导出且未经修改的 Java 文件':
+      'Only unchanged Java files exported by CubeBricks can be reimported',
     '基岩模型没有有效的 geometry/bones': 'The Bedrock model has no valid geometry/bones',
-    '当前 Java 版本不能导出该旋转角度，请调整版本或组旋转': 'This Java version cannot export that rotation angle. Change the version or group rotation.',
-    '当前 Java 版本不能导出多轴旋转，请选择 1.21.11+ 或调整组旋转': 'This Java version cannot export multi-axis rotation. Select 1.21.11+ or change the group rotation.',
+    '当前 Java 版本不能导出该旋转角度，请调整版本或组旋转':
+      'This Java version cannot export that rotation angle. Change the version or group rotation.',
+    '当前 Java 版本不能导出多轴旋转，请选择 1.21.11+ 或调整组旋转':
+      'This Java version cannot export multi-axis rotation. Select 1.21.11+ or change the group rotation.',
     'Java 文件已被修改，无法安全导回模型': 'The Java file has been modified and cannot be safely reimported',
-    'Java 文件名必须是合法的类名，请使用字母、数字或下划线': 'Use a valid Java class name for the filename, with letters, digits, or underscores',
+    'Java 文件名必须是合法的类名，请使用字母、数字或下划线':
+      'Use a valid Java class name for the filename, with letters, digits, or underscores',
     'Java 文件的还原信息无效': 'The Java restoration metadata is invalid',
     'Java 模型旋转轴无效': 'The Java model rotation axis is invalid',
-    'Java 模组实体的 Cube 不能旋转，请使用组旋转': 'Cubes in Java modded entities cannot rotate. Rotate their group instead.',
+    'Java 模组实体的 Cube 不能旋转，请使用组旋转':
+      'Cubes in Java modded entities cannot rotate. Rotate their group instead.',
     'Java 模型元素缺少有效的 from/to': 'A Java model element has no valid from/to coordinates',
     'Java 模组实体导出需要箱型 UV': 'Java modded entity export requires box UVs',
     '几何 JSON 本身不区分实体与方块': 'Geometry JSON alone does not distinguish entities from blocks',
@@ -150,7 +160,8 @@ export function translateEnglishUiText(text, language, translateUiText) {
     '贴图 PNG 数据无效': 'The PNG texture data is invalid',
     '贴图动画配置无效': 'The texture animation metadata is invalid',
     '正在烘焙导出贴图': 'Baking export textures',
-    '烘焙贴图超出可用尺寸，请减少帧数或平铺范围': 'The baked texture exceeds the supported size. Reduce the frame count or tiled span.',
+    '烘焙贴图超出可用尺寸，请减少帧数或平铺范围':
+      'The baked texture exceeds the supported size. Reduce the frame count or tiled span.',
     '打開項目首頁': 'Open project home',
     '打開文件夾': 'Open folder',
     '打開文件夾失敗：${error.message}': 'Could not open folder: ${error.message}',
@@ -187,15 +198,19 @@ export function translateEnglishUiText(text, language, translateUiText) {
     '刪除單個歷史節點': 'Delete a single history node',
     '刪除節點': 'Delete node',
     '刪除分支': 'Delete branch',
-    '這項操作無法撤銷。如果目前狀態被刪除，會先還原到仍保留的父節點或鄰近歷史狀態。': 'This cannot be undone. If the current state is deleted, a retained parent or nearby history state will be restored first.',
+    '這項操作無法撤銷。如果目前狀態被刪除，會先還原到仍保留的父節點或鄰近歷史狀態。':
+      'This cannot be undone. If the current state is deleted, a retained parent or nearby history state will be restored first.',
     '已保存的項目不能自動刪除': 'Saved projects cannot be deleted automatically',
     '項目': 'Project',
     '正在讀取工作項目': 'Reading working project',
     '正在還原模型與貼圖': 'Restoring model and textures',
     '項目已載入': 'Project loaded',
-    '將刪除這個項目的本機文件夾及全部歷史記錄，無法撤銷。已導出的模型文件不受影響。': 'This permanently deletes the local project folder and its entire history. Exported model files are not affected.',
-    '這個新建項目從未保存。保存後會一直保留在項目文件夾中。': 'This new project has never been saved. Saving keeps its working folder permanently.',
-    '以下僅列出從未保存的新建項目。勾選即可保存並保留；取消勾選會刪除該項目的本機工作記錄。保存過的項目會自動保存並永久保留，不會在此列出。': 'Only new, never-saved projects are listed. Checked projects will be saved and retained; unchecked projects lose their local working records. Previously saved projects are saved automatically, retained permanently, and omitted from this list.',
+    '將刪除這個項目的本機文件夾及全部歷史記錄，無法撤銷。已導出的模型文件不受影響。':
+      'This permanently deletes the local project folder and its entire history. Exported model files are not affected.',
+    '這個新建項目從未保存。保存後會一直保留在項目文件夾中。':
+      'This new project has never been saved. Saving keeps its working folder permanently.',
+    '以下僅列出從未保存的新建項目。勾選即可保存並保留；取消勾選會刪除該項目的本機工作記錄。保存過的項目會自動保存並永久保留，不會在此列出。':
+      'Only new, never-saved projects are listed. Checked projects will be saved and retained; unchecked projects lose their local working records. Previously saved projects are saved automatically, retained permanently, and omitted from this list.',
     '默認': 'Default',
     '開始記錄 8 秒，請持續操作主視圖': 'Recording for 8 seconds; keep interacting with the viewport',
     '性能記錄已複製到剪貼板': 'Performance report copied to the clipboard',
@@ -261,8 +276,10 @@ export function translateEnglishUiText(text, language, translateUiText) {
     '應用元素旋轉': 'Apply element rotation',
     '還原已應用旋轉': 'Restore applied rotation',
     '自動裁剪至模型像素': 'Auto-crop to model pixels',
-    '如果希望使用 BB 风格的界面操作，可以进入设置调整': 'To use Blockbench-style controls, change the option in Settings',
-    '只導出目前選中的色卡為 .cbcmap；檔案不包含名稱': 'Export only the selected palette as .cbcmap; the file does not include its name',
+    '如果希望使用 BB 风格的界面操作，可以进入设置调整':
+      'To use Blockbench-style controls, change the option in Settings',
+    '只導出目前選中的色卡為 .cbcmap；檔案不包含名稱':
+      'Export only the selected palette as .cbcmap; the file does not include its name',
     '追加匯入 .cbcmap 色卡': 'Append a .cbcmap palette',
     'GeckoLib 模型目前暫停新建': 'Creating GeckoLib models is temporarily unavailable',
     '工作記錄尚未寫入，請稍後重試': 'The work journal has not been written yet; try again shortly',
@@ -274,7 +291,8 @@ export function translateEnglishUiText(text, language, translateUiText) {
     '改為全局色卡': 'Share globally',
     '色卡檔案格式或數量無效': 'Invalid color-map format or number of palettes',
     '色階映射': 'Gradient mapping',
-    '取來源亮度與透明度作蒙版；來源隱藏時仍生效。': 'Use source brightness and alpha as the mask; it remains active when the source is hidden.',
+    '取來源亮度與透明度作蒙版；來源隱藏時仍生效。':
+      'Use source brightness and alpha as the mask; it remains active when the source is hidden.',
     '保留圖層結構': 'Preserve layer structure',
     '指定基礎色與灰度': 'Set base color and gray level',
     '指定基礎位置與灰度': 'Set base position and gray level',
@@ -303,18 +321,22 @@ export function translateEnglishUiText(text, language, translateUiText) {
     '瀏覽器預覽無法保留工作目錄，請使用導出': 'Browser preview cannot retain the work folder; use Export',
     '顯示設置': 'Display settings',
     '顯示設置 · 即將推出': 'Display settings · Coming Soon',
-    '左側對應亮部，右側對應暗部。原始像素與透明度不會被修改。': 'The left maps to highlights and the right to shadows. Original pixels and alpha remain unchanged.',
+    '左側對應亮部，右側對應暗部。原始像素與透明度不會被修改。':
+      'The left maps to highlights and the right to shadows. Original pixels and alpha remain unchanged.',
     '顯示設置（開發中）': 'Display settings (in development)',
     '正在保存重排後的圖層…': 'Saving the rearranged layers…',
     '皮膚模型目前暫停新建': 'Creating skin models is temporarily unavailable',
     '色卡已導出': 'Palette exported',
     '色卡分段數': 'Palette steps',
     '色卡名稱或顏色資料無效': 'Invalid palette name or color data',
-    '左鍵拖動旋轉、右鍵拖動平移；Shift + 左鍵框選': 'Left-drag to orbit, right-drag to pan; Shift + left-drag to box-select',
-    '依新 UV 重排各圖層像素，保留組與混合設定': 'Rearrange each layer for the new UVs while preserving groups and blend settings'
+    '左鍵拖動旋轉、右鍵拖動平移；Shift + 左鍵框選':
+      'Left-drag to orbit, right-drag to pan; Shift + left-drag to box-select',
+    '依新 UV 重排各圖層像素，保留組與混合設定':
+      'Rearrange each layer for the new UVs while preserving groups and blend settings'
   };
   if (upcoming[text]) return upcoming[text];
-  if (text.startsWith('動畫配置讀取失敗：')) return `Could not load animation metadata: ${translateUiText(text.slice('動畫配置讀取失敗：'.length), language)}`;
+  if (text.startsWith('動畫配置讀取失敗：'))
+    return `Could not load animation metadata: ${translateUiText(text.slice('動畫配置讀取失敗：'.length), language)}`;
   if (text.startsWith('已導入動畫貼圖 ')) return `Imported animated texture ${text.slice('已導入動畫貼圖 '.length)}`;
   let match = text.match(/^背景：(純黑|目前背景|棋盤格)$/);
   if (match) return `Background: ${translateUiText(match[1], language)}`;
@@ -354,8 +376,11 @@ export function translateEnglishUiText(text, language, translateUiText) {
   if (match) return `${match[1]} nodes`;
   match = text.match(/^吸附 (.+) · (.+)px$/);
   if (match) return `Snap ${match[1]} · ${match[2]}px`;
-  match = text.match(/^目前按項目基礎吸附 (.+) 計算：UV 像素 = round\(Cube 尺寸 × (.+) ÷ 16\)，(?:非零邊長最少 1px，)?再由大到小自左上角打包。$/);
-  if (match) return `Using project base snap ${match[1]}: UV pixels = round(Cube size × ${match[2]} ÷ 16), with at least 1 px for every non-zero edge, then packed largest-first from the top-left.`;
+  match = text.match(
+    /^目前按項目基礎吸附 (.+) 計算：UV 像素 = round\(Cube 尺寸 × (.+) ÷ 16\)，(?:非零邊長最少 1px，)?再由大到小自左上角打包。$/
+  );
+  if (match)
+    return `Using project base snap ${match[1]}: UV pixels = round(Cube size × ${match[2]} ÷ 16), with at least 1 px for every non-zero edge, then packed largest-first from the top-left.`;
   match = text.match(/^正在準備 (\d+) 個面…$/);
   if (match) return `Preparing ${match[1]} faces…`;
   match = text.match(/^已(剔除|恢復) (\d+) 個面$/);
@@ -375,7 +400,8 @@ export function translateEnglishUiText(text, language, translateUiText) {
   match = text.match(/^玩家參考紋理：(.*)$/);
   if (match) return `Player reference texture: ${match[1]}`;
   match = text.match(/^已導入(一般視圖|[XYZ] 軸視圖)參考圖 · (\d+) 張$/);
-  if (match) return `Imported ${match[2]} reference images for ${match[1] === '一般視圖' ? 'the general view' : `the ${match[1][0]}-axis view`}`;
+  if (match)
+    return `Imported ${match[2]} reference images for ${match[1] === '一般視圖' ? 'the general view' : `the ${match[1][0]}-axis view`}`;
   match = text.match(/^已導入 (\d+) 張參考圖，部分檔案無法讀取$/);
   if (match) return `Imported ${match[1]} reference images; some files could not be read`;
   match = text.match(/^無法讀取剪切板圖片：(.+)$/);
@@ -389,7 +415,8 @@ export function translateEnglishUiText(text, language, translateUiText) {
   match = text.match(/^預覽：(豎切|橫切)$/);
   if (match) return `Preview: ${match[1] === '豎切' ? 'vertical cut' : 'horizontal cut'}`;
   match = text.match(/^已(豎切|橫切|完成切割) (.+)（([XYZ]) 軸）$/);
-  if (match) return `${match[1] === '豎切' ? 'Vertically cut' : match[1] === '橫切' ? 'Horizontally cut' : 'Cut'} ${match[2]} on the ${match[3]} axis`;
+  if (match)
+    return `${match[1] === '豎切' ? 'Vertically cut' : match[1] === '橫切' ? 'Horizontally cut' : 'Cut'} ${match[2]} on the ${match[3]} axis`;
   match = text.match(/^樞軸 (.+)$/);
   if (match) return `Pivot ${match[1]}`;
   match = text.match(/^(.+) 個$/);
@@ -399,20 +426,32 @@ export function translateEnglishUiText(text, language, translateUiText) {
   match = text.match(/^已(建立|新增|打開|導入|導出|複製|剪切|刪除|恢復|剔除|選|套用|烘焙)\s*(.+)$/);
   if (match) {
     const verbs = {
-      建立: 'Created', 新增: 'Added', 打開: 'Opened', 導入: 'Imported', 導出: 'Exported',
-      複製: 'Copied', 剪切: 'Cut', 刪除: 'Deleted', 恢復: 'Restored', 剔除: 'Culled',
-      選: 'Selected', 套用: 'Applied', 烘焙: 'Baked'
+      建立: 'Created',
+      新增: 'Added',
+      打開: 'Opened',
+      導入: 'Imported',
+      導出: 'Exported',
+      複製: 'Copied',
+      剪切: 'Cut',
+      刪除: 'Deleted',
+      恢復: 'Restored',
+      剔除: 'Culled',
+      選: 'Selected',
+      套用: 'Applied',
+      烘焙: 'Baked'
     };
     return `${verbs[match[1]]} ${translateUiText(match[2], language)}`;
   }
   match = text.match(/^(目前渲染模式|目前|預覽)：(.+)$/);
-  if (match) return `${{ 目前渲染模式: 'Current render mode', 目前: 'Current', 預覽: 'Preview' }[match[1]]}: ${translateUiText(match[2], language)}`;
+  if (match)
+    return `${{ 目前渲染模式: 'Current render mode', 目前: 'Current', 預覽: 'Preview' }[match[1]]}: ${translateUiText(match[2], language)}`;
   match = text.match(/^(節點|圖層|貼圖組|漸變節點)\s*(\d+)$/);
   if (match) return `${translateUiText(match[1], language)} ${match[2]}`;
   match = text.match(/^(角度|距離|尺寸|滾動角|半徑|高度)\s+(.+)$/);
   if (match) return `${translateUiText(match[1], language)} ${match[2]}`;
   match = text.match(/^正在(建立|準備|截取|離屏渲染)(.+)$/);
-  if (match) return `${{ 建立: 'Creating', 準備: 'Preparing', 截取: 'Capturing', 離屏渲染: 'Rendering offscreen' }[match[1]]}${match[2]}`;
+  if (match)
+    return `${{ 建立: 'Creating', 準備: 'Preparing', 截取: 'Capturing', 離屏渲染: 'Rendering offscreen' }[match[1]]}${match[2]}`;
   match = text.match(/^是否保留「(.+)」？$/);
   if (match) return `Keep “${match[1]}”?`;
   match = text.match(/^確定刪除「(.+)」？$/);
@@ -434,9 +473,11 @@ export function translateEnglishUiText(text, language, translateUiText) {
   match = text.match(/^模板尺寸 (.+) 過大，請降低吸附分辨率或間隔$/);
   if (match) return `Template size ${match[1]} is too large; lower the snap resolution or spacing`;
   match = text.match(/^(.+) · (北|南|東|西|上|下)( · 已剔除)?$/);
-  if (match) return `${match[1]} · ${{ 北: 'North', 南: 'South', 東: 'East', 西: 'West', 上: 'Up', 下: 'Down' }[match[2]]}${match[3] ? ' · Culled' : ''}`;
+  if (match)
+    return `${match[1]} · ${{ 北: 'North', 南: 'South', 東: 'East', 西: 'West', 上: 'Up', 下: 'Down' }[match[2]]}${match[3] ? ' · Culled' : ''}`;
   match = text.match(/^(平面等距|等比尺寸|等比縮放|縮放) (.+)$/);
-  if (match) return `${{ 平面等距: 'Uniform plane scale', 等比尺寸: 'Proportional size', 等比縮放: 'Uniform scale', 縮放: 'Scale' }[match[1]]} ${match[2]}`;
+  if (match)
+    return `${{ 平面等距: 'Uniform plane scale', 等比尺寸: 'Proportional size', 等比縮放: 'Uniform scale', 縮放: 'Scale' }[match[1]]} ${match[2]}`;
   match = text.match(/^(前手柄|後手柄|對稱軸點) (.+)$/);
   if (match) return `${translateUiText(match[1], language)} ${match[2]}`;
   match = text.match(/^(\d+) 行 · 縮略選色$/);
@@ -444,7 +485,8 @@ export function translateEnglishUiText(text, language, translateUiText) {
   match = text.match(/^(.+) · 節點 (\d+)$/);
   if (match) return `${match[1]} · Node ${match[2]}`;
   match = text.match(/^(離屏渲染 · 自動框住可見模型|屏幕截圖 · 僅當前視窗範圍) · (.+)$/);
-  if (match) return `${match[1].startsWith('離屏') ? 'Offscreen render · fit visible model' : 'Screenshot · current viewport only'} · ${match[2]}`;
+  if (match)
+    return `${match[1].startsWith('離屏') ? 'Offscreen render · fit visible model' : 'Screenshot · current viewport only'} · ${match[2]}`;
   match = text.match(/^折疊(左側|右側|底部)停靠區$/);
   if (match) return `Collapse ${{ 左側: 'left', 右側: 'right', 底部: 'bottom' }[match[1]]} dock`;
   match = text.match(/^刪除(組及其內容|物件)$/);

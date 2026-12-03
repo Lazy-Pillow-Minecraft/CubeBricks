@@ -9,14 +9,20 @@ export function textureAnimationPlan(metadata, imageWidth, imageHeight) {
     return value;
   };
   const size = Math.min(imageWidth, imageHeight);
-  const width = positive(data.width, data.height === undefined ? size : imageWidth), height = positive(data.height, data.width === undefined ? size : imageHeight);
-  if (imageWidth % width || imageHeight % height || width > imageWidth || height > imageHeight) throw new Error('動畫單幀尺寸無法整齊切分貼圖');
-  const columns = imageWidth / width, count = columns * (imageHeight / height), frametime = positive(data.frametime, 1);
+  const width = positive(data.width, data.height === undefined ? size : imageWidth),
+    height = positive(data.height, data.width === undefined ? size : imageHeight);
+  if (imageWidth % width || imageHeight % height || width > imageWidth || height > imageHeight)
+    throw new Error('動畫單幀尺寸無法整齊切分貼圖');
+  const columns = imageWidth / width,
+    count = columns * (imageHeight / height),
+    frametime = positive(data.frametime, 1);
   if (count > 65536) throw new Error('貼圖動畫包含過多圖像');
-  const sequence = Array.isArray(data.frames) && data.frames.length ? data.frames : Array.from({ length: count }, (_, index) => index);
+  const sequence =
+    Array.isArray(data.frames) && data.frames.length ? data.frames : Array.from({ length: count }, (_, index) => index);
   if (sequence.length > 65536) throw new Error('貼圖動畫包含過多幀');
-  const frames = sequence.map(entry => {
-    const index = typeof entry === 'number' ? entry : entry?.index, time = positive(typeof entry === 'object' ? entry?.time : undefined, frametime);
+  const frames = sequence.map((entry) => {
+    const index = typeof entry === 'number' ? entry : entry?.index,
+      time = positive(typeof entry === 'object' ? entry?.time : undefined, frametime);
     if (!Number.isInteger(index) || index < 0 || index >= count) throw new Error('動畫幀索引超出貼圖範圍');
     return { index, duration: time / frametime };
   });

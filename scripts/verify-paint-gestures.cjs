@@ -1,6 +1,8 @@
 // Real renderer, pixels and history IPC, with an isolated disposable profile.
 const { app, BrowserWindow } = require('electron');
-const fs = require('node:fs'), path = require('node:path'), os = require('node:os');
+const fs = require('node:fs'),
+  path = require('node:path'),
+  os = require('node:os');
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'cubebricks-paint-gestures-'));
 app.setPath('userData', profile);
 app.setPath('sessionData', profile);
@@ -8,9 +10,11 @@ app.on('browser-window-created', (_event, win) => {
   win.hide();
   win.webContents.setBackgroundThrottling(false);
 });
-const { WorkerProjectJournal } = require('../electron/journal-service.cjs');
+const { WorkerProjectJournal } = require('../electron/journal/journal-service.cjs');
 const commit = WorkerProjectJournal.prototype.commit;
-let gate, release, blocked = 0;
+let gate,
+  release,
+  blocked = 0;
 const io = { started: 0, passedGate: 0, completed: 0, checkouts: 0 };
 WorkerProjectJournal.prototype.commit = async function (...args) {
   io.started++;
@@ -19,19 +23,27 @@ WorkerProjectJournal.prototype.commit = async function (...args) {
     await gate;
   }
   io.passedGate++;
-  try { return await commit.apply(this, args); }
-  finally { io.completed++; }
+  try {
+    return await commit.apply(this, args);
+  } finally {
+    io.completed++;
+  }
 };
 const navigate = WorkerProjectJournal.prototype.navigate;
 WorkerProjectJournal.prototype.navigate = async function (...args) {
-  try { return await navigate.apply(this, args); } finally { io.checkouts++; }
+  try {
+    return await navigate.apply(this, args);
+  } finally {
+    io.checkouts++;
+  }
 };
 require('../electron/main.cjs');
 app.whenReady().then(async () => {
   const report = { ok: false };
   try {
-    const win = BrowserWindow.getAllWindows()[0], wc = win.webContents;
-    if (wc.isLoading()) await new Promise(resolve => wc.once('did-finish-load', resolve));
+    const win = BrowserWindow.getAllWindows()[0],
+      wc = win.webContents;
+    if (wc.isLoading()) await new Promise((resolve) => wc.once('did-finish-load', resolve));
     await wc.executeJavaScript(`(async()=>{
       const t=window.paintTest={},$=t.$=s=>document.querySelector(s);
       t.wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -123,7 +135,9 @@ app.whenReady().then(async () => {
         .some(project=>project.journalId===t.journalId&&project.persistent),'Ctrl+S retains the working project');
       t.assert(!$('dialog.project-export-dialog[open]'),'Ctrl+S must route to project save');
     })()`);
-    gate = new Promise(resolve => { release = resolve; });
+    gate = new Promise((resolve) => {
+      release = resolve;
+    });
     report.rapid = await wc.executeJavaScript(`(async()=>{
       const t=window.paintTest,{$,state}=t;
       t.points=[[64,64],[176,176],[288,288],[400,400],[512,512],[624,624]];
@@ -456,7 +470,7 @@ app.whenReady().then(async () => {
       t.assert(docks.layers.stackActive,'saved dock tab survives mode fallback');
       return {journalId:t.journalId,byMode:true,byProject:true,stackSelection:true,independentSpaces:true};
     })()`);
-    await new Promise(resolve => {
+    await new Promise((resolve) => {
       wc.once('did-finish-load', resolve);
       wc.reload();
     });
@@ -492,8 +506,9 @@ app.whenReady().then(async () => {
     })()`);
     report.heldCommits = blocked;
     report.ok = true;
-  } catch (error) { report.error = error.stack; }
-  finally {
+  } catch (error) {
+    report.error = error.stack;
+  } finally {
     gate = null;
     release?.();
     report.io = io;

@@ -1,0 +1,10 @@
+node_modules/
+website/
+build/
+dist/
+.tmp/
+tmp/
+test/
+logs/
+src/vendor/
+src/assets/

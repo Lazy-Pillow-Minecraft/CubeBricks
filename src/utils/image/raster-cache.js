@@ -64,6 +64,8 @@ export function rememberDecodedRaster(source, canvas) {
 }
 export function warmTextureSources(textures) {
   if (typeof Image === 'undefined') return;
-  for (const texture of textures || []) for (const image of [texture, ...(texture.layers || [])])
-    if (typeof image.source === 'string' && image.source.startsWith('data:image/')) void decodedRasterImage(image.source).catch(() => {});
+  for (const texture of textures || [])
+    for (const image of [texture, ...(texture.layers || [])])
+      if (typeof image.source === 'string' && image.source.startsWith('data:image/'))
+        void decodedRasterImage(image.source).catch(() => {});
 }

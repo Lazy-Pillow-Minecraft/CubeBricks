@@ -1,9 +1,24 @@
 export function createSelectionController({
-  state, $$, outliner, inspector, sceneRenderer, inspectorController,
-  renderOutliner, renderOutlinerWindow, invalidateSelectionRenderGeometry,
-  updateToolOptions, renderInspector, renderScene, renderTextureUvOverlay,
-  updateSelectionLabels, cancelKnifeSelection, toast, selected,
-  inspectorBatchNodes, sharedVectorValues, round
+  state,
+  $$,
+  outliner,
+  inspector,
+  sceneRenderer,
+  inspectorController,
+  renderOutliner,
+  renderOutlinerWindow,
+  invalidateSelectionRenderGeometry,
+  updateToolOptions,
+  renderInspector,
+  renderScene,
+  renderTextureUvOverlay,
+  updateSelectionLabels,
+  cancelKnifeSelection,
+  toast,
+  selected,
+  inspectorBatchNodes,
+  sharedVectorValues,
+  round
 }) {
   let selectionExpansionCache = null;
   function revealOutlinerItem(uid) {
@@ -13,13 +28,13 @@ export function createSelectionController({
       hierarchyChanged = true;
     }
     if (hierarchyChanged) renderOutliner();
-    let index = (state.outlinerRows || []).findIndex(row => row.node?.uid === uid);
+    let index = (state.outlinerRows || []).findIndex((row) => row.node?.uid === uid);
     if (index < 0) {
       const search = document.getElementById('outlinerSearch');
       if (search?.value) {
         search.value = '';
         renderOutliner();
-        index = (state.outlinerRows || []).findIndex(row => row.node?.uid === uid);
+        index = (state.outlinerRows || []).findIndex((row) => row.node?.uid === uid);
       }
     }
     if (index < 0) return;
@@ -56,7 +71,11 @@ export function createSelectionController({
     if (!state.selectedUids.size && !state.selectedUid && !state.selectedGenerated) return;
     sceneRenderer.commitSelectionGeometry(state.project, state.selectedUids);
     state.selectedUids = new Set();
-    if (state.mode === 'animate') { state.selectedAnimationKeys = []; state.selectedAnimationTransition = null; state.selectedAnimationTransitions = []; }
+    if (state.mode === 'animate') {
+      state.selectedAnimationKeys = [];
+      state.selectedAnimationTransition = null;
+      state.selectedAnimationTransitions = [];
+    }
     state.selectedUid = null;
     state.selectedGenerated = null;
     state.selectionAnchorUid = null;
@@ -69,13 +88,20 @@ export function createSelectionController({
 
   function selectAllElements({ groupsOnly = false } = {}) {
     const ownerUid = inspectorController.subdivisionSession?.ownerUid;
-    const uids = groupsOnly || state.mode === 'animate' ? state.project.groups.map(group => group.uid) : state.project.elements
-      .filter(element => ownerUid ? element.subdivisionOwnerUid === ownerUid : !element.subdivisionOwnerUid)
-      .map(element => element.uid);
+    const uids =
+      groupsOnly || state.mode === 'animate'
+        ? state.project.groups.map((group) => group.uid)
+        : state.project.elements
+            .filter((element) => (ownerUid ? element.subdivisionOwnerUid === ownerUid : !element.subdivisionOwnerUid))
+            .map((element) => element.uid);
     if (!uids.length) return;
     sceneRenderer.commitSelectionGeometry(state.project, state.selectedUids);
     state.selectedUids = new Set(uids);
-    if (state.mode === 'animate') { state.selectedAnimationKeys = []; state.selectedAnimationTransition = null; state.selectedAnimationTransitions = []; }
+    if (state.mode === 'animate') {
+      state.selectedAnimationKeys = [];
+      state.selectedAnimationTransition = null;
+      state.selectedAnimationTransitions = [];
+    }
     state.selectedUid = uids.at(-1);
     state.selectedGenerated = null;
     state.selectionAnchorUid = state.selectedUid;
@@ -86,7 +112,18 @@ export function createSelectionController({
     refreshSelectionUi();
   }
 
-  function selectItem(uid, { revealInOutliner = false, toggle = false, range = false, generated = null, preserveSelection = false, preserveAnimationKeys = false, fromOutliner = false } = {}) {
+  function selectItem(
+    uid,
+    {
+      revealInOutliner = false,
+      toggle = false,
+      range = false,
+      generated = null,
+      preserveSelection = false,
+      preserveAnimationKeys = false,
+      fromOutliner = false
+    } = {}
+  ) {
     if (state.project.getNode(uid)?.type === 'bone') {
       if (!fromOutliner || state.mode !== 'edit') return;
     }
@@ -96,8 +133,15 @@ export function createSelectionController({
     }
     const requestedNode = state.project.getNode(uid);
     if (!requestedNode) return;
-    if (state.mode === 'animate' && !preserveAnimationKeys) { state.selectedAnimationKeys = []; state.selectedAnimationTransition = null; state.selectedAnimationTransitions = []; }
-    if (inspectorController.subdivisionSession && requestedNode.subdivisionOwnerUid !== inspectorController.subdivisionSession.ownerUid) {
+    if (state.mode === 'animate' && !preserveAnimationKeys) {
+      state.selectedAnimationKeys = [];
+      state.selectedAnimationTransition = null;
+      state.selectedAnimationTransitions = [];
+    }
+    if (
+      inspectorController.subdivisionSession &&
+      requestedNode.subdivisionOwnerUid !== inspectorController.subdivisionSession.ownerUid
+    ) {
       toast('細分編輯期間只能選擇目前 Shape 內的 Cube');
       return;
     }
@@ -108,13 +152,14 @@ export function createSelectionController({
       // Opening a result's context menu keeps the existing source selection.
     } else if (range && state.selectionAnchorUid) {
       const rows = state.outlinerRows || [];
-      const start = rows.findIndex(row => row.node?.uid === state.selectionAnchorUid);
-      const end = rows.findIndex(row => row.node?.uid === uid);
+      const start = rows.findIndex((row) => row.node?.uid === state.selectionAnchorUid);
+      const end = rows.findIndex((row) => row.node?.uid === uid);
       if (start >= 0 && end >= 0) {
         const extended = new Set(state.selectedUids);
-        rows.slice(Math.min(start, end), Math.max(start, end) + 1)
-          .filter(row => row.node && !row.curveNode)
-          .forEach(row => extended.add(row.node.uid));
+        rows
+          .slice(Math.min(start, end), Math.max(start, end) + 1)
+          .filter((row) => row.node && !row.curveNode)
+          .forEach((row) => extended.add(row.node.uid));
         state.selectedUids = extended;
       } else state.selectedUids = new Set([...state.selectedUids, uid]);
     } else if (toggle) {
@@ -136,7 +181,10 @@ export function createSelectionController({
     if (state.selectedUid !== previousSelectedUid) {
       state.selectedCurveNodeIndex = null;
     }
-    if (state.project.getNode(state.selectedUid)?.type !== 'bezier2d' && state.project.getNode(state.selectedUid)?.type !== 'bezier3d') {
+    if (
+      state.project.getNode(state.selectedUid)?.type !== 'bezier2d' &&
+      state.project.getNode(state.selectedUid)?.type !== 'bezier3d'
+    ) {
       state.selectedCurveNodeIndex = null;
     }
     if (state.tool !== 'vertexSnap') state.vertexSnapSource = null;
@@ -154,7 +202,7 @@ export function createSelectionController({
     const item = selected();
     if (!item) return;
     const items = inspectorBatchNodes();
-    $$('[data-vector]', inspector).forEach(input => {
+    $$('[data-vector]', inspector).forEach((input) => {
       if (document.activeElement === input) return;
       const field = input.dataset.vector;
       if (field.startsWith('curve-node:')) return;
@@ -164,24 +212,34 @@ export function createSelectionController({
       if (value === null) input.dataset.mixed = 'true';
       else delete input.dataset.mixed;
     });
-    $$('[data-parameter]', inspector).forEach(input => {
+    $$('[data-parameter]', inspector).forEach((input) => {
       if (document.activeElement === input) return;
       const key = input.dataset.parameter;
       const first = items[0]?.parameters?.[key];
-      const value = items.length <= 1 ? first
-        : Number.isFinite(first) && items.every(node => Number.isFinite(node?.parameters?.[key]) && Math.abs(node.parameters[key] - first) < 1e-9) ? first : null;
+      const value =
+        items.length <= 1
+          ? first
+          : Number.isFinite(first) &&
+              items.every(
+                (node) => Number.isFinite(node?.parameters?.[key]) && Math.abs(node.parameters[key] - first) < 1e-9
+              )
+            ? first
+            : null;
       input.value = value === null || value === undefined ? '' : String(round(value));
       if (value === null || value === undefined) input.dataset.mixed = 'true';
       else delete input.dataset.mixed;
     });
-    $$('[data-modifier-field], [data-modifier-vector]', inspector).forEach(input => {
+    $$('[data-modifier-field], [data-modifier-vector]', inspector).forEach((input) => {
       if (document.activeElement === input) return;
-      const modifier = item.modifiers?.find(entry => entry.uid === input.dataset.modifierUid);
+      const modifier = item.modifiers?.find((entry) => entry.uid === input.dataset.modifierUid);
       if (!modifier) return;
       let value;
       if (input.dataset.modifierVector) {
         const [scope, property, field] = input.dataset.modifierVector.split('.');
-        const vector = scope === 'nodes' ? modifier.nodes?.find(node => node.uid === property)?.[field] : modifier[scope]?.[property];
+        const vector =
+          scope === 'nodes'
+            ? modifier.nodes?.find((node) => node.uid === property)?.[field]
+            : modifier[scope]?.[property];
         value = vector?.[Number(input.dataset.axis)];
       } else value = modifier[input.dataset.modifierField];
       if (value === undefined) return;
@@ -191,15 +249,19 @@ export function createSelectionController({
   }
 
   function getSelectionExpansion() {
-    if (selectionExpansionCache?.project === state.project
-      && selectionExpansionCache.selection === state.selectedUids
-      && selectionExpansionCache.size === state.selectedUids.size
-      && selectionExpansionCache.hierarchyRevision === state.project.hierarchyRevision) return selectionExpansionCache;
-    const nodeUids = [...state.selectedUids].filter(uidValue => state.project.getNode(uidValue));
+    if (
+      selectionExpansionCache?.project === state.project &&
+      selectionExpansionCache.selection === state.selectedUids &&
+      selectionExpansionCache.size === state.selectedUids.size &&
+      selectionExpansionCache.hierarchyRevision === state.project.hierarchyRevision
+    )
+      return selectionExpansionCache;
+    const nodeUids = [...state.selectedUids].filter((uidValue) => state.project.getNode(uidValue));
     const elements = new Set();
     for (const uidValue of nodeUids) {
       const node = state.project.getNode(uidValue);
-      if (node?.type === 'group') state.project.getDescendantElementUids(uidValue).forEach(childUid => elements.add(childUid));
+      if (node?.type === 'group')
+        state.project.getDescendantElementUids(uidValue).forEach((childUid) => elements.add(childUid));
       else if (node) elements.add(node.uid);
     }
     selectionExpansionCache = {
@@ -223,20 +285,22 @@ export function createSelectionController({
   }
 
   function selectedTopLevelNodes() {
-    return topLevelSelectedUids().map(uidValue => state.project.getNode(uidValue)).filter(Boolean);
+    return topLevelSelectedUids()
+      .map((uidValue) => state.project.getNode(uidValue))
+      .filter(Boolean);
   }
 
   function deepestCommonSelectionGroup() {
-    const paths = selectedTopLevelNodes().map(node => [
+    const paths = selectedTopLevelNodes().map((node) => [
       ...state.project.getGroupChain(node.uid),
       ...(node.type === 'group' ? [node] : [])
     ]);
     if (!paths.length) return null;
-    const shortest = Math.min(...paths.map(path => path.length));
+    const shortest = Math.min(...paths.map((path) => path.length));
     let common = null;
     for (let index = 0; index < shortest; index++) {
       const candidate = paths[0][index];
-      if (!paths.every(path => path[index]?.uid === candidate.uid)) break;
+      if (!paths.every((path) => path[index]?.uid === candidate.uid)) break;
       common = candidate;
     }
     return common;
@@ -244,7 +308,9 @@ export function createSelectionController({
 
   function topLevelSelectedUids() {
     const chosen = new Set(selectedNodeUids());
-    return [...chosen].filter(uidValue => !state.project.getGroupChain(uidValue).some(group => chosen.has(group.uid)));
+    return [...chosen].filter(
+      (uidValue) => !state.project.getGroupChain(uidValue).some((group) => chosen.has(group.uid))
+    );
   }
 
   return {
@@ -259,6 +325,6 @@ export function createSelectionController({
     selectedElementUids,
     selectedTopLevelNodes,
     deepestCommonSelectionGroup,
-    topLevelSelectedUids,
+    topLevelSelectedUids
   };
 }

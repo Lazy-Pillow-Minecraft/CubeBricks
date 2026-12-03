@@ -6,17 +6,20 @@ export function indexFaces(faces) {
 
 export function buildFaceBvh(faces, leafSize = 8) {
   if (!faces?.length) return null;
-  const entries = faces.map(face => {
-    const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+  const entries = faces.map((face) => {
+    const min = [Infinity, Infinity, Infinity],
+      max = [-Infinity, -Infinity, -Infinity];
     updateFaceBounds(face.quad, min, max);
     return { face, min, max, center: min.map((value, axis) => (value + max[axis]) / 2) };
   });
-  const build = list => {
-    const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
-    for (const entry of list) for (let axis = 0; axis < 3; axis++) {
-      min[axis] = Math.min(min[axis], entry.min[axis]);
-      max[axis] = Math.max(max[axis], entry.max[axis]);
-    }
+  const build = (list) => {
+    const min = [Infinity, Infinity, Infinity],
+      max = [-Infinity, -Infinity, -Infinity];
+    for (const entry of list)
+      for (let axis = 0; axis < 3; axis++) {
+        min[axis] = Math.min(min[axis], entry.min[axis]);
+        max[axis] = Math.max(max[axis], entry.max[axis]);
+      }
     if (list.length <= leafSize) return { min, max, entries: list };
     const extent = max.map((value, axis) => value - min[axis]);
     const axis = extent.indexOf(Math.max(...extent));
@@ -49,10 +52,11 @@ export function buildFaceBvh(faces, leafSize = 8) {
 function updateFaceBounds(quad, min, max) {
   min[0] = min[1] = min[2] = Infinity;
   max[0] = max[1] = max[2] = -Infinity;
-  for (const point of quad) for (let axis = 0; axis < 3; axis++) {
-    if (point[axis] < min[axis]) min[axis] = point[axis];
-    if (point[axis] > max[axis]) max[axis] = point[axis];
-  }
+  for (const point of quad)
+    for (let axis = 0; axis < 3; axis++) {
+      if (point[axis] < min[axis]) min[axis] = point[axis];
+      if (point[axis] > max[axis]) max[axis] = point[axis];
+    }
   for (let axis = 0; axis < 3; axis++) {
     min[axis] -= 1e-6;
     max[axis] += 1e-6;
@@ -75,8 +79,8 @@ export function refitFaceBvh(root, changedUids) {
   for (const node of [...affected].sort((left, right) => right.depth - left.depth)) {
     const children = node.entries || [node.left, node.right];
     for (let axis = 0; axis < 3; axis++) {
-      node.min[axis] = Math.min(...children.map(entry => entry.min[axis]));
-      node.max[axis] = Math.max(...children.map(entry => entry.max[axis]));
+      node.min[axis] = Math.min(...children.map((entry) => entry.min[axis]));
+      node.max[axis] = Math.max(...children.map((entry) => entry.max[axis]));
     }
   }
   root.refitCount++;
@@ -84,7 +88,8 @@ export function refitFaceBvh(root, changedUids) {
 }
 
 export function rayBoundsDistance(origin, direction, min, max, maximum = Infinity) {
-  let near = 0, far = maximum;
+  let near = 0,
+    far = maximum;
   for (let axis = 0; axis < 3; axis++) {
     if (Math.abs(direction[axis]) < 1e-10) {
       if (origin[axis] < min[axis] || origin[axis] > max[axis]) return null;
@@ -125,6 +130,5 @@ export function queryFaceBvh(root, ray, maximum = Infinity) {
     else if (rightDistance !== null) stack.push({ node: node.right, distance: rightDistance });
   }
   candidates.sort((left, right) => left.distance - right.distance);
-  return candidates.map(entry => entry.face);
+  return candidates.map((entry) => entry.face);
 }
-

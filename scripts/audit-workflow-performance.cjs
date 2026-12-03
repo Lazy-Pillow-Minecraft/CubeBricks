@@ -1,7 +1,13 @@
 const { app, BrowserWindow } = require('electron');
-const fs = require('node:fs'), path = require('node:path'), os = require('node:os');
+const fs = require('node:fs'),
+  path = require('node:path'),
+  os = require('node:os');
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'cubebricks-workflow-audit-'));
-const suffix = process.argv.find(value => value.startsWith('--suffix='))?.slice(9).replace(/[^\w-]/g, '') || '';
+const suffix =
+  process.argv
+    .find((value) => value.startsWith('--suffix='))
+    ?.slice(9)
+    .replace(/[^\w-]/g, '') || '';
 app.setPath('userData', profile);
 app.setPath('sessionData', profile);
 app.on('browser-window-created', (_event, win) => {
@@ -13,7 +19,7 @@ app.whenReady().then(async () => {
   let report;
   try {
     const contents = BrowserWindow.getAllWindows()[0].webContents;
-    if (contents.isLoading()) await new Promise(resolve => contents.once('did-finish-load', resolve));
+    if (contents.isLoading()) await new Promise((resolve) => contents.once('did-finish-load', resolve));
     report = await contents.executeJavaScript(`(async()=>{
       const {state}=await import('./editor/state.js'),{Cube}=await import('./model.js'),{layerRasterCache}=await import('./common/core/texture-features.js');
       const {RecentModelHistory}=await import('./project/recent-model-history.js');
@@ -61,13 +67,22 @@ app.whenReady().then(async () => {
         estimatedRgbaBytes:retained.reduce((sum,entry)=>sum+entry.canvas.width*entry.canvas.height*4,0)};
       return {ok:true,undoMs:undo,redoMs:redo,persistedPreviewBranch:true,summary:performanceReport.summary,slowEvents:performanceReport.slowEvents,layerCacheLifecycle:{before,after}};
     })()`);
-  } catch (error) { report = { ok: false, error: error.stack }; }
+  } catch (error) {
+    report = { ok: false, error: error.stack };
+  }
   fs.mkdirSync(path.resolve('build/performance'), { recursive: true });
-  fs.writeFileSync(path.resolve(`build/performance/audit-workflow-2026-11-05${suffix ? '-' + suffix : ''}.json`), JSON.stringify(report, null, 2));
-  console.log(JSON.stringify({
-    ...report,
-    summary: report.summary && Object.fromEntries(Object.entries(report.summary).filter(([name]) => name.startsWith('journal.'))),
-    slowEvents: undefined
-  }));
+  fs.writeFileSync(
+    path.resolve(`build/performance/audit-workflow-2026-11-05${suffix ? '-' + suffix : ''}.json`),
+    JSON.stringify(report, null, 2)
+  );
+  console.log(
+    JSON.stringify({
+      ...report,
+      summary:
+        report.summary &&
+        Object.fromEntries(Object.entries(report.summary).filter(([name]) => name.startsWith('journal.'))),
+      slowEvents: undefined
+    })
+  );
   app.exit(report.ok ? 0 : 1);
 });

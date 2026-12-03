@@ -5,5 +5,11 @@ const pairs = { '(': ['(', ')'], ')': ['(', ')'], '[': ['[', ']'], ']': ['[', ']
 export function molangBracketEdit(source, start, end, key) {
   const pair = pairs[key];
   if (!pair || start === end) return null;
-  return { start, end, text: pair[0] + source.slice(start, end) + pair[1], selectionStart: start + 1, selectionEnd: end + 1 };
+  return {
+    start,
+    end,
+    text: pair[0] + source.slice(start, end) + pair[1],
+    selectionStart: start + 1,
+    selectionEnd: end + 1
+  };
 }

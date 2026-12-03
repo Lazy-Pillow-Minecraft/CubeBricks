@@ -1,28 +1,70 @@
 import { performanceMonitor } from '../utils/performance-monitor.js';
 import { shortcutMatches, shortcutTriggerReleased } from './shortcuts.js';
-import { bindShortcutMouseButtons } from './shortcut-mouse.js';
+import { bindShortcutMouseButtons } from './controls/shortcut-mouse.js';
 
 // Dispatch clipboard commands by focus before falling through to editor tools.
 export function bindWorkspaceShortcuts({
-  state, $, $$, viewport, outliner, uvEditorController, inspectorController,
-  shapeCreateMenu, openShapeCreateMenu, closeShapeCreateMenu, getPointerPosition,
-  toast, beginTemporaryEyedropper, endTemporaryEyedropper, undo, redo, saveProject,
-  exportProject, selectAllElements, handlePixelShortcut, copyTexture, cutTexture,
-  pasteTexture, updateTransformGizmo, setRenderModeMenu, setReferenceImageMenu,
-  referenceImages, setReferenceImageEditing, exitSubdivisionEdit, clearPaintGradientSelection,
-  copySelected, cutSelected, pasteElements, deleteSelectedPaletteColor, removeActiveLayer,
-  removeTexture, deleteSelected, setTool, addCube, addEmptyGroup, groupSelected, cancelCameraFocus, renderScene,
-  resetTextureView, focusSelectedTextureUvs, focusSceneOrigin, focusSelected,
-  refreshKnifeFromModifierEvent, handleAnimationShortcut
+  state,
+  $,
+  $$,
+  viewport,
+  outliner,
+  uvEditorController,
+  inspectorController,
+  shapeCreateMenu,
+  openShapeCreateMenu,
+  closeShapeCreateMenu,
+  getPointerPosition,
+  toast,
+  beginTemporaryEyedropper,
+  endTemporaryEyedropper,
+  undo,
+  redo,
+  saveProject,
+  beginTemporaryErase,
+  endTemporaryErase,
+  togglePaintErase,
+  exportProject,
+  selectAllElements,
+  handlePixelShortcut,
+  copyTexture,
+  cutTexture,
+  pasteTexture,
+  updateTransformGizmo,
+  setRenderModeMenu,
+  setReferenceImageMenu,
+  referenceImages,
+  setReferenceImageEditing,
+  exitSubdivisionEdit,
+  clearPaintGradientSelection,
+  copySelected,
+  cutSelected,
+  pasteElements,
+  deleteSelectedPaletteColor,
+  removeActiveLayer,
+  removeTexture,
+  deleteSelected,
+  setTool,
+  addCube,
+  addEmptyGroup,
+  groupSelected,
+  cancelCameraFocus,
+  renderScene,
+  resetTextureView,
+  focusSelectedTextureUvs,
+  focusSceneOrigin,
+  focusSelected,
+  refreshKnifeFromModifierEvent,
+  handleAnimationShortcut
 }) {
   // Focus-specific clipboard commands run before the global shortcuts.
-  const press = event => {
+  const press = (event) => {
     if (state.projectHomeActive || event.defaultPrevented || event.isComposing) return;
     const target = typeof event.key === 'string' ? event.target : document.activeElement;
     if (!event.repeat && shortcutMatches(event, 'performance')) {
       event.preventDefault();
       toast('開始記錄 8 秒，請持續操作主視圖');
-      performanceMonitor.capture(8000).then(async report => {
+      performanceMonitor.capture(8000).then(async (report) => {
         try {
           await navigator.clipboard.writeText(JSON.stringify(report));
           toast('性能記錄已複製到剪貼板');
@@ -38,8 +80,11 @@ export function bindWorkspaceShortcuts({
       return;
     }
     if (shortcutMatches(event, 'undo') || shortcutMatches(event, 'redo')) {
-      if (target instanceof Element
-        && (target.closest('input, textarea, [contenteditable]') || target.isContentEditable)) return;
+      if (
+        target instanceof Element &&
+        (target.closest('input, textarea, [contenteditable]') || target.isContentEditable)
+      )
+        return;
       event.preventDefault();
       shortcutMatches(event, 'redo') ? redo() : undo();
       return;
@@ -49,37 +94,73 @@ export function bindWorkspaceShortcuts({
       if (!event.repeat) shortcutMatches(event, 'export') ? exportProject() : saveProject();
       return;
     }
-    if (target instanceof Element
-      && (target.closest('input, select, textarea, [contenteditable]') || target.isContentEditable)) return;
+    if (
+      target instanceof Element &&
+      (target.closest('input, select, textarea, [contenteditable]') || target.isContentEditable)
+    )
+      return;
+    if (state.mode === 'paint' && !document.querySelector('dialog[open]')) {
+      const eraseCommand = shortcutMatches(event, 'toggleErase')
+        ? togglePaintErase
+        : shortcutMatches(event, 'temporaryErase')
+          ? beginTemporaryErase
+          : null;
+      if (eraseCommand) {
+        event.preventDefault();
+        if (!event.repeat) eraseCommand();
+        return;
+      }
+    }
+    if (state.mode === 'particle') {
+      if (shortcutMatches(event, 'focusReset') || shortcutMatches(event, 'focus')) {
+        event.preventDefault();
+        focusSceneOrigin();
+      }
+      return;
+    }
     if (state.mode === 'display') return;
-    const animationCommand = state.mode === 'animate' && ['copy', 'cut', 'paste', 'duplicate', 'delete'].find(id => shortcutMatches(event, id));
+    const animationCommand =
+      state.mode === 'animate' &&
+      ['copy', 'cut', 'paste', 'duplicate', 'delete'].find((id) => shortcutMatches(event, id));
     if (animationCommand) {
       handleAnimationShortcut?.(animationCommand, { event, repeat: event.repeat });
-      event.preventDefault(); return;
+      event.preventDefault();
+      return;
     }
-    const animationHierarchy = state.mode === 'animate'
-      && (outliner.contains(target) || outliner.contains(document.activeElement));
-    if (shortcutMatches(event, 'selectAll')
-      && target instanceof Element
-      && (viewport.contains(target) || outliner.contains(target))) {
+    const animationHierarchy =
+      state.mode === 'animate' && (outliner.contains(target) || outliner.contains(document.activeElement));
+    if (
+      shortcutMatches(event, 'selectAll') &&
+      target instanceof Element &&
+      (viewport.contains(target) || outliner.contains(target))
+    ) {
       event.preventDefault();
       selectAllElements({ groupsOnly: animationHierarchy });
       return;
     }
-    if (animationHierarchy && ['copy', 'cut', 'paste', 'duplicate', 'delete', 'addCube', 'addShape', 'addGroup', 'groupSelected']
-      .some(id => shortcutMatches(event, id))) {
+    if (
+      animationHierarchy &&
+      ['copy', 'cut', 'paste', 'duplicate', 'delete', 'addCube', 'addShape', 'addGroup', 'groupSelected'].some((id) =>
+        shortcutMatches(event, id)
+      )
+    ) {
       event.preventDefault();
       return;
     }
     const focus = document.activeElement;
     const textureListFocused = focus?.closest('#textureList');
-    const texturePanelFocused = focus?.closest('[data-panel="texture"]')
-      || focus === document.body && uvEditorController.focusedDockHotspot === 'texture';
+    const texturePanelFocused =
+      focus?.closest('[data-panel="texture"], [data-panel="imageTextures"], .image-editor-host') ||
+      (focus === document.body && uvEditorController.focusedDockHotspot === 'texture');
     if (texturePanelFocused) {
-      const pixelCommand = ['cut', 'copy', 'paste', 'duplicate'].find(id => shortcutMatches(event, id));
-      if (pixelCommand && handlePixelShortcut(pixelCommand, {
-        repeat: event.repeat, allowUnselectedPaste: !textureListFocused
-      })) {
+      const pixelCommand = ['cut', 'copy', 'paste', 'duplicate'].find((id) => shortcutMatches(event, id));
+      if (
+        pixelCommand &&
+        handlePixelShortcut(pixelCommand, {
+          repeat: event.repeat,
+          allowUnselectedPaste: !textureListFocused
+        })
+      ) {
         event.preventDefault();
         return;
       }
@@ -106,7 +187,12 @@ export function bindWorkspaceShortcuts({
         return;
       }
     }
-    if (shortcutMatches(event, 'temporaryEyedropper') && state.mode !== 'paint' && state.tool === 'rotate' && !state.rotationVertexPick) {
+    if (
+      shortcutMatches(event, 'temporaryEyedropper') &&
+      state.mode !== 'paint' &&
+      state.tool === 'rotate' &&
+      !state.rotationVertexPick
+    ) {
       event.preventDefault();
       state.rotationVertexPick = true;
       updateTransformGizmo();
@@ -152,7 +238,7 @@ export function bindWorkspaceShortcuts({
       }
       if (focus?.closest?.('#textureFeatureControls, #layerEditorDialog')) {
         event.preventDefault();
-        if (!event.repeat) removeActiveLayer().catch(error => toast(error.message));
+        if (!event.repeat) removeActiveLayer().catch((error) => toast(error.message));
         return;
       }
       if (focus?.closest?.('#textureList')) {
@@ -173,11 +259,14 @@ export function bindWorkspaceShortcuts({
         return;
       }
       if (shortcutMatches(event, 'previousTool') || shortcutMatches(event, 'nextTool')) {
-        const tools = $$('.tool-lane .tool').filter(button => !button.disabled && button.getClientRects().length)
-          .map(button => button.dataset.tool || state.paintShapeTool);
+        const tools = $$('.tool-lane .tool')
+          .filter((button) => !button.disabled && button.getClientRects().length)
+          .map((button) => button.dataset.tool || state.paintShapeTool);
         if (tools.length) {
-          const index = tools.indexOf(state.tool), step = shortcutMatches(event, 'previousTool') ? -1 : 1;
-          const next = tools[index < 0 ? (step > 0 ? 0 : tools.length - 1) : (index + step + tools.length) % tools.length];
+          const index = tools.indexOf(state.tool),
+            step = shortcutMatches(event, 'previousTool') ? -1 : 1;
+          const next =
+            tools[index < 0 ? (step > 0 ? 0 : tools.length - 1) : (index + step + tools.length) % tools.length];
           event.preventDefault();
           if (next !== state.tool) {
             closeShapeCreateMenu();
@@ -192,12 +281,10 @@ export function bindWorkspaceShortcuts({
           if (shortcutMatches(event, 'addCube')) {
             closeShapeCreateMenu();
             addCube();
-          }
-          else if (shapeCreateMenu.hidden) {
+          } else if (shapeCreateMenu.hidden) {
             const [pointerX, pointerY] = getPointerPosition();
             openShapeCreateMenu(pointerX ?? window.innerWidth / 2, pointerY ?? window.innerHeight / 2);
-          }
-          else closeShapeCreateMenu();
+          } else closeShapeCreateMenu();
         }
         return;
       }
@@ -211,11 +298,21 @@ export function bindWorkspaceShortcuts({
     }
     if (shortcutMatches(event, 'focus') || shortcutMatches(event, 'focusReset')) {
       event.preventDefault();
-      if (uvEditorController.focusedDockHotspot === 'texture') shortcutMatches(event, 'focusReset') ? resetTextureView() : focusSelectedTextureUvs();
+      if (uvEditorController.focusedDockHotspot === 'texture')
+        shortcutMatches(event, 'focusReset') ? resetTextureView() : focusSelectedTextureUvs();
       else shortcutMatches(event, 'focusReset') ? focusSceneOrigin() : focusSelected();
     }
     if (state.mode === 'paint') {
-      const paintShortcuts = { paintBrush: 'brush', paintLine: 'line', paintRectangle: 'rectangle', paintEllipse: 'ellipse', paintFill: 'fill', paintGradient: 'gradient', paintEyedropper: 'eyedropper' };
+      const paintShortcuts = {
+        paintBrush: 'brush',
+        paintSymmetrySmear: 'symmetrySmear',
+        paintLine: 'line',
+        paintRectangle: 'rectangle',
+        paintEllipse: 'ellipse',
+        paintFill: 'fill',
+        paintGradient: 'gradient',
+        paintEyedropper: 'eyedropper'
+      };
       const paintTool = Object.entries(paintShortcuts).find(([id]) => shortcutMatches(event, id))?.[1];
       if (paintTool) {
         event.preventDefault();
@@ -223,13 +320,24 @@ export function bindWorkspaceShortcuts({
       }
     }
     if (state.mode !== 'paint') {
-      const shortcuts = { toolMove: 'move', toolResize: 'resize', toolRotate: 'rotate', toolPivot: 'pivot', toolVertexSnap: 'vertexSnap', toolKnife: 'knife', toolFaceSelect: 'faceSelect', toolToolbox: 'toolbox' };
+      const shortcuts = {
+        toolMove: 'move',
+        toolResize: 'resize',
+        toolRotate: 'rotate',
+        toolPivot: 'pivot',
+        toolVertexSnap: 'vertexSnap',
+        toolKnife: 'knife',
+        toolFaceSelect: 'faceSelect',
+        toolToolbox: 'toolbox'
+      };
       const tool = Object.entries(shortcuts).find(([id]) => shortcutMatches(event, id))?.[1];
       if (tool) setTool(tool);
     }
-    if (state.tool === 'knife' && state.knifePointer && ['Shift', 'Control'].includes(event.key)) refreshKnifeFromModifierEvent(event);
+    if (state.tool === 'knife' && state.knifePointer && ['Shift', 'Control'].includes(event.key))
+      refreshKnifeFromModifierEvent(event);
   };
-  const release = event => {
+  const release = (event) => {
+    if (shortcutTriggerReleased(event, 'temporaryErase') && endTemporaryErase()) event.preventDefault();
     if (shortcutTriggerReleased(event, 'temporaryEyedropper') && state.rotationVertexPick) {
       state.rotationVertexPick = false;
       updateTransformGizmo();
@@ -239,12 +347,14 @@ export function bindWorkspaceShortcuts({
       event.preventDefault();
       return;
     }
-    if (state.tool === 'knife' && state.knifePointer && ['Shift', 'Control'].includes(event.key)) refreshKnifeFromModifierEvent(event);
+    if (state.tool === 'knife' && state.knifePointer && ['Shift', 'Control'].includes(event.key))
+      refreshKnifeFromModifierEvent(event);
   };
   window.addEventListener('keydown', press);
   window.addEventListener('keyup', release);
   bindShortcutMouseButtons(press, release);
   window.addEventListener('blur', () => {
+    endTemporaryErase();
     endTemporaryEyedropper();
     if (state.rotationVertexPick) {
       state.rotationVertexPick = false;

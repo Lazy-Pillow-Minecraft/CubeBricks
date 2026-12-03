@@ -1,29 +1,49 @@
 const { app, BrowserWindow, clipboard, dialog, ipcMain, nativeImage, screen, shell } = require('electron');
-const { startMainPerformanceCapture, stopMainPerformanceCapture, trackMainOperation } = require('./main-performance.cjs');
+const {
+  startMainPerformanceCapture,
+  stopMainPerformanceCapture,
+  trackMainOperation
+} = require('./main-performance.cjs');
 const handleIpc = (name, handler) => ipcMain.handle(name, trackMainOperation(name, handler));
 const path = require('path');
 const fs = require('fs/promises');
 const syncFs = require('fs');
 const crypto = require('crypto');
-const { atomicWrite } = require('./project-journal.cjs');
-const { createAppearanceStore } = require('./appearance-store.cjs');
-const { createDockLayoutStore } = require('./dock-layout-store.cjs');
-const { readTextureAssets, registerTextureFiles } = require('./texture-files.cjs');
-const { localizeDialogOptions, isBuiltinUiLanguage } = require('./dialog-i18n.cjs');
-const { registerUvRemapTools } = require('./uv-remap-tools.cjs');
-const { readNativeModel, writeTextureReferences } = require('./native-model-io.cjs');
-const { WorkerProjectJournal: ProjectJournal, onHistoryProgress } = require('./journal-service.cjs');
-const { isArchiveV2, unpackArchiveWithProgress } = require('./archive-codec.cjs');
-const { openIndexedArchive } = require('./archive-index.cjs');
-const { JournalOwnership } = require('./journal-ownership.cjs');
-const { createWorkspaceCatalog } = require('./workspace-catalog.cjs');
-const { readProjectRetention, initializeProjectRetention, retainProject } = require('./project-retention.cjs');
-const { listResourcePacks, orderedShapePacks, installPack, removePack, savePackOrder, readFontPack, resourcePackFolder } = require('./resource-packs.cjs');
-const appIcon = path.join(__dirname, '..', 'src', 'assets', process.platform === 'win32' ? 'shortcut-icon.ico' : 'shortcut-icon.png');
-const skinLibraryRoot = path.join(__dirname, '..', 'src', 'assets', 'skin-library');
+const { atomicWrite } = require('./journal/project-journal.cjs');
+const { createAppearanceStore } = require('./settings/appearance-store.cjs');
+const { createDockLayoutStore } = require('./settings/dock-layout-store.cjs');
+const { readTextureAssets, registerTextureFiles } = require('./io/texture-files.cjs');
+const { localizeDialogOptions, isBuiltinUiLanguage } = require('./settings/dialog-i18n.cjs');
+const { registerUvRemapTools } = require('./io/uv-remap-tools.cjs');
+const { readNativeModel, writeTextureReferences } = require('./io/native-model-io.cjs');
+const { WorkerProjectJournal: ProjectJournal, onHistoryProgress } = require('./journal/journal-service.cjs');
+const { isArchiveV2, unpackArchiveWithProgress } = require('./journal/archive-codec.cjs');
+const { openIndexedArchive } = require('./journal/archive-index.cjs');
+const { JournalOwnership } = require('./journal/journal-ownership.cjs');
+const { createWorkspaceCatalog } = require('./settings/workspace-catalog.cjs');
+const { readProjectRetention, initializeProjectRetention, retainProject } = require('./journal/project-retention.cjs');
+const {
+  listResourcePacks,
+  orderedShapePacks,
+  installPack,
+  removePack,
+  savePackOrder,
+  readFontPack,
+  resourcePackFolder
+} = require('./settings/resource-packs.cjs');
+const appIcon = path.join(
+  __dirname,
+  '../src/assets',
+  process.platform === 'win32' ? 'shortcut-icon.ico' : 'shortcut-icon.png'
+);
+const skinLibraryRoot = path.join(__dirname, '../src/assets/skin-library');
 handleIpc('skin-library:read', async (_event, relativePath) => {
-  if (typeof relativePath !== 'string' || !/^[\w./-]+$/.test(relativePath)
-    || !/\.(?:json|bbmodel|png)$/.test(relativePath)) throw new Error('無效的皮膚素材路徑');
+  if (
+    typeof relativePath !== 'string' ||
+    !/^[\w./-]+$/.test(relativePath) ||
+    !/\.(?:json|bbmodel|png)$/.test(relativePath)
+  )
+    throw new Error('無效的皮膚素材路徑');
   const file = path.resolve(skinLibraryRoot, relativePath);
   if (!file.startsWith(`${skinLibraryRoot}${path.sep}`)) throw new Error('無效的皮膚素材路徑');
   const bytes = await fs.readFile(file);
@@ -31,41 +51,56 @@ handleIpc('skin-library:read', async (_event, relativePath) => {
 });
 const journals = new Map();
 const journalQueues = new Map();
+const journalReleases = new Set();
 const journalOwnership = new JournalOwnership();
 const workspaceSettingsPath = () => path.join(app.getPath('userData'), 'project-workspace.json');
 const {
-  JOURNAL_NAME, ensureWorkspaceLayout, journalDirectory, projectSummary, workspaceCatalog,
-  mutateWorkspaceCatalog, indexWorkingJournal, unindexWorkingJournal
+  JOURNAL_NAME,
+  ensureWorkspaceLayout,
+  journalDirectory,
+  projectSummary,
+  workspaceCatalog,
+  mutateWorkspaceCatalog,
+  indexWorkingJournal,
+  unindexWorkingJournal
 } = createWorkspaceCatalog({ app, journals, journalOwnership, workspaceSettingsPath });
 const colorMapSettingsPath = () => path.join(app.getPath('userData'), 'palettes.cbcmap');
 const appearanceStore = createAppearanceStore(() => path.join(app.getPath('userData'), 'appearance.json'), atomicWrite);
 handleIpc('appearance:read', () => appearanceStore.read());
 handleIpc('appearance:write', (_event, value) => appearanceStore.write(value));
-const dockLayoutStore = createDockLayoutStore(() => path.join(app.getPath('userData'), 'dock-layout.json'), atomicWrite);
+const dockLayoutStore = createDockLayoutStore(
+  () => path.join(app.getPath('userData'), 'dock-layout.json'),
+  atomicWrite
+);
 handleIpc('dock-layout:read', () => dockLayoutStore.read());
 handleIpc('dock-layout:write', (_event, value) => dockLayoutStore.write(value));
 const retainedTabsPath = () => path.join(app.getPath('userData'), 'retained-project-tabs.json');
-const coverPath = id => path.join(app.getPath('userData'), 'project-covers', `${safeSessionId(id)}.png`);
+const coverPath = (id) => path.join(app.getPath('userData'), 'project-covers', `${safeSessionId(id)}.png`);
 onHistoryProgress(({ directory, ...progress }) => {
-  for (const win of BrowserWindow.getAllWindows()) if (!win.isDestroyed())
-    win.webContents.send('project:history-progress', { journalId: path.basename(directory), ...progress });
+  for (const win of BrowserWindow.getAllWindows())
+    if (!win.isDestroyed())
+      win.webContents.send('project:history-progress', { journalId: path.basename(directory), ...progress });
 });
 const pendingExternalProjects = [];
 let externalOpenReceiver = null;
 const pendingUiPrompts = new Map();
 const dialogLanguages = new WeakMap();
 handleIpc('app:ui-language', (event, language) => {
-  if (['zh-Hans', 'zh-Hant', 'en'].includes(language) || isBuiltinUiLanguage(language)) dialogLanguages.set(event.sender, language);
+  if (['zh-Hans', 'zh-Hant', 'en'].includes(language) || isBuiltinUiLanguage(language))
+    dialogLanguages.set(event.sender, language);
   else dialogLanguages.delete(event.sender);
 });
-const openFileDialog = (event, options) => dialog.showOpenDialog(localizeDialogOptions(options, dialogLanguages.get(event.sender)));
+const openFileDialog = (event, options) =>
+  dialog.showOpenDialog(localizeDialogOptions(options, dialogLanguages.get(event.sender)));
 registerUvRemapTools({ handleIpc, openFileDialog });
-const saveFileDialog = (event, options) => dialog.showSaveDialog(localizeDialogOptions(options, dialogLanguages.get(event.sender)));
+const saveFileDialog = (event, options) =>
+  dialog.showSaveDialog(localizeDialogOptions(options, dialogLanguages.get(event.sender)));
 function requestUiChoice(sender, options) {
-  if (!sender || sender.isDestroyed()) return Promise.resolve({ index: options.cancelIndex ?? options.buttons.length - 1 });
-  return new Promise(resolve => {
+  if (!sender || sender.isDestroyed())
+    return Promise.resolve({ index: options.cancelIndex ?? options.buttons.length - 1 });
+  return new Promise((resolve) => {
     const id = crypto.randomUUID();
-    const finish = result => {
+    const finish = (result) => {
       pendingUiPrompts.delete(id);
       sender.removeListener('destroyed', canceled);
       resolve(result);
@@ -83,8 +118,11 @@ handleIpc('app:prompt-response', (event, response) => {
   return true;
 });
 function externalProjectPath(argumentsList) {
-  return argumentsList.map(value => String(value).replace(/^"|"$/g, ''))
-    .find(value => /\.(?:cbmodel|bbmodel|json|java)$/i.test(value) && path.isAbsolute(value)) || null;
+  return (
+    argumentsList
+      .map((value) => String(value).replace(/^"|"$/g, ''))
+      .find((value) => /\.(?:cbmodel|bbmodel|json|java)$/i.test(value) && path.isAbsolute(value)) || null
+  );
 }
 function queueExternalProject(filePath) {
   if (!filePath) return;
@@ -106,25 +144,34 @@ async function openWorkingJournal(id, loader) {
     await indexWorkingJournal(journal);
     return journal;
   } catch (error) {
-    await journals.get(id)?.dispose?.().catch(() => {});
+    await journals
+      .get(id)
+      ?.dispose?.()
+      .catch(() => {});
     journals.delete(id);
     await journalOwnership.release(directory);
     throw error;
   }
 }
-function queueJournal(id, task) {
+function queueJournal(id, task, { keepIndexed = false } = {}) {
   const previous = journalQueues.get(id) || Promise.resolve();
-  const current = previous.catch(() => {}).then(async () => {
-    const journal = journals.get(id);
-    if (journal) await journalOwnership.assertOwned(journal.directory);
-    const result = await task();
-    const current = journals.get(id);
-    if (current) await indexWorkingJournal(current);
-    else await unindexWorkingJournal(id);
-    return result;
-  });
+  const current = previous
+    .catch(() => {})
+    .then(async () => {
+      const journal = journals.get(id);
+      if (journal) await journalOwnership.assertOwned(journal.directory);
+      const result = await task();
+      const current = journals.get(id);
+      if (current) await indexWorkingJournal(current);
+      else if (!keepIndexed) await unindexWorkingJournal(id);
+      return result;
+    });
   journalQueues.set(id, current);
-  current.finally(() => { if (journalQueues.get(id) === current) journalQueues.delete(id); }).catch(() => {});
+  current
+    .finally(() => {
+      if (journalQueues.get(id) === current) journalQueues.delete(id);
+    })
+    .catch(() => {});
   return current;
 }
 function safeSessionId(value) {
@@ -132,35 +179,47 @@ function safeSessionId(value) {
   if (!/^project_[a-f0-9-]{20,50}$/.test(id)) throw new Error('項目工作階段 ID 不合法');
   return id;
 }
-const fileHash = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
-const sameFilePath = (left, right) => typeof left === 'string' && typeof right === 'string'
-  && (process.platform === 'win32'
+const fileHash = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');
+const sameFilePath = (left, right) =>
+  typeof left === 'string' &&
+  typeof right === 'string' &&
+  (process.platform === 'win32'
     ? path.resolve(left).toLowerCase() === path.resolve(right).toLowerCase()
     : path.resolve(left) === path.resolve(right));
 async function journalCandidatesForFile(filePath) {
   const candidates = [];
   const { catalog } = await workspaceCatalog();
-  for (const entry of catalog.projects.filter(project => sameFilePath(project.filePath, filePath))) {
+  for (const entry of catalog.projects.filter((project) => sameFilePath(project.filePath, filePath))) {
     const directory = await journalDirectory(entry.journalId);
-    const saved = await fs.readFile(path.join(directory, 'saved_state'), 'utf8')
-      .then(JSON.parse).catch(() => null);
+    const saved = await fs
+      .readFile(path.join(directory, 'saved_state'), 'utf8')
+      .then(JSON.parse)
+      .catch(() => null);
     if (!sameFilePath(saved?.filePath, filePath)) continue;
-    if (!journals.has(entry.journalId) && await journalOwnership.isLocked(directory)) continue;
-    const state = await fs.readFile(path.join(directory, 'current_state'), 'utf8')
-      .then(JSON.parse).catch(() => null);
+    if (!journals.has(entry.journalId) && (await journalOwnership.isLocked(directory))) continue;
+    const state = await fs
+      .readFile(path.join(directory, 'current_state'), 'utf8')
+      .then(JSON.parse)
+      .catch(() => null);
     if (state?.status !== 'complete' || !Number.isInteger(state.activeHead)) continue;
-    const projectUuid = await fs.readFile(path.join(directory, 'project_uuid'), 'utf8')
-      .then(JSON.parse).catch(() => null);
+    const projectUuid = await fs
+      .readFile(path.join(directory, 'project_uuid'), 'utf8')
+      .then(JSON.parse)
+      .catch(() => null);
     candidates.push({ id: entry.journalId, directory, saved, state, projectUuid });
   }
-  return candidates.sort((left, right) => String(right.saved.savedAt || '').localeCompare(String(left.saved.savedAt || '')));
+  return candidates.sort((left, right) =>
+    String(right.saved.savedAt || '').localeCompare(String(left.saved.savedAt || ''))
+  );
 }
 async function classifyJournalCandidate(candidate, archive) {
   if (archive.projectUuid && candidate.projectUuid && archive.projectUuid !== candidate.projectUuid) return 'divergent';
   // A capped working history may no longer contain the saved archive's head.
   if (candidate.saved?.fileHash && archive.fileHash === candidate.saved.fileHash) {
-    const savedManifest = await fs.readFile(path.join(candidate.directory, 'transactions', `${candidate.saved.sequence}.json`), 'utf8')
-      .then(JSON.parse).catch(() => null);
+    const savedManifest = await fs
+      .readFile(path.join(candidate.directory, 'transactions', `${candidate.saved.sequence}.json`), 'utf8')
+      .then(JSON.parse)
+      .catch(() => null);
     if (!savedManifest && candidate.saved.prunedAncestor === true) {
       return candidate.state.activeHead === candidate.saved.sequence ? 'same' : 'workspace-ahead';
     }
@@ -169,47 +228,62 @@ async function classifyJournalCandidate(candidate, archive) {
       const archivedRecord = JSON.parse(archivedSaved.toString('utf8'));
       const originalSignature = ProjectJournal.historySignature({
         ...savedManifest,
-        parent: archivedRecord.parent, textureChanges: archivedRecord.textureChanges
+        parent: archivedRecord.parent,
+        textureChanges: archivedRecord.textureChanges
       });
       if (originalSignature === archive.signature(candidate.saved.sequence)) {
         let current = candidate.state.activeHead;
         const visited = new Set();
         while (Number.isInteger(current) && !visited.has(current)) {
-          if (current === candidate.saved.sequence) return current === candidate.state.activeHead ? 'same' : 'workspace-ahead';
+          if (current === candidate.saved.sequence)
+            return current === candidate.state.activeHead ? 'same' : 'workspace-ahead';
           visited.add(current);
-          const manifest = await fs.readFile(path.join(candidate.directory, 'transactions', `${current}.json`), 'utf8')
-            .then(JSON.parse).catch(() => null);
+          const manifest = await fs
+            .readFile(path.join(candidate.directory, 'transactions', `${current}.json`), 'utf8')
+            .then(JSON.parse)
+            .catch(() => null);
           current = manifest?.parent;
         }
       }
     }
   }
   const localHead = candidate.state.activeHead;
-  const localManifest = await fs.readFile(path.join(candidate.directory, 'transactions', `${localHead}.json`), 'utf8')
-    .then(JSON.parse).catch(() => null);
+  const localManifest = await fs
+    .readFile(path.join(candidate.directory, 'transactions', `${localHead}.json`), 'utf8')
+    .then(JSON.parse)
+    .catch(() => null);
   if (!localManifest) return 'divergent';
   if (archive.hasAncestor(localHead) && archive.signature(localHead) === ProjectJournal.historySignature(localManifest))
     return localHead === archive.activeHead ? 'same' : 'archive-ahead';
-  const ancestor = await fs.readFile(path.join(candidate.directory, 'transactions', `${archive.activeHead}.json`), 'utf8')
-    .then(JSON.parse).catch(() => null);
+  const ancestor = await fs
+    .readFile(path.join(candidate.directory, 'transactions', `${archive.activeHead}.json`), 'utf8')
+    .then(JSON.parse)
+    .catch(() => null);
   if (ancestor && archive.signature(archive.activeHead) === ProjectJournal.historySignature(ancestor)) {
     let current = localHead;
     const visited = new Set();
     while (Number.isInteger(current) && !visited.has(current)) {
       if (current === archive.activeHead) return 'workspace-ahead';
       visited.add(current);
-      const manifest = current === localHead ? localManifest
-        : await fs.readFile(path.join(candidate.directory, 'transactions', `${current}.json`), 'utf8')
-          .then(JSON.parse).catch(() => null);
+      const manifest =
+        current === localHead
+          ? localManifest
+          : await fs
+              .readFile(path.join(candidate.directory, 'transactions', `${current}.json`), 'utf8')
+              .then(JSON.parse)
+              .catch(() => null);
       current = manifest?.parent;
     }
   }
   return 'divergent';
 }
 async function removeRetainedJournal(id) {
-  const previous = await fs.readFile(retainedTabsPath(), 'utf8').then(JSON.parse).catch(() => null);
-  if (!Array.isArray(previous) || !previous.some(tab => tab.journalId === id)) return;
-  await atomicWrite(retainedTabsPath(), JSON.stringify(previous.filter(tab => tab.journalId !== id)));
+  const previous = await fs
+    .readFile(retainedTabsPath(), 'utf8')
+    .then(JSON.parse)
+    .catch(() => null);
+  if (!Array.isArray(previous) || !previous.some((tab) => tab.journalId === id)) return;
+  await atomicWrite(retainedTabsPath(), JSON.stringify(previous.filter((tab) => tab.journalId !== id)));
 }
 async function discardOwnedJournal(id, { explicit = false } = {}) {
   const journal = journals.get(id);
@@ -234,13 +308,16 @@ async function discardIdleJournal(candidate, { explicit = false } = {}) {
     const saved = await fs.readFile(path.join(candidate.directory, 'saved_state'), 'utf8').then(JSON.parse);
     if (!sameFilePath(saved.filePath, candidate.saved.filePath)) return false;
     const state = await fs.readFile(path.join(candidate.directory, 'current_state'), 'utf8').then(JSON.parse);
-    if (state.activeHead !== candidate.state.activeHead || state.lastCommitted !== candidate.state.lastCommitted) return false;
+    if (state.activeHead !== candidate.state.activeHead || state.lastCommitted !== candidate.state.lastCommitted)
+      return false;
     await fs.rm(candidate.directory, { recursive: true, force: true });
     await fs.rm(coverPath(candidate.id), { force: true });
     await unindexWorkingJournal(candidate.id);
     await removeRetainedJournal(candidate.id);
     return true;
-  } finally { await journalOwnership.release(candidate.directory); }
+  } finally {
+    await journalOwnership.release(candidate.directory);
+  }
 }
 
 app.commandLine.appendSwitch('disable-features', 'WinUseBrowserSpellChecker');
@@ -260,8 +337,11 @@ try {
 app.commandLine.appendSwitch('disable-gpu-shader-disk-cache');
 app.once('quit', () => {
   if (!instanceCacheDirectory) return;
-  try { syncFs.rmSync(instanceCacheDirectory, { recursive: true, force: true }); }
-  catch { /* Windows may still hold a cache handle while Chromium exits. */ }
+  try {
+    syncFs.rmSync(instanceCacheDirectory, { recursive: true, force: true });
+  } catch {
+    /* Windows may still hold a cache handle while Chromium exits. */
+  }
 });
 
 // Keep WebGL available on remote/virtual Windows sessions by using SwiftShader.
@@ -282,7 +362,7 @@ const createWindow = () => {
     backgroundColor: '#11130f',
     ...(process.platform === 'win32' ? { frame: false, thickFrame: true } : { titleBarStyle: 'hiddenInset' }),
     webPreferences: {
-      preload: path.join(__dirname, 'preload.cjs'),
+      preload: path.join(__dirname, './preload.cjs'),
       contextIsolation: true,
       nodeIntegration: false,
       additionalArguments: [`--cubebricks-system-languages=${app.getPreferredSystemLanguages().join(',')}`],
@@ -298,17 +378,19 @@ const createWindow = () => {
   win.on('unmaximize', sendWindowState);
   win.on('ready-to-show', sendWindowState);
   let closeApproved = false;
-  win.on('close', event => {
+  win.on('close', (event) => {
     if (closeApproved) return;
     event.preventDefault();
     win.webContents.send('app:request-close');
   });
-  win.on('closed', () => { closeApproved = false; });
+  win.on('closed', () => {
+    closeApproved = false;
+  });
   win.approveProjectClose = () => {
     closeApproved = true;
     win.close();
   };
-  win.loadFile(path.join(__dirname, '..', 'src', 'index.html'));
+  win.loadFile(path.join(__dirname, '../src/index.html'));
 };
 
 handleIpc('app:window-control', (event, action) => {
@@ -322,14 +404,15 @@ handleIpc('app:window-control', (event, action) => {
   return { maximized: win.isMaximized() };
 });
 
-handleIpc('app:cursor-client-point', event => {
+handleIpc('app:cursor-client-point', (event) => {
   const win = BrowserWindow.fromWebContents(event.sender);
   if (!win || win.isDestroyed() || !win.isFocused()) return null;
   const started = process.hrtime.bigint();
   const cursor = screen.getCursorScreenPoint();
   const content = win.getContentBounds();
   return {
-    x: cursor.x - content.x, y: cursor.y - content.y,
+    x: cursor.x - content.x,
+    y: cursor.y - content.y,
     mainDurationMs: Number(process.hrtime.bigint() - started) / 1e6
   };
 });
@@ -345,53 +428,71 @@ handleIpc('app:retained-tabs', async () => {
     for (const tab of tabs) {
       if (/^project_[a-f0-9-]{20,50}$/.test(tab.journalId)) {
         const directory = await journalDirectory(tab.journalId);
-        if (await fs.stat(directory).then(stat => stat.isDirectory()).catch(() => false)
-          && !await journalOwnership.isLocked(directory)) available.push(tab);
+        if (
+          (await fs
+            .stat(directory)
+            .then((stat) => stat.isDirectory())
+            .catch(() => false)) &&
+          !(await journalOwnership.isLocked(directory))
+        )
+          available.push(tab);
       }
     }
     return available;
-  } catch { return []; }
+  } catch {
+    return [];
+  }
 });
 
 handleIpc('app:confirm-close', async (event, payload) => {
   const win = BrowserWindow.fromWebContents(event.sender);
   if (!win) throw new Error('關閉視窗已不存在');
-  const retained = (payload.retained || []).map(tab => ({
+  // Tab closure may still be draining an import. Finish its release before
+  // collecting retained tabs or writing the application session list.
+  await Promise.allSettled([...journalReleases]);
+  const retained = (payload.retained || []).map((tab) => ({
     journalId: safeSessionId(tab.journalId),
     filePath: typeof tab.filePath === 'string' ? tab.filePath : null,
     dirty: tab.dirty === true,
     active: tab.active === true
   }));
   const discarded = (payload.discarded || []).map(safeSessionId);
-  const keepIds = new Set(retained.map(tab => tab.journalId));
-  if (discarded.some(id => keepIds.has(id))) throw new Error('同一項目不能同時保留和刪除');
+  const keepIds = new Set(retained.map((tab) => tab.journalId));
+  if (discarded.some((id) => keepIds.has(id))) throw new Error('同一項目不能同時保留和刪除');
   for (const id of [...keepIds, ...discarded]) {
     const journal = journals.get(id);
-    if (!journal || !journalOwnership.owned.has(path.resolve(journal.directory))) throw new Error('不能修改其他視窗的工作項目');
+    if (!journal || !journalOwnership.owned.has(path.resolve(journal.directory)))
+      throw new Error('不能修改其他視窗的工作項目');
   }
   for (const id of discarded) {
     await queueJournal(id, async () => {
       // Use the directory claimed when opening, even if settings now point to
       // another workspace. Never delete a different instance's directory.
-      if (!await discardOwnedJournal(id)) retained.push({ journalId: id, filePath: null, dirty: true, active: false });
+      if (!(await discardOwnedJournal(id)))
+        retained.push({ journalId: id, filePath: null, dirty: true, active: false });
     });
   }
   for (const tab of retained) {
     const journal = journals.get(tab.journalId);
-    if (journal) await queueJournal(tab.journalId, async () => {
-      await journal.finishHistoryImport();
-      await retainProject(journal.directory, journal.state.activeHead);
-    });
+    if (journal)
+      await queueJournal(tab.journalId, async () => {
+        await journal.finishHistoryImport();
+        await retainProject(journal.directory, journal.state.activeHead);
+      });
   }
   // Closed project tabs can still own a background history import. Finish
   // those writes before releasing ownership to another app instance.
-  for (const [id, journal] of journals) if (!retained.some(tab => tab.journalId === id))
-    await queueJournal(id, () => journal.finishHistoryImport());
+  for (const [id, journal] of journals)
+    if (!retained.some((tab) => tab.journalId === id)) await queueJournal(id, () => journal.finishHistoryImport());
   // Keep tabs belonging to other app instances when this one closes.
   let previousTabs = [];
-  try { previousTabs = JSON.parse(await fs.readFile(retainedTabsPath(), 'utf8')); } catch { /* First close. */ }
+  try {
+    previousTabs = JSON.parse(await fs.readFile(retainedTabsPath(), 'utf8'));
+  } catch {
+    /* First close. */
+  }
   const handled = new Set([...journals.keys(), ...discarded]);
-  const otherTabs = Array.isArray(previousTabs) ? previousTabs.filter(tab => !handled.has(tab.journalId)) : [];
+  const otherTabs = Array.isArray(previousTabs) ? previousTabs.filter((tab) => !handled.has(tab.journalId)) : [];
   await atomicWrite(retainedTabsPath(), JSON.stringify([...otherTabs, ...retained]));
   await appearanceStore.flush();
   await dockLayoutStore.flush();
@@ -406,17 +507,20 @@ handleIpc('project:open', async (event, options = {}) => {
   const suppliedPath = typeof options?.filePath === 'string' ? options.filePath : null;
   if (suppliedPath && (!path.isAbsolute(suppliedPath) || !/\.(?:cbmodel|bbmodel|json|java)$/i.test(suppliedPath)))
     throw new Error('不支援的項目文件路徑');
-  const picked = suppliedPath ? { canceled: false, filePaths: [suppliedPath] } : await openFileDialog(event, {
-    title: 'ui.open-model-dialog',
-    properties: ['openFile'],
-    filters: [
-      { name: 'CubeBricks / Blockbench', extensions: ['cbmodel', 'bbmodel'] },
-      { name: 'JSON / Java', extensions: ['json', 'java'] }
-    ]
-  });
+  const picked = suppliedPath
+    ? { canceled: false, filePaths: [suppliedPath] }
+    : await openFileDialog(event, {
+        title: 'ui.open-model-dialog',
+        properties: ['openFile'],
+        filters: [
+          { name: 'CubeBricks / Blockbench', extensions: ['cbmodel', 'bbmodel'] },
+          { name: 'JSON / Java', extensions: ['json', 'java'] }
+        ]
+      });
   if (picked.canceled || !picked.filePaths[0]) return null;
   const filePath = picked.filePaths[0];
-  let lastReportAt = 0, lastReportValue = -1;
+  let lastReportAt = 0,
+    lastReportValue = -1;
   const report = (value, label) => {
     const now = Date.now();
     if (value > 0 && value < 1 && value - lastReportValue < 0.01 && now - lastReportAt < 100) return;
@@ -428,7 +532,8 @@ handleIpc('project:open', async (event, options = {}) => {
   const bytes = await fs.readFile(filePath);
   if (bytes.subarray(0, 2).toString('ascii') === 'PK' || isArchiveV2(bytes)) {
     report(0.04, '正在解壓項目');
-    const entries = isArchiveV2(bytes) ? openIndexedArchive(bytes)
+    const entries = isArchiveV2(bytes)
+      ? openIndexedArchive(bytes)
       : await unpackArchiveWithProgress(bytes, (value, label) => report(0.04 + value * 0.66, label));
     const archive = ProjectJournal.inspectArchive(bytes, entries);
     report(0.72, '正在比對工作記錄');
@@ -449,12 +554,14 @@ handleIpc('project:open', async (event, options = {}) => {
       const { candidate } = matched;
       try {
         const { journal, content } = await queueJournal(candidate.id, async () => {
-          const journal = await openWorkingJournal(candidate.id, directory => new ProjectJournal(directory).load());
+          const journal = await openWorkingJournal(candidate.id, (directory) => new ProjectJournal(directory).load());
           report(0.94, '正在載入模型與貼圖');
           return { journal, content: await journal.content() };
         });
         return {
-          filePath, content, journalId: candidate.id,
+          filePath,
+          content,
+          journalId: candidate.id,
           dirty: candidate.saved.sequence !== journal.state.activeHead,
           textureAssets: await readTextureAssets(content, filePath)
         };
@@ -464,10 +571,12 @@ handleIpc('project:open', async (event, options = {}) => {
         // Keep its data untouched and open this archive in a separate session.
       }
     }
-    let replace = matched?.relation === 'archive-ahead'
-      && matched.candidate.saved.sequence === matched.candidate.state.activeHead
-      && matched.candidate.state.lastCommitted === matched.candidate.state.activeHead
-      ? matched.candidate : null;
+    let replace =
+      matched?.relation === 'archive-ahead' &&
+      matched.candidate.saved.sequence === matched.candidate.state.activeHead &&
+      matched.candidate.state.lastCommitted === matched.candidate.state.activeHead
+        ? matched.candidate
+        : null;
     let explicitReplacement = false;
     if (!matched && divergent) {
       const active = journals.has(divergent.id);
@@ -478,7 +587,8 @@ handleIpc('project:open', async (event, options = {}) => {
           ? '現有工作副本仍在目前視窗使用；可以切換回它，或另外打開文件。'
           : '可以用文件取代舊工作副本，或保留兩份並另外打開。原始文件不會因此被改寫。',
         buttons: active ? ['另開一份', '切換到工作副本', '取消'] : ['另開一份', '以文件覆蓋工作副本', '取消'],
-        defaultIndex: 0, cancelIndex: 2
+        defaultIndex: 0,
+        cancelIndex: 2
       });
       if (choice.index === 2) return null;
       if (choice.index === 1 && active) {
@@ -489,7 +599,10 @@ handleIpc('project:open', async (event, options = {}) => {
           return journal.content();
         });
         return {
-          filePath, content, journalId: divergent.id, dirty: true,
+          filePath,
+          content,
+          journalId: divergent.id,
+          dirty: true,
           textureAssets: await readTextureAssets(content, filePath)
         };
       }
@@ -499,18 +612,34 @@ handleIpc('project:open', async (event, options = {}) => {
       }
     }
     const journalId = `project_${crypto.randomUUID()}`;
-    const journal = await openWorkingJournal(journalId, directory => ProjectJournal.fromArchive(bytes, directory,
-      isArchiveV2(bytes) ? null : archive.entries, (value, label) => report(0.74 + value * 0.2, label), { deferHistory: true }));
-    await atomicWrite(path.join(journal.directory, 'saved_state'), JSON.stringify({
-      sequence: journal.state.activeHead, filePath, projectUuid: journal.projectUuid,
-      fileHash: archive.fileHash, savedAt: new Date().toISOString()
-    }));
+    const journal = await openWorkingJournal(journalId, (directory) =>
+      ProjectJournal.fromArchive(
+        bytes,
+        directory,
+        isArchiveV2(bytes) ? null : archive.entries,
+        (value, label) => report(0.74 + value * 0.2, label),
+        { deferHistory: true }
+      )
+    );
+    await atomicWrite(
+      path.join(journal.directory, 'saved_state'),
+      JSON.stringify({
+        sequence: journal.state.activeHead,
+        filePath,
+        projectUuid: journal.projectUuid,
+        fileHash: archive.fileHash,
+        savedAt: new Date().toISOString()
+      })
+    );
     await indexWorkingJournal(journal);
     report(0.95, '正在載入模型與貼圖');
     const content = await journal.content();
     if (replace && !journals.has(replace.id)) {
-      try { await discardIdleJournal(replace, { explicit: explicitReplacement }); }
-      catch { /* Keep the old copy if another window claimed it meanwhile. */ }
+      try {
+        await discardIdleJournal(replace, { explicit: explicitReplacement });
+      } catch {
+        /* Keep the old copy if another window claimed it meanwhile. */
+      }
     }
     return { filePath, content, journalId, textureAssets: await readTextureAssets(content, filePath) };
   }
@@ -518,8 +647,13 @@ handleIpc('project:open', async (event, options = {}) => {
   let content = rawContent;
   if (/\.json$/i.test(filePath)) {
     const asset = JSON.parse(rawContent.replace(/^\uFEFF/, ''));
-    if (asset.animations && typeof asset.animations === 'object' && !Array.isArray(asset.animations)
-      && !asset.meta?.model_format && !Array.isArray(asset.elements)) {
+    if (
+      asset.animations &&
+      typeof asset.animations === 'object' &&
+      !Array.isArray(asset.animations) &&
+      !asset.meta?.model_format &&
+      !Array.isArray(asset.elements)
+    ) {
       report(1, 'ui.animation-import');
       return { filePath, content: rawContent, textureAssets: [], animationAsset: true };
     }
@@ -527,26 +661,37 @@ handleIpc('project:open', async (event, options = {}) => {
   if (/\.(json|java)$/i.test(filePath)) {
     const parsed = await readNativeModel(rawContent, filePath, {
       async chooseGeometry(names) {
-        const result = await requestUiChoice(event.sender, { title: '选择几何模型', message: '文件包含多个几何模型，请选择要导入的一个', buttons: [...names, '取消'], cancelIndex: names.length });
+        const result = await requestUiChoice(event.sender, {
+          title: '选择几何模型',
+          message: '文件包含多个几何模型，请选择要导入的一个',
+          buttons: [...names, '取消'],
+          cancelIndex: names.length
+        });
         return result.index === names.length ? null : result.index;
       },
       async chooseBedrockFormat() {
-        const result = await requestUiChoice(event.sender, { title: '选择基岩模型类型', message: '几何 JSON 本身不区分实体与方块', buttons: ['基岩版实体', '基岩版方块', '取消'], cancelIndex: 2 });
+        const result = await requestUiChoice(event.sender, {
+          title: '选择基岩模型类型',
+          message: '几何 JSON 本身不区分实体与方块',
+          buttons: ['基岩版实体', '基岩版方块', '取消'],
+          cancelIndex: 2
+        });
         return ['bedrock_entity', 'bedrock_block'][result.index] || null;
       }
     });
     if (!parsed) return null;
     content = JSON.stringify(parsed);
   }
-  report(.6, '正在載入模型與貼圖');
+  report(0.6, '正在載入模型與貼圖');
   const textureAssets = await readTextureAssets(content, filePath);
   report(1, '項目已載入');
   return { filePath, content, textureAssets };
 });
 
-handleIpc('project:external-ready', event => {
+handleIpc('project:external-ready', (event) => {
   externalOpenReceiver = event.sender;
-  while (pendingExternalProjects.length) externalOpenReceiver.send?.('project:external-open', pendingExternalProjects.shift());
+  while (pendingExternalProjects.length)
+    externalOpenReceiver.send?.('project:external-open', pendingExternalProjects.shift());
   return true;
 });
 
@@ -568,8 +713,18 @@ handleIpc('project:cover-save', async (_event, payload) => {
 handleIpc('project:journal-init', async (_event, payload) => {
   const id = safeSessionId(payload.journalId);
   return queueJournal(id, async () => {
-    const journal = await openWorkingJournal(id, directory => new ProjectJournal(directory).initialize(payload.content, payload.operationId || 'core.project.create', payload.operationIndex || []));
-    const retention = await initializeProjectRetention(journal.directory, payload.imported === true, journal.state.activeHead);
+    const journal = await openWorkingJournal(id, (directory) =>
+      new ProjectJournal(directory).initialize(
+        payload.content,
+        payload.operationId || 'core.project.create',
+        payload.operationIndex || []
+      )
+    );
+    const retention = await initializeProjectRetention(
+      journal.directory,
+      payload.imported === true,
+      journal.state.activeHead
+    );
     return { journalId: id, persistent: retention.persistent };
   });
 });
@@ -583,16 +738,43 @@ handleIpc('project:journal-save', async (_event, payload) => {
   });
 });
 
+handleIpc('project:journal-release', (_event, payload) => {
+  const id = safeSessionId(payload.journalId);
+  const release = queueJournal(
+    id,
+    async () => {
+      const journal = journals.get(id);
+      if (!journal) return false;
+      // Retire only the in-memory journal after every accepted write/import has
+      // finished. Its files and workspace catalog entry remain available.
+      await journal.finishHistoryImport();
+      await indexWorkingJournal(journal);
+      await removeRetainedJournal(id);
+      await journal.dispose();
+      journals.delete(id);
+      await journalOwnership.release(journal.directory);
+      return true;
+    },
+    { keepIndexed: true }
+  );
+  journalReleases.add(release);
+  void release.finally(() => journalReleases.delete(release)).catch(() => {});
+  return release;
+});
+
 handleIpc('project:delete-workspace', async (event, payload) => {
   const id = safeSessionId(payload.journalId);
   const { catalog } = await workspaceCatalog();
-  const entry = catalog.projects.find(project => project.journalId === id);
+  const entry = catalog.projects.find((project) => project.journalId === id);
   if (!entry) throw new Error('工作項目已不存在');
-  const directory = journals.get(id)?.directory || await journalDirectory(id);
+  const directory = journals.get(id)?.directory || (await journalDirectory(id));
   const choice = await requestUiChoice(event.sender, {
     title: '刪除項目',
-    message: `確定刪除「${entry.name}」？`, detail: '將刪除這個項目的本機文件夾及全部歷史記錄，無法撤銷。已導出的模型文件不受影響。',
-    buttons: ['刪除項目', '取消'], defaultIndex: 1, cancelIndex: 1
+    message: `確定刪除「${entry.name}」？`,
+    detail: '將刪除這個項目的本機文件夾及全部歷史記錄，無法撤銷。已導出的模型文件不受影響。',
+    buttons: ['刪除項目', '取消'],
+    defaultIndex: 1,
+    cancelIndex: 1
   });
   if (choice.index !== 0) return false;
   return queueJournal(id, async () => {
@@ -605,7 +787,9 @@ handleIpc('project:delete-workspace', async (event, payload) => {
       await fs.rm(coverPath(id), { force: true });
       await removeRetainedJournal(id);
       return true;
-    } finally { await journalOwnership.release(target); }
+    } finally {
+      await journalOwnership.release(target);
+    }
   });
 });
 
@@ -619,10 +803,20 @@ handleIpc('project:journal-commit', async (_event, payload) => {
   return queueJournal(id, async () => {
     const journal = journals.get(id);
     if (!journal) throw new Error('項目工作目錄尚未建立');
-    const result = await journal.commit(payload.content, payload.operationId, payload.operationLabel, payload.operationIndex || [], payload.requestId || null, payload.uvRemap || null);
+    const result = await journal.commit(
+      payload.content,
+      payload.operationId,
+      payload.operationLabel,
+      payload.operationIndex || [],
+      payload.requestId || null,
+      payload.uvRemap || null
+    );
     if (Number.isInteger(payload.historyLimit)) {
-      try { await journal.compactHistory(payload.historyLimit); }
-      catch (error) { result.historyWarning = error.message; }
+      try {
+        await journal.compactHistory(payload.historyLimit);
+      } catch (error) {
+        result.historyWarning = error.message;
+      }
     }
     return result;
   });
@@ -641,7 +835,8 @@ handleIpc('project:journal-settings', async (_event, payload) => {
   return queueJournal(id, async () => {
     const journal = journals.get(id);
     if (!journal) throw new Error('項目工作目錄尚未建立');
-    if (Object.hasOwn(payload, 'animationMolangPreview')) return journal.setMolangPreview(payload.animationMolangPreview);
+    if (Object.hasOwn(payload, 'animationMolangPreview'))
+      return journal.setMolangPreview(payload.animationMolangPreview);
     return journal.setHistoryLimit(payload.historyLimit);
   });
 });
@@ -653,8 +848,10 @@ handleIpc('project:journal-checkout', async (_event, payload) => {
     if (!journal) throw new Error('項目工作目錄尚未建立');
     if (payload.direction) return journal.navigate(payload.direction);
     return {
-      content: await journal.checkout(payload.sequence), sequence: Number(payload.sequence),
-      changedUids: journal.lastCheckoutChangedUids, textureChanged: journal.lastCheckoutTextureChanged
+      content: await journal.checkout(payload.sequence),
+      sequence: Number(payload.sequence),
+      changedUids: journal.lastCheckoutChangedUids,
+      textureChanged: journal.lastCheckoutTextureChanged
     };
   });
 });
@@ -715,8 +912,11 @@ handleIpc('project:journal-list-recoverable', async () => {
       await journalOwnership.acquire(directory);
       claimed = true;
       recoverable.push(entry);
-    } catch { /* Busy or incomplete projects must not be opened by another writer. */ }
-    finally { if (claimed) await journalOwnership.release(directory); }
+    } catch {
+      /* Busy or incomplete projects must not be opened by another writer. */
+    } finally {
+      if (claimed) await journalOwnership.release(directory);
+    }
   }
   return recoverable.sort((left, right) => String(right.modifiedAt).localeCompare(String(left.modifiedAt)));
 });
@@ -724,7 +924,7 @@ handleIpc('project:journal-list-recoverable', async () => {
 handleIpc('project:list-workspace', async (_event, options = {}) => {
   if (options.refresh === true) {
     const { root, projects } = await ensureWorkspaceLayout();
-    await mutateWorkspaceCatalog(async catalog => {
+    await mutateWorkspaceCatalog(async (catalog) => {
       const found = new Map();
       for (const searchRoot of [projects, root]) {
         for (const entry of await fs.readdir(searchRoot, { withFileTypes: true })) {
@@ -737,24 +937,34 @@ handleIpc('project:list-workspace', async (_event, options = {}) => {
     });
   }
   const { catalog } = await workspaceCatalog();
-  const ordered = [...catalog.projects].sort((left, right) => String(right.modifiedAt).localeCompare(String(left.modifiedAt)));
-  if (options.includeCovers === false) return ordered.map(project => ({ ...project, cover: null }));
+  const ordered = [...catalog.projects].sort((left, right) =>
+    String(right.modifiedAt).localeCompare(String(left.modifiedAt))
+  );
+  if (options.includeCovers === false) return ordered.map((project) => ({ ...project, cover: null }));
   const result = [];
   for (let index = 0; index < ordered.length; index += 8) {
-    result.push(...await Promise.all(ordered.slice(index, index + 8).map(async project => {
-      let cover = null;
-      try { cover = `data:image/png;base64,${(await fs.readFile(coverPath(project.journalId))).toString('base64')}`; }
-      catch { /* A missing or stale cover falls back to the card placeholder. */ }
-      return { ...project, cover };
-    })));
+    result.push(
+      ...(await Promise.all(
+        ordered.slice(index, index + 8).map(async (project) => {
+          let cover = null;
+          try {
+            cover = `data:image/png;base64,${(await fs.readFile(coverPath(project.journalId))).toString('base64')}`;
+          } catch {
+            /* A missing or stale cover falls back to the card placeholder. */
+          }
+          return { ...project, cover };
+        })
+      ))
+    );
   }
   return result;
 });
 
 handleIpc('project:cover-get', async (_event, payload) => {
   const id = safeSessionId(payload?.journalId);
-  try { return `data:image/png;base64,${(await fs.readFile(coverPath(id))).toString('base64')}`; }
-  catch (error) {
+  try {
+    return `data:image/png;base64,${(await fs.readFile(coverPath(id))).toString('base64')}`;
+  } catch (error) {
     if (error.code === 'ENOENT') return null;
     throw error;
   }
@@ -763,16 +973,19 @@ handleIpc('project:cover-get', async (_event, payload) => {
 handleIpc('project:journal-recover', async (event, payload) => {
   const id = safeSessionId(payload.journalId);
   return queueJournal(id, async () => {
-    event.sender.send('project:open-progress', { value: .05, label: '正在讀取工作項目' });
-    const journal = await openWorkingJournal(id, directory => new ProjectJournal(directory).load());
-    event.sender.send('project:open-progress', { value: .8, label: '正在還原模型與貼圖' });
+    event.sender.send('project:open-progress', { value: 0.05, label: '正在讀取工作項目' });
+    const journal = await openWorkingJournal(id, (directory) => new ProjectJournal(directory).load());
+    event.sender.send('project:open-progress', { value: 0.8, label: '正在還原模型與貼圖' });
     const content = await journal.content();
     const { catalog } = await workspaceCatalog();
-    const entry = catalog.projects.find(project => project.journalId === id);
+    const entry = catalog.projects.find((project) => project.journalId === id);
     const retention = await readProjectRetention(journal.directory);
     event.sender.send('project:open-progress', { value: 1, label: '項目已載入' });
     return {
-      journalId: id, content, persistent: retention.persistent, filePath: payload.filePath || entry?.filePath || null,
+      journalId: id,
+      content,
+      persistent: retention.persistent,
+      filePath: payload.filePath || entry?.filePath || null,
       dirty: entry?.savedSequence !== journal.state.activeHead
     };
   });
@@ -797,14 +1010,21 @@ handleIpc('packs:install', async (event, kind) => {
     font: [{ name: 'ui.font-pack-filter', extensions: ['ttf', 'otf', 'woff', 'woff2', 'zip'] }]
   };
   if (!filters[kind]) throw new Error('未知包類型');
-  const picked = await openFileDialog(event, { title: 'ui.add-resource-pack-dialog', properties: ['openFile'], filters: filters[kind] });
+  const picked = await openFileDialog(event, {
+    title: 'ui.add-resource-pack-dialog',
+    properties: ['openFile'],
+    filters: filters[kind]
+  });
   if (picked.canceled || !picked.filePaths[0]) return null;
   return installPack((await ensureWorkspaceLayout()).root, kind, picked.filePaths[0]);
 });
 handleIpc('packs:remove', async (_event, id) => removePack((await ensureWorkspaceLayout()).root, id));
 handleIpc('packs:order', async (_event, order) => savePackOrder((await ensureWorkspaceLayout()).root, order));
-handleIpc('project:choose-workspace-root', async event => {
-  const picked = await openFileDialog(event, { title: 'ui.choose-workspace-folder-dialog', properties: ['openDirectory', 'createDirectory'] });
+handleIpc('project:choose-workspace-root', async (event) => {
+  const picked = await openFileDialog(event, {
+    title: 'ui.choose-workspace-folder-dialog',
+    properties: ['openDirectory', 'createDirectory']
+  });
   if (picked.canceled || !picked.filePaths[0]) return null;
   const directory = picked.filePaths[0];
   await fs.mkdir(directory, { recursive: true });
@@ -820,7 +1040,9 @@ handleIpc('project:set-workspace-root', async (_event, directory) => {
   return directory;
 });
 
-handleIpc('texture:animation-metadata', (_event, payload) => require('./texture-animation-metadata.cjs').readTextureAnimationMetadata(payload));
+handleIpc('texture:animation-metadata', (_event, payload) =>
+  require('./io/texture-animation-metadata.cjs').readTextureAnimationMetadata(payload)
+);
 registerTextureFiles(handleIpc, saveFileDialog, atomicWrite);
 
 handleIpc('project:save', async (event, payload) => {
@@ -838,8 +1060,13 @@ handleIpc('project:save', async (event, payload) => {
   await queueJournal(id, async () => {
     let journal = journals.get(id);
     if (!journal) {
-      journal = await openWorkingJournal(id, directory => new ProjectJournal(directory).initialize(payload.content));
-    } else if (payload.content) await journal.commit(payload.content, payload.operationId || 'core.project.information', payload.operationLabel || '修改項目信息');
+      journal = await openWorkingJournal(id, (directory) => new ProjectJournal(directory).initialize(payload.content));
+    } else if (payload.content)
+      await journal.commit(
+        payload.content,
+        payload.operationId || 'core.project.information',
+        payload.operationLabel || '修改項目信息'
+      );
     if (Number.isInteger(payload.historyLimit)) await journal.compactHistory(payload.historyLimit);
     await journal.archive(filePath);
   });
@@ -848,18 +1075,31 @@ handleIpc('project:save', async (event, payload) => {
 
 handleIpc('project:export', async (event, payload) => {
   const preferred = ['cbmodel', 'bbmodel', 'json', 'java'].includes(payload.extension) ? payload.extension : 'bbmodel';
-  const picked = payload.filePath ? { canceled: false, filePath: payload.filePath } : await saveFileDialog(event, {
-    title: payload.assetType === 'animation' ? 'ui.animation-export' : 'ui.export-model-dialog',
-    defaultPath: `${payload.name || 'untitled'}.${preferred}`,
-    filters: ['json', 'java'].includes(preferred) ? [{ name: preferred.toUpperCase(), extensions: [preferred] }] : [
-      ...(preferred === 'cbmodel' ? [{ name: 'ui.cubebricks-model-filter', extensions: ['cbmodel'] }, { name: 'ui.blockbench-model-filter', extensions: ['bbmodel'] }]
-        : [{ name: 'ui.blockbench-model-filter', extensions: ['bbmodel'] }, { name: 'ui.cubebricks-model-filter', extensions: ['cbmodel'] }])
-    ]
-  });
+  const picked = payload.filePath
+    ? { canceled: false, filePath: payload.filePath }
+    : await saveFileDialog(event, {
+        title: payload.assetType === 'animation' ? 'ui.animation-export' : 'ui.export-model-dialog',
+        defaultPath: `${payload.name || 'untitled'}.${preferred}`,
+        filters: ['json', 'java'].includes(preferred)
+          ? [{ name: preferred.toUpperCase(), extensions: [preferred] }]
+          : [
+              ...(preferred === 'cbmodel'
+                ? [
+                    { name: 'ui.cubebricks-model-filter', extensions: ['cbmodel'] },
+                    { name: 'ui.blockbench-model-filter', extensions: ['bbmodel'] }
+                  ]
+                : [
+                    { name: 'ui.blockbench-model-filter', extensions: ['bbmodel'] },
+                    { name: 'ui.cubebricks-model-filter', extensions: ['cbmodel'] }
+                  ])
+            ]
+      });
   if (picked.canceled || !picked.filePath) return null;
   let filePath = picked.filePath;
   let extension = path.extname(filePath).toLowerCase();
-  if (['json', 'java'].includes(preferred) ? extension !== `.${preferred}` : !['.cbmodel', '.bbmodel'].includes(extension)) {
+  if (
+    ['json', 'java'].includes(preferred) ? extension !== `.${preferred}` : !['.cbmodel', '.bbmodel'].includes(extension)
+  ) {
     extension = `.${preferred}`;
     filePath += extension;
   }
@@ -870,11 +1110,13 @@ handleIpc('project:export', async (event, payload) => {
     await queueJournal(id, async () => {
       let journal = journals.get(id);
       if (!journal) {
-        journal = await openWorkingJournal(id, directory => new ProjectJournal(directory)
-          .initialize(payload.workingCbmodelContent || payload.cbmodelContent));
+        journal = await openWorkingJournal(id, (directory) =>
+          new ProjectJournal(directory).initialize(payload.workingCbmodelContent || payload.cbmodelContent)
+        );
       }
       await journal.archive(filePath, {
-        includeHistory: payload.includeHistory, markSaved: false,
+        includeHistory: payload.includeHistory,
+        markSaved: false,
         currentContent: payload.cbmodelContent
       });
     });
@@ -896,8 +1138,13 @@ function validatedColorMap(content) {
   if (typeof content !== 'string' || Buffer.byteLength(content, 'utf8') > 2 * 1024 * 1024)
     throw new Error('色卡檔案不能超過 2 MB');
   const value = JSON.parse(content);
-  if (value?.format !== 'cubebricks-color-map' || value.version !== 1
-    || !Array.isArray(value.palettes) || value.palettes.length < 1 || value.palettes.length > 256)
+  if (
+    value?.format !== 'cubebricks-color-map' ||
+    value.version !== 1 ||
+    !Array.isArray(value.palettes) ||
+    value.palettes.length < 1 ||
+    value.palettes.length > 256
+  )
     throw new Error('色卡檔案格式無效');
   return content;
 }
@@ -921,19 +1168,27 @@ handleIpc('palette:export', async (event, payload) => {
   const data = String(payload?.content || '');
   if (Buffer.byteLength(data, 'utf8') > 2 * 1024 * 1024) throw new Error('色卡檔案不能超過 2 MB');
   const value = JSON.parse(data);
-  if (value?.format !== 'cubebricks-color-map' || value.version !== 1 || !value.palette
-    || typeof value.palette !== 'object' || Array.isArray(value.palette)
-    || Object.hasOwn(value.palette, 'name') || Object.hasOwn(value.palette, 'id'))
+  if (
+    value?.format !== 'cubebricks-color-map' ||
+    value.version !== 1 ||
+    !value.palette ||
+    typeof value.palette !== 'object' ||
+    Array.isArray(value.palette) ||
+    Object.hasOwn(value.palette, 'name') ||
+    Object.hasOwn(value.palette, 'id')
+  )
     throw new Error('單張色卡檔案格式無效');
-  const filename = path.basename(String(payload?.filename || 'color-map.cbcmap'))
+  const filename = path
+    .basename(String(payload?.filename || 'color-map.cbcmap'))
     .replace(/[<>:"/\\|?*\x00-\x1f]/g, '_');
   const picked = await saveFileDialog(event, {
-    title: 'ui.export-palette-dialog', defaultPath: filename,
+    title: 'ui.export-palette-dialog',
+    defaultPath: filename,
     filters: [{ name: 'ui.cubebricks-palette-filter', extensions: ['cbcmap'] }]
   });
   if (picked.canceled || !picked.filePath) return null;
-  const filePath = path.extname(picked.filePath).toLowerCase() === '.cbcmap'
-    ? picked.filePath : `${picked.filePath}.cbcmap`;
+  const filePath =
+    path.extname(picked.filePath).toLowerCase() === '.cbcmap' ? picked.filePath : `${picked.filePath}.cbcmap`;
   await atomicWrite(filePath, data);
   return { filePath };
 });
@@ -950,12 +1205,12 @@ handleIpc('image:save-capture', async (event, payload) => {
   const image = capturePngBuffer(payload?.dataUrl);
   const safeName = path.basename(String(payload?.name || 'model-capture.png')).replace(/[<>:"/\\|?*]/g, '_');
   const picked = await saveFileDialog(event, {
-    title: 'ui.save-model-capture-dialog', defaultPath: safeName,
+    title: payload?.kind === 'texture' ? 'ui.save-texture-preview-dialog' : 'ui.save-model-capture-dialog',
+    defaultPath: safeName,
     filters: [{ name: 'ui.png-image', extensions: ['png'] }]
   });
   if (picked.canceled || !picked.filePath) return null;
-  const filePath = path.extname(picked.filePath).toLowerCase() === '.png'
-    ? picked.filePath : `${picked.filePath}.png`;
+  const filePath = path.extname(picked.filePath).toLowerCase() === '.png' ? picked.filePath : `${picked.filePath}.png`;
   await fs.writeFile(filePath, image);
   return { filePath };
 });

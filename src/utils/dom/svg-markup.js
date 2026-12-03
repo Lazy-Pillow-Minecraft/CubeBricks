@@ -4,11 +4,12 @@ const caches = new WeakMap();
 const tags = /<[^>]*>|[^<]+/g;
 const attributes = /([^\s=]+)="([^"]*)"/g;
 const entities = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>' };
-const decode = value => value.replace(/&(#x[0-9a-f]+|#\d+|amp|quot|apos|lt|gt);/gi, (match, entity) => {
-  if (entity[0] !== '#') return entities[entity] ?? match;
-  const point = entity[1].toLowerCase() === 'x' ? parseInt(entity.slice(2), 16) : Number(entity.slice(1));
-  return point > 0 && point <= 0x10ffff ? String.fromCodePoint(point) : '\uFFFD';
-});
+const decode = (value) =>
+  value.replace(/&(#x[0-9a-f]+|#\d+|amp|quot|apos|lt|gt);/gi, (match, entity) => {
+    if (entity[0] !== '#') return entities[entity] ?? match;
+    const point = entity[1].toLowerCase() === 'x' ? parseInt(entity.slice(2), 16) : Number(entity.slice(1));
+    return point > 0 && point <= 0x10ffff ? String.fromCodePoint(point) : '\uFFFD';
+  });
 
 export function syncSvgMarkup(root, markup) {
   const entries = [];
@@ -29,15 +30,20 @@ export function syncSvgMarkup(root, markup) {
     entries.push(values);
   }
   let cache = caches.get(root);
-  if (!cache || cache.topology !== topology || (cache.nodes.length
-    ? !root.contains(cache.nodes[0]) : root.childElementCount !== 0)) {
+  if (
+    !cache ||
+    cache.topology !== topology ||
+    (cache.nodes.length ? !root.contains(cache.nodes[0]) : root.childElementCount !== 0)
+  ) {
     root.innerHTML = markup;
     cache = { topology, nodes: [...root.querySelectorAll('*')], entries };
     caches.set(root, cache);
     return;
   }
   for (let index = 0; index < entries.length; index++) {
-    const values = entries[index], previous = cache.entries[index], node = cache.nodes[index];
+    const values = entries[index],
+      previous = cache.entries[index],
+      node = cache.nodes[index];
     for (let attr = 0; attr < values.length; attr++) {
       if (values[attr][1] !== previous[attr][1]) node.setAttribute(values[attr][0], decode(values[attr][1]));
     }

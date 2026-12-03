@@ -35,15 +35,16 @@ export class ConfigRegistry {
 
     this.definitions.set(normalized.id, normalized);
     const persisted = this.persistedValues[normalized.id];
-    const initialValue = persisted !== undefined && this.isValidValue(normalized, persisted)
-      ? persisted
-      : cloneValue(normalized.defaultValue);
+    const initialValue =
+      persisted !== undefined && this.isValidValue(normalized, persisted)
+        ? persisted
+        : cloneValue(normalized.defaultValue);
     this.values.set(normalized.id, initialValue);
     return normalized;
   }
 
   registerMany(definitions) {
-    return definitions.map(definition => this.register(definition));
+    return definitions.map((definition) => this.register(definition));
   }
 
   has(id) {
@@ -98,7 +99,7 @@ export class ConfigRegistry {
 
   list({ scope } = {}) {
     const entries = [...this.definitions.values()];
-    return scope ? entries.filter(definition => definition.scope === scope) : entries;
+    return scope ? entries.filter((definition) => definition.scope === scope) : entries;
   }
 
   subscribe(idOrListener, maybeListener) {
@@ -115,7 +116,7 @@ export class ConfigRegistry {
   }
 
   exportValues({ scope } = {}) {
-    return Object.fromEntries(this.list({ scope }).map(definition => [definition.id, this.get(definition.id)]));
+    return Object.fromEntries(this.list({ scope }).map((definition) => [definition.id, this.get(definition.id)]));
   }
 
   importValues(values, { source = 'import' } = {}) {
@@ -128,8 +129,9 @@ export class ConfigRegistry {
       try {
         this.set(id, value, { source });
         result.applied.push(id);
+      } catch {
+        result.rejected.push(id);
       }
-      catch { result.rejected.push(id); }
     }
     return result;
   }
@@ -146,7 +148,7 @@ export class ConfigRegistry {
       options: [],
       validate: null,
       ...definition,
-      options: Object.freeze((definition.options || []).map(option => Object.freeze({ ...option })))
+      options: Object.freeze((definition.options || []).map((option) => Object.freeze({ ...option })))
     });
     if (!VALID_TYPES.has(normalized.type)) throw new TypeError(`Unknown config type: ${normalized.type}`);
     if (!VALID_SCOPES.has(normalized.scope)) throw new TypeError(`Unknown config scope: ${normalized.scope}`);
@@ -161,7 +163,7 @@ export class ConfigRegistry {
       [ConfigType.BOOLEAN]: typeof value === 'boolean',
       [ConfigType.NUMBER]: typeof value === 'number' && Number.isFinite(value),
       [ConfigType.STRING]: typeof value === 'string',
-      [ConfigType.ENUM]: definition.options.some(option => option.value === value),
+      [ConfigType.ENUM]: definition.options.some((option) => option.value === value),
       [ConfigType.OBJECT]: value !== null && typeof value === 'object' && !Array.isArray(value)
     }[definition.type];
     return Boolean(typeValid && (!definition.validate || definition.validate(value)));
@@ -172,8 +174,8 @@ export class ConfigRegistry {
   }
 
   emit(change) {
-    this.listeners.get(change.id)?.forEach(listener => listener(change));
-    this.globalListeners.forEach(listener => listener(change));
+    this.listeners.get(change.id)?.forEach((listener) => listener(change));
+    this.globalListeners.forEach((listener) => listener(change));
   }
 
   readPersistedValues() {
@@ -189,8 +191,11 @@ export class ConfigRegistry {
   persist() {
     if (!this.storage) return;
     const values = this.exportValues({ scope: ConfigScope.APPLICATION });
-    try { this.storage.setItem(this.storageKey, JSON.stringify({ version: CONFIG_STORAGE_VERSION, values })); }
-    catch (error) { console.warn('CubeBricks config persistence failed:', error); }
+    try {
+      this.storage.setItem(this.storageKey, JSON.stringify({ version: CONFIG_STORAGE_VERSION, values }));
+    } catch (error) {
+      console.warn('CubeBricks config persistence failed:', error);
+    }
   }
 }
 

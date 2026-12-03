@@ -24,8 +24,9 @@ if (process.platform === 'win32' && !environment.ELECTRON_BUILDER_RCEDIT_PATH) {
 // The builder's legacy 7-Zip cache is usable even when its newer downloader
 // does not recognize that cache entry. Respect an explicit user override.
 if (process.platform === 'win32' && !environment.ELECTRON_BUILDER_7ZIP_PATH) {
-  const cacheRoot = environment.ELECTRON_BUILDER_CACHE
-    || path.join(environment.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'electron-builder', 'Cache');
+  const cacheRoot =
+    environment.ELECTRON_BUILDER_CACHE ||
+    path.join(environment.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'electron-builder', 'Cache');
   const sevenZipCache = path.join(cacheRoot, '7zip@1.0.0');
   if (fs.existsSync(sevenZipCache)) {
     for (const entry of fs.readdirSync(sevenZipCache, { withFileTypes: true })) {
@@ -43,10 +44,10 @@ const builder = path.join(projectRoot, 'node_modules', 'electron-builder', 'cli.
 const child = spawn(process.execPath, [builder, '--win', 'portable', '--x64', '--config.win.signExecutable=false'], {
   cwd: projectRoot,
   env: environment,
-  stdio: 'inherit',
+  stdio: 'inherit'
 });
 
-child.on('error', error => {
+child.on('error', (error) => {
   console.error(error);
   if (temporaryRceditDirectory) fs.rmSync(temporaryRceditDirectory, { recursive: true, force: true });
   process.exitCode = 1;

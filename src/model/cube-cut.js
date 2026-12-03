@@ -28,8 +28,10 @@ function getCubeBoxUv(cube, faceName) {
 
 function rotateFaceUvSlots(rectangle, rotation = 0) {
   let slots = [
-    [rectangle[0], rectangle[1]], [rectangle[2], rectangle[1]],
-    [rectangle[0], rectangle[3]], [rectangle[2], rectangle[3]]
+    [rectangle[0], rectangle[1]],
+    [rectangle[2], rectangle[1]],
+    [rectangle[0], rectangle[3]],
+    [rectangle[2], rectangle[3]]
   ];
   let turns = ((Math.round(rotation / 90) % 4) + 4) % 4;
   while (turns-- > 0) slots = [slots[2], slots[0], slots[3], slots[1]];
@@ -37,7 +39,7 @@ function rotateFaceUvSlots(rectangle, rotation = 0) {
 }
 
 function faceUvRectangleFromSlots(slots, rotation = 0) {
-  let restored = slots.map(slot => [...slot]);
+  let restored = slots.map((slot) => [...slot]);
   let turns = ((Math.round(rotation / 90) % 4) + 4) % 4;
   while (turns-- > 0) restored = [restored[1], restored[3], restored[0], restored[2]];
   return [restored[0][0], restored[0][1], restored[3][0], restored[3][1]];
@@ -45,17 +47,19 @@ function faceUvRectangleFromSlots(slots, rotation = 0) {
 
 export function splitFaceUv(face, layout, axis, ratio) {
   const dimension = layout.horizontal === axis ? 'horizontal' : layout.vertical === axis ? 'vertical' : null;
-  if (!dimension || !Array.isArray(face.uv) || face.uv.length < 4) return [structuredClone(face), structuredClone(face)];
+  if (!dimension || !Array.isArray(face.uv) || face.uv.length < 4)
+    return [structuredClone(face), structuredClone(face)];
   const slots = rotateFaceUvSlots(face.uv, face.rotation || 0);
   const physicalStart = dimension === 'horizontal' ? [0, 2] : [0, 1];
   const physicalEnd = dimension === 'horizontal' ? [1, 3] : [2, 3];
   const reversed = dimension === 'horizontal' ? layout.horizontalReversed : layout.verticalReversed;
   const startIndices = reversed ? physicalEnd : physicalStart;
   const endIndices = reversed ? physicalStart : physicalEnd;
-  const firstSlots = slots.map(slot => [...slot]);
-  const secondSlots = slots.map(slot => [...slot]);
+  const firstSlots = slots.map((slot) => [...slot]);
+  const secondSlots = slots.map((slot) => [...slot]);
   for (let index = 0; index < startIndices.length; index++) {
-    const startIndex = startIndices[index], endIndex = endIndices[index];
+    const startIndex = startIndices[index],
+      endIndex = endIndices[index];
     const cut = slots[startIndex].map((value, uvAxis) => value + (slots[endIndex][uvAxis] - value) * ratio);
     firstSlots[endIndex] = cut;
     secondSlots[startIndex] = cut;
@@ -67,11 +71,13 @@ export function splitFaceUv(face, layout, axis, ratio) {
 }
 
 export function materializeCutFaces(cube) {
-  return Object.fromEntries(Object.keys(CUT_FACE_LAYOUT).map(faceName => {
-    const face = structuredClone(cube.faces?.[faceName] || {});
-    if (!Array.isArray(face.uv) || face.uv.length < 4) face.uv = [...getCubeBoxUv(cube, faceName)];
-    return [faceName, face];
-  }));
+  return Object.fromEntries(
+    Object.keys(CUT_FACE_LAYOUT).map((faceName) => {
+      const face = structuredClone(cube.faces?.[faceName] || {});
+      if (!Array.isArray(face.uv) || face.uv.length < 4) face.uv = [...getCubeBoxUv(cube, faceName)];
+      return [faceName, face];
+    })
+  );
 }
 
 const KNIFE_FACE_AXES = Object.freeze({
@@ -94,12 +100,14 @@ export function chooseKnifeCutAxis(firstPoint, secondPoint, faceName, cube = nul
     { axis: axes.horizontal, distance: Math.abs(secondPoint[axes.horizontal] - firstPoint[axes.horizontal]) },
     { axis: axes.vertical, distance: Math.abs(secondPoint[axes.vertical] - firstPoint[axes.vertical]) }
   ];
-  const valid = cube ? choices.filter(choice => {
-    const start = cube.position[choice.axis];
-    const end = start + cube.size[choice.axis];
-    const coordinate = firstPoint[choice.axis];
-    return coordinate > Math.min(start, end) + 1e-6 && coordinate < Math.max(start, end) - 1e-6;
-  }) : choices;
+  const valid = cube
+    ? choices.filter((choice) => {
+        const start = cube.position[choice.axis];
+        const end = start + cube.size[choice.axis];
+        const coordinate = firstPoint[choice.axis];
+        return coordinate > Math.min(start, end) + 1e-6 && coordinate < Math.max(start, end) - 1e-6;
+      })
+    : choices;
   valid.sort((left, right) => left.distance - right.distance);
   return valid[0]?.axis ?? null;
 }

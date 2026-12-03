@@ -2,9 +2,17 @@ import { rgbToHsv } from '../screen/color-picker/math.js';
 import { PAINT_ERASE_TOOLS } from '../editor/tool-registry.js';
 
 export function createPaintColorController({
-  state, $, pickerSession, syncPaletteSelectionToPaintColor,
-  recordPaintColorHistory, hexToRgb, updatePaintColorPickerVisual,
-  renderPaintGradientPreview, toast, updateToolOptions, clamp
+  state,
+  $,
+  pickerSession,
+  syncPaletteSelectionToPaintColor,
+  recordPaintColorHistory,
+  hexToRgb,
+  updatePaintColorPickerVisual,
+  renderPaintGradientPreview,
+  toast,
+  updateToolOptions,
+  clamp
 }) {
   function setPaintColor(color, notify = false, preservePickerHue = false, recordHistory = true) {
     if (!/^#[0-9a-f]{6}$/i.test(String(color))) return;
@@ -13,7 +21,12 @@ export function createPaintColorController({
       syncPaletteSelectionToPaintColor();
       if (recordHistory) recordPaintColorHistory(state.paintColor);
     }
-    if (!pickerSession.popupRoot && !pickerSession.spaceRoot && state.tool === 'gradient' && !state.paintGradientPalette) {
+    if (
+      !pickerSession.popupRoot &&
+      !pickerSession.spaceRoot &&
+      state.tool === 'gradient' &&
+      !state.paintGradientPalette
+    ) {
       if (state.paintGradientStop === 'end') state.paintGradientEnd = state.paintColor;
       else state.paintGradientStart = state.paintColor;
     }
@@ -23,7 +36,8 @@ export function createPaintColorController({
       state.paintColorPickerSaturation = saturation;
       state.paintColorPickerValue = value;
     }
-    const startButton = $('#paintGradientStartControl'), endButton = $('#paintGradientEndControl');
+    const startButton = $('#paintGradientStartControl'),
+      endButton = $('#paintGradientEndControl');
     startButton?.style.setProperty('--gradient-color', state.paintGradientStart);
     endButton?.style.setProperty('--gradient-color', state.paintGradientEnd);
     updatePaintColorPickerVisual();
@@ -39,13 +53,16 @@ export function createPaintColorController({
   }
 
   function paintSetting(tool = state.tool) {
-    return tool === 'brush'
+    return ['brush', 'symmetrySmear'].includes(tool)
       ? { size: state.paintBrushSize, opacity: state.paintBrushOpacity, erase: state.paintBrushErase }
       : state.paintToolSettings[tool] || { size: 1, opacity: 100, erase: false };
   }
 
   function paintToolErasing(tool = state.tool) {
-    return PAINT_ERASE_TOOLS.includes(tool) && paintSetting(tool).erase === true;
+    return (
+      PAINT_ERASE_TOOLS.includes(tool) &&
+      ((state.mode === 'paint' && state.paintTemporaryErase === true) || paintSetting(tool).erase === true)
+    );
   }
 
   function paintToolOpacity(tool = state.tool) {
@@ -57,6 +74,6 @@ export function createPaintColorController({
     selectPaintGradientStop,
     paintSetting,
     paintToolErasing,
-    paintToolOpacity,
+    paintToolOpacity
   };
 }

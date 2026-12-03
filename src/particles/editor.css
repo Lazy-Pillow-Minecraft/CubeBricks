@@ -1,0 +1,307 @@
+body[data-editor-mode='particle']:not(.project-home-active) .app-shell {
+  grid-template-rows: 38px 32px 0 minmax(0, 1fr) 0;
+}
+body[data-editor-mode='particle']:not(.project-home-active) .workspace {
+  grid-row: 4;
+}
+body[data-editor-mode='particle'] .tool-strip,
+body[data-editor-mode='particle'] .workspace-options-bar,
+body[data-editor-mode='particle'] #viewportRenderMenu,
+body[data-editor-mode='particle'] .cull-toggle {
+  display: none !important;
+}
+.particle-editor-panel {
+  min-width: 0;
+}
+.particle-page-tabs {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: repeat(9, minmax(30px, 1fr));
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel-2);
+  padding: 3px;
+  gap: 1px;
+}
+.particle-page-tabs button {
+  min-width: 0;
+  height: 37px;
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  color: var(--muted);
+}
+.particle-page-tabs button.active {
+  color: var(--accent);
+  background: rgba(var(--accent-rgb), 0.15);
+}
+.particle-page-tabs button:hover {
+  color: var(--text);
+  background: rgba(var(--accent-rgb), 0.08);
+}
+.particle-page-tabs .ui-mask-icon {
+  width: 20px;
+  height: 20px;
+}
+.particle-page-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding-bottom: 22px;
+}
+.particle-page-content h3 {
+  color: var(--muted);
+  text-align: center;
+  font-size: 0.8rem;
+  font-weight: 500;
+  margin: 14px 10px 8px;
+}
+.particle-page-content details {
+  border-bottom: 1px solid var(--line);
+}
+.particle-page-content summary {
+  padding: 12px 13px;
+  color: var(--text);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.particle-group-body {
+  padding: 3px 13px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.particle-field {
+  display: grid;
+  grid-template-columns: minmax(76px, 0.8fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: 10px;
+}
+.particle-field > label,
+.particle-check {
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+.particle-field-control {
+  min-width: 0;
+}
+.particle-field input:not([type='checkbox']),
+.particle-field select,
+.particle-field textarea,
+.particle-entry input,
+.particle-entry select,
+.particle-entry textarea {
+  width: 100%;
+  min-width: 0;
+}
+.particle-page-content :is(input[type='text'], input[type='number'], select, textarea) {
+  min-height: 27px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  border-radius: 4px;
+  color: var(--text);
+  padding: 4px 6px;
+}
+.particle-page-content :is(input, select, textarea, button) {
+  font-size: 0.76rem;
+}
+.particle-page-content input[type='color'] {
+  height: 29px;
+  padding: 2px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.particle-page-content textarea {
+  resize: vertical;
+  line-height: 1.5;
+}
+.particle-field-wide {
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+.particle-vector {
+  display: grid;
+  grid-template-columns: repeat(var(--particle-vector-count), minmax(0, 1fr));
+  gap: 5px;
+}
+.particle-vector > label {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  font-size: 0.68rem;
+}
+.particle-vector .molang-editor {
+  flex: 1;
+  min-width: 0;
+}
+.particle-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.particle-check input {
+  accent-color: var(--accent);
+}
+.particle-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(55px, 1fr));
+  gap: 5px;
+}
+.particle-choices button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  justify-content: start;
+  padding: 10px 3px;
+  color: var(--muted);
+  border: 1px solid transparent;
+  border-radius: 5px;
+  font-size: 0.73rem;
+}
+.particle-choices button[aria-pressed='true'] {
+  background: rgba(var(--accent-rgb), 0.12);
+  border-color: rgba(var(--accent-rgb), 0.28);
+  color: var(--accent);
+}
+.particle-choices button:hover {
+  color: var(--text);
+}
+.particle-choice-mark {
+  display: block;
+  width: 32px;
+  height: 32px;
+}
+.particle-choice-mark svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.particle-texture-preview {
+  position: relative;
+  inset: auto;
+  height: 190px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  --checker-dark: color-mix(in srgb, var(--viewport) 70%, #000);
+  --checker-light: color-mix(in srgb, var(--viewport) 84%, #000);
+}
+.particle-texture-preview img {
+  max-width: 100%;
+  max-height: 100%;
+  image-rendering: pixelated;
+}
+.particle-inline-actions {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.particle-inline-actions button,
+.particle-add-entry {
+  min-height: 28px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 4px 10px;
+  color: var(--text);
+  background: var(--panel-2);
+}
+.particle-inline-actions button:hover,
+.particle-add-entry:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.particle-inline-actions button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.particle-entries {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.particle-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+.particle-entry-heading {
+  display: flex;
+  gap: 6px;
+}
+.particle-entry-heading button {
+  width: 24px;
+  flex: 0 0 24px;
+  color: var(--muted);
+}
+.particle-entry-heading button:hover {
+  color: var(--accent);
+}
+.particle-entry > label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+.particle-page-content .molang-editor {
+  min-width: 0;
+}
+.particle-page-content .molang-editor > :is(input, textarea) {
+  position: relative;
+  z-index: 1;
+  padding: 4px 5px;
+  font:
+    0.65rem/17px Consolas,
+    'Cascadia Code',
+    monospace;
+  color: transparent;
+  caret-color: var(--text);
+  background: transparent;
+}
+.particle-playback {
+  position: absolute;
+  z-index: 6;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 3px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.particle-playback[hidden] {
+  display: none;
+}
+.particle-playback button {
+  width: 34px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  color: var(--text);
+}
+.particle-playback button:hover {
+  color: var(--accent);
+  background: rgba(var(--accent-rgb), 0.12);
+}
+.particle-playback button[aria-pressed='true'] {
+  color: var(--accent);
+  background: rgba(var(--accent-rgb), 0.15);
+}
+.particle-playback .ui-mask-icon {
+  width: 21px;
+  height: 21px;
+}
+body[data-editor-mode='particle'] #viewHint {
+  bottom: 56px;
+}

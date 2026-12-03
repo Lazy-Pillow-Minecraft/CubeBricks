@@ -1,13 +1,31 @@
-import { Cube, Shape, Locator, BoneElement, NodeElement, BezierElement, Group, allocateGroupName, refreshAutomaticNodeName } from '../model.js';
+import {
+  Cube,
+  Shape,
+  Locator,
+  BoneElement,
+  NodeElement,
+  BezierElement,
+  Group,
+  allocateGroupName,
+  refreshAutomaticNodeName
+} from '../model.js';
 import { supportsBones } from '../common/core/bone-display.js';
 import { shapeRegistry } from '../shapes/builtins.js';
 import { formatRules } from '../common/core/format-constraints.js';
 import { dissolveGroupInPlace } from './group-dissolve.js';
 
 export function createElementCommands({
-  state, selectedNodeUids, topLevelSelectedUids, snapshot, markDirty,
-  renderAll, toast, captureOutlinerRowPositions, animateOutlinerReorder,
-  inspectorController, getDefaultCubeColor = () => null
+  state,
+  selectedNodeUids,
+  topLevelSelectedUids,
+  snapshot,
+  markDirty,
+  renderAll,
+  toast,
+  captureOutlinerRowPositions,
+  animateOutlinerReorder,
+  inspectorController,
+  getDefaultCubeColor = () => null
 }) {
   function nodeContainer(uidValue) {
     const parent = state.project.getParentGroup(uidValue);
@@ -63,8 +81,13 @@ export function createElementCommands({
   function addCube() {
     if (state.mode === 'paint' || state.mode === 'animate') return;
     snapshot('core.cube.create');
-    const cube = new Cube({ position: [-1, 0, -1], size: [2, 2, 2], pivot: [0, 0, 0],
-      uvMode: state.project.uvMode, color: getDefaultCubeColor() });
+    const cube = new Cube({
+      position: [-1, 0, -1],
+      size: [2, 2, 2],
+      pivot: [0, 0, 0],
+      uvMode: state.project.uvMode,
+      color: getDefaultCubeColor()
+    });
     state.project.elements.push(cube);
     insertNewNodeUid(cube.uid);
     alignNewNodeWithParent(cube.uid);
@@ -81,8 +104,13 @@ export function createElementCommands({
     if (!definition.supportsFormat(formatRules(state.project))) return toast('当前模型格式暂不支持此 Shape');
     snapshot('core.shape.create');
     const type = shapeType;
-    const shape = new Shape({ type, shapeType: type, origin: [0, 2, 0], pivot: [0, 2, 0],
-      uvMode: state.project.uvMode });
+    const shape = new Shape({
+      type,
+      shapeType: type,
+      origin: [0, 2, 0],
+      pivot: [0, 2, 0],
+      uvMode: state.project.uvMode
+    });
     state.project.elements.push(shape);
     insertNewNodeUid(shape.uid);
     alignNewNodeWithParent(shape.uid);
@@ -122,8 +150,10 @@ export function createElementCommands({
   function addBezierElement(dimension, variant = 'standard') {
     if (state.mode === 'paint' || state.mode === 'animate') return;
     snapshot('core.curve.create');
-    const curve = new BezierElement({ origin: [0, 0, 0], rotation: dimension === 2 ? [-90, 0, 0] : [0, 0, 0],
-      variant, uvMode: state.project.uvMode }, dimension);
+    const curve = new BezierElement(
+      { origin: [0, 0, 0], rotation: dimension === 2 ? [-90, 0, 0] : [0, 0, 0], variant, uvMode: state.project.uvMode },
+      dimension
+    );
     state.project.elements.push(curve);
     insertNewNodeUid(curve.uid);
     alignNewNodeWithParent(curve.uid);
@@ -138,34 +168,42 @@ export function createElementCommands({
   // distinguish creating an empty sibling from wrapping even one selected row.
   function addGroup({ wrapSelection = selectedNodeUids().length > 1, afterSelection = false } = {}) {
     if (state.mode === 'paint' || state.mode === 'animate') return;
-    const selectedIds = topLevelSelectedUids().filter(uidValue => state.project.getNode(uidValue));
+    const selectedIds = topLevelSelectedUids().filter((uidValue) => state.project.getNode(uidValue));
     if (wrapSelection && !selectedIds.length) return;
     const previousRowPositions = captureOutlinerRowPositions();
     snapshot(wrapSelection ? 'core.group.group' : 'core.group.create');
-    const group = new Group({ name: allocateGroupName(state.project), unnamed: true, children: [],
-      uvMode: state.project.uvMode });
+    const group = new Group({
+      name: allocateGroupName(state.project),
+      unnamed: true,
+      children: [],
+      uvMode: state.project.uvMode
+    });
     state.project.groups.push(group);
     state.project.invalidateHierarchyIndex();
     if (wrapSelection) {
-      const sourceContainers = selectedIds.map(uidValue => nodeContainer(uidValue));
-      const sharedContainer = sourceContainers.every(container => container.items === sourceContainers[0].items)
+      const sourceContainers = selectedIds.map((uidValue) => nodeContainer(uidValue));
+      const sharedContainer = sourceContainers.every((container) => container.items === sourceContainers[0].items)
         ? sourceContainers[0]
         : null;
       // When every selected row is already in the same directory, keep the new
       // group exactly where those rows lived. This makes grouping an in-place
       // wrap instead of unexpectedly sending the selection to the directory end.
       const sharedInsertionIndex = sharedContainer
-        ? Math.min(...selectedIds.map(uidValue => sharedContainer.items.indexOf(uidValue)).filter(index => index >= 0))
+        ? Math.min(
+            ...selectedIds.map((uidValue) => sharedContainer.items.indexOf(uidValue)).filter((index) => index >= 0)
+          )
         : -1;
-      const chains = selectedIds.map(uidValue => state.project.getGroupChain(uidValue));
+      const chains = selectedIds.map((uidValue) => state.project.getGroupChain(uidValue));
       let commonParent = null;
-      const shortest = Math.min(...chains.map(chain => chain.length));
+      const shortest = Math.min(...chains.map((chain) => chain.length));
       for (let index = 0; index < shortest; index++) {
         const candidate = chains[0][index];
-        if (chains.every(chain => chain[index]?.uid === candidate.uid)) commonParent = candidate;
+        if (chains.every((chain) => chain[index]?.uid === candidate.uid)) commonParent = candidate;
         else break;
       }
-      const order = new Map((state.outlinerRows || []).filter(row => row.node?.uid).map((row, index) => [row.node.uid, index]));
+      const order = new Map(
+        (state.outlinerRows || []).filter((row) => row.node?.uid).map((row, index) => [row.node.uid, index])
+      );
       selectedIds.sort((left, right) => (order.get(left) ?? Infinity) - (order.get(right) ?? Infinity));
       for (const uidValue of selectedIds) {
         const { items } = nodeContainer(uidValue);
@@ -184,7 +222,7 @@ export function createElementCommands({
     }
     state.project.invalidateHierarchyIndex();
     alignNewNodeWithParent(group.uid);
-    group.children.forEach(childUid => refreshAutomaticNodeName(state.project, state.project.getNode(childUid)));
+    group.children.forEach((childUid) => refreshAutomaticNodeName(state.project, state.project.getNode(childUid)));
     selectCreatedNode(group.uid);
     markDirty();
     renderAll();
@@ -217,7 +255,9 @@ export function createElementCommands({
     state.selectedModifierUid = null;
     state.selectedModifierNodeUid = null;
     state.selectedUvFaces = new Set();
-    markDirty(); renderAll(); animateOutlinerReorder(previousRowPositions);
+    markDirty();
+    renderAll();
+    animateOutlinerReorder(previousRowPositions);
     return true;
   }
 
@@ -225,11 +265,14 @@ export function createElementCommands({
     if (state.mode === 'paint' || state.mode === 'animate') return;
     const selectedIds = topLevelSelectedUids();
     if (!selectedIds.length) return;
-    if (inspectorController.subdivisionSession && selectedIds.some(uidValue => state.project.getNode(uidValue)?.subdivisionOwnerUid)) {
+    if (
+      inspectorController.subdivisionSession &&
+      selectedIds.some((uidValue) => state.project.getNode(uidValue)?.subdivisionOwnerUid)
+    ) {
       return toast('細分 Cube 由 Shape 管理，不能單獨刪除');
     }
     snapshot(operationId);
-    selectedIds.forEach(uidValue => state.project.removeNode(uidValue));
+    selectedIds.forEach((uidValue) => state.project.removeNode(uidValue));
     state.selectedUid = null;
     state.selectedUids = new Set();
     state.selectionAnchorUid = null;
@@ -242,12 +285,15 @@ export function createElementCommands({
   let elementClipboard = null;
 
   function captureSelectedElements() {
-    const order = new Map((state.outlinerRows || []).filter(row => row.node?.uid).map((row, index) => [row.node.uid, index]));
-    const roots = topLevelSelectedUids()
-      .sort((left, right) => (order.get(left) ?? Infinity) - (order.get(right) ?? Infinity));
+    const order = new Map(
+      (state.outlinerRows || []).filter((row) => row.node?.uid).map((row, index) => [row.node.uid, index])
+    );
+    const roots = topLevelSelectedUids().sort(
+      (left, right) => (order.get(left) ?? Infinity) - (order.get(right) ?? Infinity)
+    );
     if (!roots.length) return null;
     const records = new Map();
-    const visit = uidValue => {
+    const visit = (uidValue) => {
       if (records.has(uidValue)) return;
       const node = state.project.getNode(uidValue);
       if (!node) return;
@@ -276,20 +322,30 @@ export function createElementCommands({
       delete data.uuid;
       if (data.type === 'group') {
         data.name = allocateGroupName(state.project, data.unnamed ? 'group_1' : data.name || 'group', {
-          duplicate: true, reservedNames: reservedGroupNames
+          duplicate: true,
+          reservedNames: reservedGroupNames
         });
         reservedGroupNames.push(data.name);
       }
       let node;
       if (data.type === 'group') node = new Group({ ...data, children: [] });
-      else if (data.type === 'shape' || shapeRegistry.has(data.shapeType || data.type) && !['bezier2d', 'bezier3d'].includes(data.type)) node = new Shape(data);
+      else if (
+        data.type === 'shape' ||
+        (shapeRegistry.has(data.shapeType || data.type) && !['bezier2d', 'bezier3d'].includes(data.type))
+      )
+        node = new Shape(data);
       else if (data.type === 'locator') node = new Locator(data);
       else if (data.type === 'bone') {
-        const jointUids = new Map(data.joints.map(joint => [joint.uid, `joint_${crypto.randomUUID()}`]));
-        node = new BoneElement({ ...data, joints: data.joints.map(joint => ({ ...joint,
-          uid: jointUids.get(joint.uid), parentUid: jointUids.get(joint.parentUid) || null })) });
-      }
-      else if (data.type === 'node') node = new NodeElement(data);
+        const jointUids = new Map(data.joints.map((joint) => [joint.uid, `joint_${crypto.randomUUID()}`]));
+        node = new BoneElement({
+          ...data,
+          joints: data.joints.map((joint) => ({
+            ...joint,
+            uid: jointUids.get(joint.uid),
+            parentUid: jointUids.get(joint.parentUid) || null
+          }))
+        });
+      } else if (data.type === 'node') node = new NodeElement(data);
       else if (data.type === 'bezier2d') node = new BezierElement(data, 2);
       else if (data.type === 'bezier3d') node = new BezierElement(data, 3);
       else node = new Cube(data);
@@ -297,17 +353,17 @@ export function createElementCommands({
     }
     for (const [oldUid, source] of payload.records) {
       const node = instances.get(oldUid);
-      if (node?.type === 'group') node.children = (source.children || [])
-        .map(childUid => instances.get(childUid)?.uid).filter(Boolean);
+      if (node?.type === 'group')
+        node.children = (source.children || []).map((childUid) => instances.get(childUid)?.uid).filter(Boolean);
     }
     return {
       nodes: [...instances.values()],
-      roots: payload.roots.map(uidValue => instances.get(uidValue)).filter(Boolean)
+      roots: payload.roots.map((uidValue) => instances.get(uidValue)).filter(Boolean)
     };
   }
 
   function insertClonedRoots(cloned, sourceRootUids = null) {
-    const roots = cloned.roots.map(node => node.uid);
+    const roots = cloned.roots.map((node) => node.uid);
     if (sourceRootUids?.length) {
       sourceRootUids.forEach((sourceUid, index) => {
         const { items } = nodeContainer(sourceUid);
@@ -343,7 +399,7 @@ export function createElementCommands({
     }
     insertClonedRoots(cloned, inPlace ? payload.roots : null);
     state.project.invalidateHierarchyIndex();
-    state.selectedUids = new Set(cloned.roots.map(node => node.uid));
+    state.selectedUids = new Set(cloned.roots.map((node) => node.uid));
     state.selectedUid = cloned.roots.at(-1).uid;
     state.selectionAnchorUid = state.selectedUid;
     state.selectedCurveNodeIndex = null;
@@ -379,6 +435,6 @@ export function createElementCommands({
     instantiateClipboard,
     insertClonedRoots,
     pasteElements,
-    cutSelected,
+    cutSelected
   };
 }

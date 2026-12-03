@@ -1,9 +1,16 @@
 // All application decisions use the same themed in-window prompt. Native file
 // pickers remain native because they provide filesystem access, not UI choices.
-export function showAppChoice({ title = 'CubeBricks', message = '', detail = '',
-  buttons = ['確認', '取消'], defaultIndex = 0, cancelIndex = buttons.length - 1,
-  checkboxLabel = '', checkboxChecked = false } = {}) {
-  return new Promise(resolve => {
+export function showAppChoice({
+  title = 'CubeBricks',
+  message = '',
+  detail = '',
+  buttons = ['確認', '取消'],
+  defaultIndex = 0,
+  cancelIndex = buttons.length - 1,
+  checkboxLabel = '',
+  checkboxChecked = false
+} = {}) {
+  return new Promise((resolve) => {
     const dialog = document.createElement('dialog');
     dialog.className = 'theme-dialog app-prompt-dialog';
     const shell = document.createElement('div');
@@ -47,24 +54,35 @@ export function showAppChoice({ title = 'CubeBricks', message = '', detail = '',
     shell.append(actions);
     dialog.append(shell);
     document.body.append(dialog);
-    dialog.addEventListener('close', () => {
-      const index = /^\d+$/.test(dialog.returnValue) ? Number(dialog.returnValue) : cancelIndex;
-      const checked = checkbox?.checked ?? false;
-      dialog.remove();
-      resolve({ index, checked });
-    }, { once: true });
-    heading.addEventListener('pointerdown', event => {
+    dialog.addEventListener(
+      'close',
+      () => {
+        const index = /^\d+$/.test(dialog.returnValue) ? Number(dialog.returnValue) : cancelIndex;
+        const checked = checkbox?.checked ?? false;
+        dialog.remove();
+        resolve({ index, checked });
+      },
+      { once: true }
+    );
+    heading.addEventListener('pointerdown', (event) => {
       if (event.button !== 0) return;
       const bounds = dialog.getBoundingClientRect();
-      const startX = event.clientX, startY = event.clientY;
+      const startX = event.clientX,
+        startY = event.clientY;
       heading.setPointerCapture(event.pointerId);
       dialog.style.position = 'fixed';
       dialog.style.margin = '0';
       dialog.style.left = `${bounds.left}px`;
       dialog.style.top = `${bounds.top}px`;
-      const move = next => {
-        const left = Math.max(0, Math.min(window.innerWidth - Math.min(bounds.width, 80), bounds.left + next.clientX - startX));
-        const top = Math.max(0, Math.min(window.innerHeight - Math.min(bounds.height, 42), bounds.top + next.clientY - startY));
+      const move = (next) => {
+        const left = Math.max(
+          0,
+          Math.min(window.innerWidth - Math.min(bounds.width, 80), bounds.left + next.clientX - startX)
+        );
+        const top = Math.max(
+          0,
+          Math.min(window.innerHeight - Math.min(bounds.height, 42), bounds.top + next.clientY - startY)
+        );
         dialog.style.left = `${left}px`;
         dialog.style.top = `${top}px`;
       };

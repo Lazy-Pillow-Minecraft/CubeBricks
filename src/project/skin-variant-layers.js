@@ -5,11 +5,11 @@
 export function skinModelForTexture(record, sourceModel, textureId) {
   const layers = record.conditionalLayers || [];
   if (!layers.length) return sourceModel;
-  const entityId = record.textures.find(texture => texture.id === textureId)?.entityId;
+  const entityId = record.textures.find((texture) => texture.id === textureId)?.entityId;
   if (!entityId) return sourceModel;
   const model = structuredClone(sourceModel);
-  const elements = new Map((model.elements || []).map(element => [element.uuid, element]));
-  const layersByGroup = new Map(layers.map(layer => [layer.groupId, layer]));
+  const elements = new Map((model.elements || []).map((element) => [element.uuid, element]));
+  const layersByGroup = new Map(layers.map((layer) => [layer.groupId, layer]));
 
   function setVisibility(node, visible) {
     if (typeof node === 'string') {

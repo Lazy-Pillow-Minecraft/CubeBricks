@@ -16,8 +16,10 @@ export class ModelFormatRegistry {
   }
 
   register(definition) {
-    if (!definition?.id || typeof definition.id !== 'string') throw new TypeError('Model format id must be a non-empty string.');
-    if (!definition.name || typeof definition.name !== 'string') throw new TypeError(`Model format ${definition.id} requires a name.`);
+    if (!definition?.id || typeof definition.id !== 'string')
+      throw new TypeError('Model format id must be a non-empty string.');
+    if (!definition.name || typeof definition.name !== 'string')
+      throw new TypeError(`Model format ${definition.id} requires a name.`);
     if (this.formats.has(definition.id)) throw new Error(`Model format already registered: ${definition.id}`);
     const format = freezeDefinition({ status: 'ready', category: 'general', ...definition });
     this.formats.set(format.id, format);
@@ -25,12 +27,12 @@ export class ModelFormatRegistry {
       const key = String(alias).toLowerCase();
       if (!this.aliases.has(key)) this.aliases.set(key, format.id);
     }
-    this.listeners.forEach(listener => listener({ type: 'register', format }));
+    this.listeners.forEach((listener) => listener({ type: 'register', format }));
     return format;
   }
 
   registerMany(definitions) {
-    return definitions.map(definition => this.register(definition));
+    return definitions.map((definition) => this.register(definition));
   }
 
   get(id) {
@@ -39,7 +41,7 @@ export class ModelFormatRegistry {
 
   list({ category = null } = {}) {
     const formats = [...this.formats.values()];
-    return category ? formats.filter(format => format.category === category) : formats;
+    return category ? formats.filter((format) => format.category === category) : formats;
   }
 
   resolve(value, fallbackId = null) {

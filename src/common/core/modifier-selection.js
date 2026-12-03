@@ -6,10 +6,15 @@ export function generatedSelection(hit, targetUid = hit.uid) {
 
 export function findGeneratedInstance(instances, selection) {
   if (!selection) return null;
-  return instances?.find(instance => instance.sourceUids.includes(selection.uid)
-    && (selection.variantKey
-      ? instance.selectionKeys?.[selection.uid]?.includes(selection.variantKey)
-      : instance.key === selection.instanceKey)) || null;
+  return (
+    instances?.find(
+      (instance) =>
+        instance.sourceUids.includes(selection.uid) &&
+        (selection.variantKey
+          ? instance.selectionKeys?.[selection.uid]?.includes(selection.variantKey)
+          : instance.key === selection.instanceKey)
+    ) || null
+  );
 }
 
 export function generatedSelectionFrame(state, renderer) {
@@ -20,13 +25,17 @@ export function generatedSelectionFrame(state, renderer) {
 }
 
 export function generatedVector(frame, vector) {
-  return frame ? frame.matrix.map(row => row.reduce((sum, value, axis) => sum + value * vector[axis], 0)) : [...vector];
+  return frame
+    ? frame.matrix.map((row) => row.reduce((sum, value, axis) => sum + value * vector[axis], 0))
+    : [...vector];
 }
 
 export function sourceVector(frame, vector) {
   // Current geometry modifiers are rigid rotations/reflections, so their
   // inverse linear map is the transpose. Translation never affects a delta.
-  return frame ? [0, 1, 2].map(axis => frame.matrix.reduce((sum, row, index) => sum + row[axis] * vector[index], 0)) : [...vector];
+  return frame
+    ? [0, 1, 2].map((axis) => frame.matrix.reduce((sum, row, index) => sum + row[axis] * vector[index], 0))
+    : [...vector];
 }
 
 export function generatedPoint(frame, point) {

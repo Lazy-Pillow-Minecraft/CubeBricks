@@ -10,7 +10,7 @@
 - `ast.js`：约束表达式结构、读写范围及运行步数。
 - `builtins.js`：上游数学函数的适配，包括骰子循环、随机整数和角度插值；不修改第三方源文件。
 - `source.js`：坐标转换时改变表达式结果的符号。复杂程序只调整返回值，不把赋值和 `return` 塞进算术括号；兼容较早保存的符号包装。
-- `src/animation/pose-sampler.js`：向通用环境提供动画时间，按帧求值并缓存所有组的姿态。
+- `src/animation/preview/pose-sampler.js`：向通用环境提供动画时间，按帧求值并缓存所有组的姿态。
 
 依赖方向为 `vendor → common/molang → animation`。后续功能应创建自己的 `MolangRuntime` 并注册所需查询，不要引用动画控制器，也不要共用一个全局可变解释器。
 

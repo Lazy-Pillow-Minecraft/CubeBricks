@@ -10,7 +10,7 @@ The interpreter is the MIT-licensed [@bridge-editor/molang 2.0.2](https://github
 - `ast.js`: structure, write-access, and execution-budget guards.
 - `builtins.js`: upstream math adaptations for dice rolls, random integers, and angle interpolation, leaving the third-party file unchanged.
 - `source.js`: coordinate-sign conversion that negates a program's return values rather than wrapping statements in arithmetic parentheses; compatibility with older sign wrappers.
-- `src/animation/pose-sampler.js`: animation-time queries and cached group poses.
+- `src/animation/preview/pose-sampler.js`: animation-time queries and cached group poses.
 
 Dependencies flow from vendor to common Molang to animation. Future consumers should create their own runtime and register their own queries, rather than importing an animation controller or sharing one mutable global interpreter.
 
