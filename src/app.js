@@ -107,6 +107,7 @@ import { createSettingsController } from './screen/settings/settings-controller.
 import { createContextMenuController } from './screen/context-menus.js';
 import { createTextureAtlasController } from './texture/atlas-controller.js';
 import { createModelFormatPicker } from './project/format-picker.js';
+import { createWorkspaceProjectActions } from './project/workspace-actions.js';
 import { createSkinPicker } from './project/skin-picker.js';
 import { createProjectCoverController } from './project/cover-controller.js';
 import { bindProjectHistoryProgress } from './project/history-progress.js';
@@ -2045,6 +2046,11 @@ const modelFormatPicker = createModelFormatPicker({
   configRegistry,
   openWorkspaceProject: (...args) => projectFileController.openWorkspaceProject(...args),
   deleteWorkspaceProject: (...args) => projectTabsController.deleteWorkspaceProject(...args),
+  projectActions: createWorkspaceProjectActions({
+    tabs: projectTabsController,
+    files: projectFileController,
+    flushProjectJournal
+  }),
   showContextMenu,
   openSkinPicker: () => skinPicker.open()
 });

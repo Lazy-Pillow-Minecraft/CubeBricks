@@ -54,6 +54,8 @@ const coreOperations = {
   'core.animation.transition_paste': 'ui.animation-paste-transition',
   'core.animation.end_frame': '設置動畫結束幀',
   'core.project.create': '建立項目',
+  'core.project.duplicate': 'ui.project-duplicate',
+  'core.project.convert': 'ui.project-convert',
   'core.project.import': '導入項目',
   'core.project.information': '修改項目信息',
   'core.project.render_type': '修改渲染類型',

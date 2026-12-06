@@ -91,6 +91,16 @@ export function createViewportPointerController({
     if (state.mode === 'display') return;
     if (event.button !== 0) return;
     if (state.mode === 'paint' && PAINT_TOOLS.includes(state.tool)) {
+      // BB reserves a press outside the model for navigation. Decide once at
+      // pointerdown so dragging over a face later cannot turn an orbit into paint.
+      if (
+        state.blockbenchControls &&
+        !sceneRenderer.pickDetailed(state.project, x, y, true, { includeGenerated: !state.modifierResultGhost })
+          ?.faceName
+      ) {
+        startCameraDrag(event, sceneCanvas, 'orbit');
+        return;
+      }
       startScenePaintPointer(event, x, y);
       return;
     }

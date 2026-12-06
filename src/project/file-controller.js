@@ -80,13 +80,13 @@ export function createProjectFileController({
     }
   }
 
-  async function openWorkspaceProject(journalId) {
+  async function openWorkspaceProject(journalId, { activate = true } = {}) {
     const home = projectTabById(projectTabsController.activeId);
-    const replaceTabId = home?.kind === 'home' ? home.id : null;
+    const replaceTabId = activate && home?.kind === 'home' ? home.id : null;
     const existing = projectTabsController.tabs.find((tab) => tab.journalId === journalId);
     if (existing) {
       if (replaceTabId) projectTabsController.removeProjectTab(home);
-      activateProjectTab(existing.id);
+      if (activate) activateProjectTab(existing.id);
       return existing;
     }
     const progress = beginProjectOpenProgress();
@@ -96,6 +96,7 @@ export function createProjectFileController({
       return loadProjectContent(result.content, result.filePath || '', [], result.journalId, {
         dirty: result.dirty ?? !result.filePath,
         persistent: result.persistent,
+        activate,
         replaceTabId
       });
     } finally {
@@ -221,17 +222,18 @@ export function createProjectFileController({
       journalId,
       imported: true,
       persistent: options.persistent,
-      replaceTabId: options.replaceTabId
+      replaceTabId: options.replaceTabId,
+      activate: options.activate
     });
-    if (options.dirty !== undefined) {
+    if (tab.id === projectTabsController.activeId && options.dirty !== undefined) {
       journalController.suppressRecording = true;
       try {
         markDirty(options.dirty, { constrain: false });
       } finally {
         journalController.suppressRecording = false;
       }
-    } else markDirty(!savedPath, { constrain: false });
-    toast(`已打開 ${project.name}`);
+    } else if (tab.id === projectTabsController.activeId) markDirty(!savedPath, { constrain: false });
+    if (options.activate !== false) toast(`已打開 ${project.name}`);
     return tab;
   }
 

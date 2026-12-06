@@ -286,7 +286,10 @@ export function createProjectTabsController({
 
   function addProjectTab(project, options = {}) {
     syncActiveProjectTab();
-    const home = projectTabById(options.replaceTabId === undefined ? activeProjectTabId : options.replaceTabId);
+    const home =
+      options.activate === false
+        ? null
+        : projectTabById(options.replaceTabId === undefined ? activeProjectTabId : options.replaceTabId);
     const tab = {
       id: `project_${crypto.randomUUID()}`,
       kind: 'project',
@@ -301,13 +304,16 @@ export function createProjectTabsController({
     } else projectTabs.push(tab);
     startProjectJournal(
       tab,
-      options.journalId ? null : options.imported ? 'core.project.import' : 'core.project.create',
+      options.journalId
+        ? null
+        : options.operationId || (options.imported ? 'core.project.import' : 'core.project.create'),
       options.journalId
     );
     tab.session.toolsByMode = readProjectTools(tab);
     // Opening an existing project must not put a full history compaction ahead
     // of the first undo. Commits and saves already enforce the configured cap.
-    activateProjectTab(tab.id, { render: options.render !== false });
+    if (options.activate === false) renderProjectTabs();
+    else activateProjectTab(tab.id, { render: options.render !== false });
     return tab;
   }
 
@@ -472,6 +478,42 @@ export function createProjectTabsController({
     requestAnimationFrame(() => $('#projectInfoName').focus());
   }
 
+  function replaceProject(tab, project, operationId, textureAssets = tab.session.textureAssets) {
+    syncActiveProjectTab();
+    if (tab.journalPending) void flushProjectJournal(tab);
+    if (!window.cubeBricksDesktop?.checkoutProjectJournal) {
+      tab.session.history.push(compactProjectHistorySnapshot(tab.session.project, tab.session.referenceImageSources));
+      if (tab.session.history.length > 60) tab.session.history.shift();
+      tab.session.future.length = 0;
+    }
+    tab.journalEditRevision = (tab.journalEditRevision || 0) + 1;
+    Object.assign(tab.session, {
+      project,
+      textureAssets,
+      dirty: true,
+      mode: 'edit',
+      tool: 'move',
+      selectedGenerated: null,
+      selectedCurveNodeIndex: null,
+      selectedModifierUid: null,
+      selectedAnimationKeys: [],
+      selectedAnimationTransition: null,
+      selectedAnimationTransitions: [],
+      activeAnimationUid: project.animations[0]?.uid || null,
+      timelineFrame: 0,
+      timelinePlaying: false
+    });
+    tab.session.selectedUids = new Set([...tab.session.selectedUids].filter((uid) => project.getNode(uid)));
+    tab.session.selectedUid = tab.session.selectedUids.has(tab.session.selectedUid)
+      ? tab.session.selectedUid
+      : [...tab.session.selectedUids].at(-1) || null;
+    tab.displayName = null;
+    tab.journalPending = operationId;
+    scheduleProjectJournal(tab);
+    if (tab.id === activeProjectTabId) activateProjectTab(tab.id);
+    else renderProjectTabs();
+  }
+
   function applyProjectInfo() {
     const tab = projectTabById(editingProjectTabId);
     if (!tab || tab.kind === 'home') return;
@@ -539,6 +581,10 @@ export function createProjectTabsController({
       renderAll();
     } else if (modelChanged) renderProjectTabs();
     if (historyChanged) persistProjectHistoryLimit(tab, historyLimit, previousHistoryLimit);
+    if (modelChanged)
+      void Promise.resolve(flushProjectJournal(tab)).then(() =>
+        window.dispatchEvent(new Event('cubebricks:workspace-projects-changed'))
+      );
     toast('項目信息已更新');
   }
 
@@ -722,6 +768,7 @@ export function createProjectTabsController({
     previewProjectTabInsertion,
     moveProjectTabToIndex,
     openProjectInfo,
+    replaceProject,
     applyProjectInfo,
     initializeProjectTabs,
     requestProjectClose,

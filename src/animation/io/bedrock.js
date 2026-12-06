@@ -4,8 +4,9 @@ import { normalizeAnimations } from '../model.js';
 import { negateMolangSource } from '../../common/molang/source.js';
 import { channelTransitions, syncTrackTransitions } from '../keys/transitions.js';
 import { normalizeEasing } from '../curves/easing.js';
-import { writeTransitionChannel } from './transition-export.js';
+import { writeTransitionChannel, nativeGeckoSegment } from './transition-export.js';
 import { inlineAnimationConstants } from '../molang/numeric-constants.js';
+import { portableMolangSource, bedrockMolangSource, geckoMolangSource } from './molang-source.js';
 
 const clone = (value) => structuredClone(value);
 const object = (value) => value && typeof value === 'object' && !Array.isArray(value);
@@ -19,7 +20,7 @@ function flip(values, channel) {
         ? value === 0
           ? 0
           : -value
-        : negateMolangSource(value)
+        : portableMolangSource(negateMolangSource(value))
   );
 }
 // BBmodel and project serialization can reorder object fields. Compare content,
@@ -202,7 +203,7 @@ function writeChannel(track, channel, fps, gecko) {
   if (gecko || channelTransitions(track, channel).some((segment) => segment.type !== 'linear')) {
     const result = writeTransitionChannel(track, channel, fps, (values) => flip(values, channel), gecko);
     for (const key of keys) {
-      const stamp = String(Number((key.frame / fps).toPrecision(14))),
+      const stamp = String(key.frame / fps),
         extras = extrasOf(key);
       if (!Object.keys(extras).length) continue;
       result[stamp] = { ...extras, ...(object(result[stamp]) ? result[stamp] : { post: result[stamp] }) };
@@ -220,7 +221,7 @@ function writeChannel(track, channel, fps, gecko) {
         hasPre || Object.keys(extras).length
           ? { ...extras, ...(hasPre ? { pre: encode(key, true) } : {}), post: value }
           : value;
-      return [String(time(key.frame / fps)), entry];
+      return [String(key.frame / fps), entry];
     })
   );
 }
@@ -229,6 +230,26 @@ const slug = (value) =>
   String(value || '')
     .replace(/[^a-zA-Z0-9_.-]/g, '_')
     .replace(/^_+|_+$/g, '') || 'model';
+
+// Apply the target syntax to the finished channel, including linear channels
+// and unchanged imported channels. Reusing native metadata must not bypass
+// numeric/axis compatibility fixes or rewrite unrelated custom key fields.
+function formatChannel(value, format) {
+  if (typeof value === 'string') return format(value);
+  if (Array.isArray(value)) return value.map((entry) => formatChannel(entry, format));
+  if (!object(value)) return value;
+  return Object.fromEntries(
+    Object.entries(value).map(([key, entry]) => [
+      key,
+      ['pre', 'post', 'vector'].includes(key) || Number.isFinite(Number(key)) ? formatChannel(entry, format) : entry
+    ])
+  );
+}
+
+const recompileGeckoChannel = (track, channel) =>
+  JSON.stringify(track[channel]).toLowerCase().includes('key_frame_lerp_time') ||
+  track[channel]?.some((key) => key.pre) ||
+  channelTransitions(track, channel).some((segment) => !nativeGeckoSegment(segment));
 export function exportBedrockAnimations(
   clips,
   boneNames,
@@ -259,13 +280,13 @@ export function exportBedrockAnimations(
     if (Object.hasOwn(animations, name)) throw Error('ui.animation-duplicate-identifier');
     const source = clone(clip.native?.animation || {});
     const bones = Object.assign(Object.create(null), source.bones || {});
-    if ((clip.native?.dialect || 'bedrock') !== (gecko ? 'gecko' : 'bedrock')) {
-      for (const oldName of clip.native?.unboundNames || []) {
-        const bone = bones[oldName],
-          track = readTrack(bone, clip.fps);
-        for (const channel of ANIMATION_CHANNELS)
-          if (track[channel].length) bone[channel] = writeChannel(track, channel, clip.fps, gecko);
-      }
+    const sameDialect = (clip.native?.dialect || 'bedrock') === (gecko ? 'gecko' : 'bedrock');
+    for (const oldName of clip.native?.unboundNames || []) {
+      const bone = bones[oldName],
+        track = readTrack(bone, clip.fps);
+      for (const channel of ANIMATION_CHANNELS)
+        if (track[channel].length && (!sameDialect || (gecko && recompileGeckoChannel(track, channel))))
+          bone[channel] = writeChannel(track, channel, clip.fps, gecko);
     }
     for (const oldName of Object.values(clip.native?.bindings || {})) delete bones[oldName];
     for (const [uid, track] of Object.entries(clip.tracks)) {
@@ -276,9 +297,8 @@ export function exportBedrockAnimations(
       const bone = clone(clip.native?.animation?.bones?.[oldName] || {});
       for (const channel of ANIMATION_CHANNELS) {
         if (
-          (clip.native?.dialect || 'bedrock') === (gecko ? 'gecko' : 'bedrock') &&
-          !(gecko && JSON.stringify(track[channel]).toLowerCase().includes('key_frame_lerp_time')) &&
-          !(gecko && track[channel]?.some((key) => key.pre)) &&
+          sameDialect &&
+          !(gecko && recompileGeckoChannel(track, channel)) &&
           clip.native?.baselines?.[uid]?.[channel] === fingerprint(track, channel, clip.fps)
         )
           continue;
@@ -292,10 +312,14 @@ export function exportBedrockAnimations(
       }
       bones[target] = bone;
     }
+    const format = gecko ? geckoMolangSource : bedrockMolangSource;
+    for (const bone of Object.values(bones))
+      for (const channel of ANIMATION_CHANNELS)
+        if (bone[channel] !== undefined) bone[channel] = formatChannel(bone[channel], format);
     if (Object.keys(bones).length || source.bones !== undefined) source.bones = bones;
     if (!clip.native || clip.loop !== clip.native.loopAtImport) source.loop = nativeLoop(clip.loop || 'loop');
     if (!clip.native || Math.abs(clip.length / clip.fps - clip.native.durationAtImport) > 1e-10)
-      source.animation_length = time(clip.length / clip.fps);
+      source.animation_length = clip.length / clip.fps;
     animations[name] = source;
   }
   return { ...document, format_version: version, animations };

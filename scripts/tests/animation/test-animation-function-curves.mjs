@@ -250,7 +250,7 @@ for (const curve of [
       near(
         actual.sample(project, restored, 'a', frame).position,
         value,
-        `native export gecko=${gecko}, frame=${frame}`
+        `native export gecko=${gecko}, frame=${frame}, function=${curve.sharedExpression || curve.expressions}`
       );
     assert.deepEqual(actual.diagnostics(), []);
   }
@@ -396,7 +396,7 @@ for (const offset of [0, 2, -4, [2, -4, 6]]) {
       near(
         actual.sample(project, imported, 'a', frame).position,
         sampler.sample(project, clip, 'a', frame).position,
-        'offset native export'
+        `offset native export gecko=${gecko}, frame=${frame}, offset=${offset}`
       );
   }
   const saved = new CubeBricksProject(JSON.parse(project.serialize()));

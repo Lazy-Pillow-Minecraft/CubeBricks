@@ -1,8 +1,10 @@
 import { CubeBricksProject } from '../model.js';
-import { ConfigKey, resolveUiLanguage, translateUiText } from '../common/config/app-config.js';
+import { ConfigKey, resolveUiLanguage, translateUiKey, translateUiText } from '../common/config/app-config.js';
 import { createModelProjectData, ModelFormatId, modelFormatRegistry } from '../common/config/model-formats.js';
 import { createNewProjectDialog } from './new-project-dialog.js';
 import { initializeImageLayer } from '../texture/assets/image-asset.js';
+import { projectConversionFormats } from './project-transforms.js';
+import { showAppChoice } from '../screen/prompt-dialog.js';
 
 export function createModelFormatPicker({
   $,
@@ -15,6 +17,7 @@ export function createModelFormatPicker({
   openWorkspaceProject,
   deleteWorkspaceProject,
   showContextMenu,
+  projectActions,
   openSkinPicker
 }) {
   let homeCoverObserver = null;
@@ -133,6 +136,7 @@ export function createModelFormatPicker({
   }
 
   function bindProjectHome() {
+    const pending = new Set();
     $('#homeFormatList')?.addEventListener('click', (event) => {
       const button = event.target.closest('[data-home-format]');
       if (button && !button.disabled) newProject(button.dataset.homeFormat);
@@ -152,10 +156,50 @@ export function createModelFormatPicker({
     $('#homeProjectList')?.addEventListener('contextmenu', (event) => {
       const card = event.target.closest('[data-home-project]');
       if (!card) return;
+      const journalId = card.dataset.homeProject;
+      const act =
+        (action, message = null) =>
+        async () => {
+          if (pending.has(journalId)) return;
+          pending.add(journalId);
+          try {
+            const project = await action();
+            await renderProjectHome();
+            if (message && project) toast(translateUiKey(message, [project.name]));
+          } catch (error) {
+            toast(translateUiText(error.message));
+          } finally {
+            pending.delete(journalId);
+          }
+        };
       showContextMenu(event, {
         title: card.querySelector('strong')?.textContent || '項目',
         source: card,
         items: [
+          { label: 'ui.project-edit-properties', action: act(() => projectActions.edit(journalId)) },
+          {
+            label: 'ui.project-duplicate',
+            action: act(() => projectActions.duplicate(journalId), 'ui.project-duplicated')
+          },
+          {
+            label: 'ui.project-convert',
+            children: projectConversionFormats().map((format) => ({
+              label: translateUiText(format.name),
+              action: act(async () => {
+                const choice = await showAppChoice({
+                  title: translateUiKey('ui.project-convert'),
+                  message: translateUiKey('ui.project-convert-target', [translateUiText(format.name)]),
+                  detail: translateUiKey('ui.project-convert-mode-help'),
+                  checkboxLabel: translateUiKey('ui.project-convert-copy'),
+                  checkboxChecked: true,
+                  buttons: [translateUiKey('ui.project-convert-start'), translateUiText('取消')]
+                });
+                if (choice.index !== 0) return;
+                return projectActions.convert(journalId, format.id, { createCopy: choice.checked });
+              }, 'ui.project-converted')
+            }))
+          },
+          { separator: true },
           {
             label: '刪除項目',
             danger: true,
@@ -171,6 +215,7 @@ export function createModelFormatPicker({
       });
     });
     window.addEventListener('cubebricks:project-home', () => void renderProjectHome());
+    window.addEventListener('cubebricks:workspace-projects-changed', () => void renderProjectHome());
     window.addEventListener('cubebricks:project-cover-updated', () => {
       if (document.body.classList.contains('project-home-active')) void renderProjectHome();
     });

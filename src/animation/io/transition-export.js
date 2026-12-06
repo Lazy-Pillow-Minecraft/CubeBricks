@@ -1,10 +1,11 @@
 import { Molang } from '../../vendor/molang/molang.js';
 import { easingFormula, EASING_TYPES } from '../curves/easing.js';
 import { channelTransitions } from '../keys/transitions.js';
-import { combinedValue, replaceLerpTime } from '../curves/curve-program.js';
+import { combinedValue, replaceLerpTime, valueProgram } from '../curves/curve-program.js';
 import { customCurveFormula } from '../curves/custom-curve-export.js';
+import { geckoMolangSource, portableMolangSource } from './molang-source.js';
 
-const number = (value) => String(Number(Number(value).toPrecision(14)));
+const number = (value) => String(value);
 const parser = () => new Molang({}, { useOptimizer: false, useCache: false, keepGroups: true });
 const simple = (value) => typeof value === 'number' || !/[;]|\breturn\b/i.test(value);
 
@@ -32,7 +33,7 @@ function validate(segments) {
       throw Error('ui.animation-unsupported-interpolation');
 }
 const progress = (left, right, fps) =>
-  `((query.anim_time-${number(left.frame / fps)})/${number((right.frame - left.frame) / fps)})`;
+  `((query.anim_time*${number(fps)}-${number(left.frame)})/${number(right.frame - left.frame)})`;
 
 // Gecko splits a program at every semicolon before parsing its expressions.
 // Emit conditional assignments at the top level, never semicolons or returns
@@ -52,7 +53,10 @@ function geckoChoice(choices) {
   function lower(node, condition) {
     if (node.type === 'VoidExpression') return;
     const guard = `((${condition})&&!${done})`,
-      children = node.allExpressions;
+      children =
+        node.type === 'TernaryExpression'
+          ? [node.leftExpression, node.thenExpression, node.elseExpression]
+          : node.allExpressions;
     if (node.type === 'StatementExpression') {
       for (const child of children) lower(child, condition);
       return;
@@ -80,7 +84,7 @@ function geckoChoice(choices) {
   }
   for (const { value, condition } of choices) {
     if (simple(value) && !/[{}]/.test(String(value))) code.push(`((${condition})&&!${done})?(${result}=(${value})):0;`);
-    else lower(parser().parse(value), condition);
+    else lower(parser().parse(portableMolangSource(value)), condition);
   }
   code.push(`return ${result};`);
   return checkLength(code.join(''));
@@ -91,14 +95,43 @@ function geckoValue(value) {
 }
 
 function geckoSides(raw, incoming, outgoing, stamp) {
+  if (raw === incoming && raw === outgoing) return geckoValue(raw);
   const values = [raw, incoming, outgoing];
+  const atKey = `math.abs(query.anim_time-${stamp})<=0.000000000001`;
   if (values.every((value) => simple(value) && !/[{}]/.test(String(value))))
-    return checkLength(`(query.anim_time==${stamp}?(${raw}):(query.anim_time<${stamp}?(${incoming}):(${outgoing})))`);
+    return checkLength(`((${atKey})?(${raw}):(query.anim_time<${stamp}?(${incoming}):(${outgoing})))`);
   return geckoChoice([
-    { value: raw, condition: `query.anim_time==${stamp}` },
-    { value: incoming, condition: `query.anim_time<${stamp}` },
-    { value: outgoing, condition: `query.anim_time>${stamp}` }
+    { value: raw, condition: atKey },
+    { value: incoming, condition: `query.anim_time<${stamp}-0.000000000001` },
+    { value: outgoing, condition: `query.anim_time>${stamp}+0.000000000001` }
   ]);
+}
+
+export function valueAtAnimationKey(value, raw, stamp) {
+  if (value === raw) return value;
+  const atKey = `math.abs(query.anim_time-${stamp})<=0.000000000001`;
+  if ([value, raw].every((source) => simple(source) && !/[{}]/.test(String(source))))
+    return `((${atKey})?(${raw}):(${value}))`;
+  const sources = `${value} ${raw}`.toLowerCase().replace(/\bt\./g, 'temp.');
+  let prefix = 'temp.cb_key_';
+  while (sources.includes(prefix)) prefix += 'x';
+  const result = `${prefix}value`,
+    done = `${prefix}done`;
+  // This guard is for BB, which can execute blocks/loops. Keep those programs
+  // intact instead of sending them through Gecko's deliberately restricted lowerer.
+  return `${atKey}?{${valueProgram(portableMolangSource(raw), result, done)}}:{${valueProgram(portableMolangSource(value), result, done)}};return ${result};`;
+}
+
+export function nativeGeckoSegment(segment) {
+  // Gecko 4.9.2 uses the wrong previous spline anchor and a fourth power for
+  // easeInQuint. Compile these exactly instead of relying on those native paths.
+  // Step edges must use the editor's frame-domain normalization: converting
+  // an arbitrary 24-fps interval to seconds can shift a step by one whole level.
+  // easingArgs are read as JSON doubles, so expressions must be compiled too.
+  return (
+    !['hold', 'step', 'custom', 'catmullrom', 'easeinquint'].includes(segment.type) &&
+    (segment.args || []).every((value) => typeof value === 'number' && Number.isFinite(value))
+  );
 }
 
 function checkLength(source) {
@@ -123,19 +156,25 @@ function segmentSides(keys, segment, index, fps, curveOptions) {
     const p3 = (next?.pre || next?.value || b).map((value) => replaceLerpTime(value, u));
     // Factoring the four spline weights cancels the native linear weights
     // without division, including both interval boundaries.
-    const neighbour = `(-.5*(${u})*(1-(${u})))`;
+    const neighbour = `(-0.5*(${u})*(1-(${u})))`;
     return {
       start: a.map((value, axis) =>
         combinedValue([value, p0[axis]], (own, other) => `${own}*(1+(${u})-1.5*(${u})*(${u}))+${other}*${neighbour}`)
       ),
       end: b.map((value, axis) =>
-        combinedValue([value, p3[axis]], (own, other) => `${own}*(.5+2*(${u})-1.5*(${u})*(${u}))+${other}*${neighbour}`)
+        combinedValue(
+          [value, p3[axis]],
+          (own, other) => `${own}*(0.5+2*(${u})-1.5*(${u})*(${u}))+${other}*${neighbour}`
+        )
       )
     };
   }
   const e = easingFormula(segment.type, u, replaceLerpTime(segment.args?.[0], u));
-  const startWeight = `((${u})<=0||(${u})>=1?1:(1-(${e}))/(1-(${u})))`;
-  const endWeight = segment.type === 'hold' ? '0' : `((${u})<=0||(${u})>=1?1:(${e})/(${u}))`;
+  // A 24-fps timestamp cannot always be represented in decimal JSON exactly.
+  // Keep the endpoint guard stable after timestamps are rounded for export.
+  const boundary = `((${u})<=0.000000000001||(${u})>=0.999999999999)`;
+  const startWeight = `(${boundary}?1:(1-(${e}))/(1-(${u})))`;
+  const endWeight = segment.type === 'hold' ? '0' : `(${boundary}?1:(${e})/(${u}))`;
   return {
     start: a.map((value) => weightedValue(value, startWeight)),
     end: b.map((value) => weightedValue(value, endWeight))
@@ -150,6 +189,7 @@ export function writeTransitionChannel(
   gecko = false,
   { explicitTime = false, linearOnly = false, curveOptions } = {}
 ) {
+  const encodeValues = (values) => encode(values).map(portableMolangSource);
   const keys = track[channel],
     segments = channelTransitions(track, channel);
   validate(segments);
@@ -158,55 +198,56 @@ export function writeTransitionChannel(
     segments.length &&
     segments.every((segment) => segment.type === 'catmullrom') &&
     keys.every((key) => !key.pre);
-  if (
-    gecko &&
-    (keys.some((key) => key.pre || JSON.stringify(key.value).toLowerCase().includes('key_frame_lerp_time')) ||
-      segments.some(
-        (segment) =>
-          ['hold', 'custom'].includes(segment.type) ||
-          JSON.stringify(segment.args || [])
-            .toLowerCase()
-            .includes('key_frame_lerp_time')
-      ))
-  ) {
-    const sides = segments.map((segment, index) => segmentSides(keys, segment, index, fps));
+  if (gecko) {
+    const native = segments.map(nativeGeckoSegment);
+    const materialize =
+      native.some((value) => !value) ||
+      keys.some((key) => key.pre || JSON.stringify(key.value).toLowerCase().includes('key_frame_lerp_time'));
+    const sides = materialize
+      ? segments.map((segment, index) => {
+          if (!native[index]) return segmentSides(keys, segment, index, fps, curveOptions);
+          const u = progress(keys[index], keys[index + 1], fps);
+          return {
+            start: keys[index].value.map((value) => replaceLerpTime(value, u)),
+            end: (keys[index + 1].pre || keys[index + 1].value).map((value) => replaceLerpTime(value, u))
+          };
+        })
+      : [];
     return Object.fromEntries(
       keys.map((key, index) => {
-        const value = key.value.map((raw, axis) => {
-          // One vector supplies independent incoming/outgoing expressions. No
-          // synthetic timestamps, so neighbouring intervals retain their length.
-          const incoming = sides[index - 1]?.end[axis] ?? replaceLerpTime((key.pre || key.value)[axis], '0');
-          const outgoing = sides[index]?.start[axis] ?? replaceLerpTime(raw, '1');
-          return geckoSides(replaceLerpTime(raw, '0'), incoming, outgoing, number(key.frame / fps));
-        });
-        return [number(key.frame / fps), { vector: encode(value), easing: 'linear' }];
-      })
-    );
-  }
-  if (gecko)
-    return Object.fromEntries(
-      keys.map((key, index) => {
+        const value = materialize
+          ? key.value.map((raw, axis) => {
+              // One vector supplies independent incoming/outgoing expressions. No
+              // synthetic timestamps, so neighbouring intervals retain their length.
+              const incoming = sides[index - 1]?.end[axis] ?? replaceLerpTime((key.pre || key.value)[axis], '0');
+              const outgoing = sides[index]?.start[axis] ?? replaceLerpTime(raw, '1');
+              return geckoSides(replaceLerpTime(raw, '0'), incoming, outgoing, number(key.frame / fps));
+            })
+          : key.value.map(geckoValue);
         const segment = segments[index - 1];
         return [
           number(key.frame / fps),
           {
-            vector: encode(key.value.map(geckoValue)),
+            vector: encodeValues(value).map((value) =>
+              typeof value === 'string' ? checkLength(geckoMolangSource(value)) : value
+            ),
             ...(segment
               ? {
-                  easing: segment.type,
-                  ...(segment.args?.length ? { easingArgs: segment.args } : {})
+                  easing: native[index - 1] ? segment.type : 'linear',
+                  ...(native[index - 1] && segment.args?.length ? { easingArgs: segment.args } : {})
                 }
               : {})
           }
         ];
       })
     );
-  const result = keys.map((key) => ({ pre: encode(key.pre || key.value), post: encode(key.value) }));
+  }
+  const result = keys.map((key) => ({ pre: encodeValues(key.pre || key.value), post: encodeValues(key.value) }));
   for (let index = 0; index < segments.length; index++) {
     const segment = segments[index];
     if (segment.type === 'linear' && !explicitTime) continue;
     if (segment.type === 'hold' && !explicitTime) {
-      result[index + 1].pre = encode(keys[index].value);
+      result[index + 1].pre = encodeValues(keys[index].value);
       continue;
     }
     if (splineOnly) {
@@ -214,8 +255,12 @@ export function writeTransitionChannel(
       continue;
     }
     const sides = segmentSides(keys, segment, index, fps, curveOptions);
-    result[index].post = encode(sides.start.map((value) => (typeof value === 'string' ? checkLength(value) : value)));
-    result[index + 1].pre = encode(sides.end.map((value) => (typeof value === 'string' ? checkLength(value) : value)));
+    result[index].post = encodeValues(
+      sides.start.map((value) => (typeof value === 'string' ? checkLength(value) : value))
+    );
+    result[index + 1].pre = encodeValues(
+      sides.end.map((value) => (typeof value === 'string' ? checkLength(value) : value))
+    );
   }
   return Object.fromEntries(
     result.map((entry, index) => {

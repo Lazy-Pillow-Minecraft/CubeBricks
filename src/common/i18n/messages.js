@@ -9067,6 +9067,17 @@ export const UI_MESSAGES = Object.freeze({
     'zhHans': 'Z 轴视图参考图',
     'en': 'Z-axis reference'
   },
+  'ui.project-edit-properties': {'zhHant':'編輯項目屬性','zhHans':'编辑项目属性','en':'Edit project properties'},
+  'ui.project-duplicate': {'zhHant':'複製項目','zhHans':'复制项目','en':'Duplicate project'},
+  'ui.project-convert': {'zhHant':'轉換項目類型','zhHans':'转换项目类型','en':'Convert project type'},
+  'ui.project-format-unavailable': {'zhHant':'此項目類型尚未開放','zhHans':'此项目类型尚未开放','en':'This project type is not available yet'},
+  'ui.project-change-pending': {'zhHant':'項目變更尚未完整寫入，請保留此項目並重試','zhHans':'项目变更尚未完整写入，请保留此项目并重试','en':'Project changes have not been fully saved. Keep the project open and try again.'},
+  'ui.project-duplicated': {'zhHant':'已建立項目副本：{0}','zhHans':'已建立项目副本：{0}','en':'Created project copy: {0}'},
+  'ui.project-converted': {'zhHant':'已轉換項目類型：{0}','zhHans':'已转换项目类型：{0}','en':'Converted project type: {0}'},
+  'ui.project-convert-target': {'zhHant':'轉換為 {0}','zhHans':'转换为 {0}','en':'Convert to {0}'},
+  'ui.project-convert-copy': {'zhHant':'建立副本後轉換','zhHans':'创建副本后转换','en':'Create a copy and convert it'},
+  'ui.project-convert-mode-help': {'zhHant':'取消勾選後會直接轉換原項目。','zhHans':'取消勾选后会直接转换原项目。','en':'Uncheck this option to convert the original project directly.'},
+  'ui.project-convert-start': {'zhHant':'轉換','zhHans':'转换','en':'Convert'},
   'ui.z-value-blue-hue': {
     'zhHant': 'Z · 亮度／藍／色相',
     'zhHans': 'Z · 亮度／蓝／色相',

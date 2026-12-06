@@ -5,23 +5,51 @@ import { MolangRuntime } from '../../../src/common/molang/runtime.js';
 import { EASING_TYPES } from '../../../src/animation/curves/easing.js';
 import { createFunctionCurve } from '../../../src/animation/curves/function-curve.js';
 import { setDrawingMode, setDrawingDefinition } from '../../../src/animation/curves/drawing-curve.js';
+import { installedBlockbenchRuntime } from './support/blockbench-runtime.mjs';
+import {
+  portableMolangSource,
+  blockbenchMolangSource,
+  geckoMolangSource
+} from '../../../src/animation/io/molang-source.js';
+
+// Use the installed BB interpreter and its legacy-axis migration when available.
+// No BB implementation is vendored or shipped with CubeBricks.
+const bbRuntime = installedBlockbenchRuntime();
+assert.equal(portableMolangSource('.5 + 1e-7 + v.num_1e2'), '0.5 + 0.0000001 + v.num_1e2');
+assert.equal(portableMolangSource("temp.s='x.5';return -.5;"), "temp.s='x.5';return -0.5;");
+assert.equal(blockbenchMolangSource('q.anim_time <= .5 ? 1 : -1'), 'return (q.anim_time <= 0.5 ? 1 : -1);');
+const conservative = geckoMolangSource('q.anim_time < 1-.5 ? 2 : (q.anim_time < 2 ? 3 : 4)');
+assert.ok(conservative.includes('(1-0.5)'), 'Gecko receives explicit arithmetic/comparison precedence');
+for (const expression of ['10+(10==30?2:30-10)*0.4375', '10+(10==10?2:30-10)*0.4375', '0?5', '1?5']) {
+  const runtime = new MolangRuntime();
+  assert.equal(
+    runtime.evaluate(geckoMolangSource(expression)),
+    runtime.evaluate(expression),
+    'constant ternary sides retain their positions'
+  );
+}
 
 // Reproduce BB's standard two-data-point / linear playback contract, without
 // importing any CB connector fields or using CB's transition sampler.
 function standardSample(keys, channel, seconds, legacy) {
+  if (bbRuntime && legacy) {
+    keys = bbRuntime.keys(keys);
+    legacy = false;
+  }
   keys = keys.filter((key) => key.channel === channel).sort((a, b) => a.time - b.time);
   if (!keys.length) return [0, 0, 0];
   const engine = new MolangRuntime({ queries: { anim_time: seconds } });
   const point = (key, outgoing) => {
     const p = outgoing ? key.data_points.at(-1) : key.data_points[0];
     return ['x', 'y', 'z'].map((axis, i) => {
-      const v = engine.evaluate(p[axis]);
+      const v = bbRuntime ? bbRuntime.evaluate(p[axis], seconds) : engine.evaluate(p[axis]);
       return legacy && channel !== 'scale' && (i === 0 || (channel === 'rotation' && i === 1)) ? -v : v;
     });
   };
   if (seconds < keys[0].time) return point(keys[0], false);
   for (let i = 0; i < keys.length; i++) {
-    if (seconds === keys[i].time || !keys[i + 1]) return point(keys[i], true);
+    if (Math.abs(seconds - keys[i].time) < 1e-12) return point(keys[i], false);
+    if (!keys[i + 1]) return point(keys[i], true);
     if (seconds < keys[i + 1].time) {
       assert.equal(keys[i].interpolation, 'linear');
       const a = point(keys[i], true),
@@ -30,6 +58,52 @@ function standardSample(keys, channel, seconds, legacy) {
       return a.map((v, axis) => v + (b[axis] - v) * u);
     }
   }
+}
+
+// Non-integral timestamps, mixed splines/steps and comparison-bearing endpoint
+// programs reproduce the door animation regression without user geometry.
+const door = new CubeBricksProject({
+  formatId: 'bedrock_entity',
+  groups: [new Group({ uid: 'door', name: 'door' })],
+  outliner: ['door'],
+  animations: [
+    {
+      name: 'door',
+      fps: 24,
+      length: 91,
+      tracks: {
+        door: {
+          position: [0, 39, 42, 88, 91].map((frame, index) => ({
+            frame,
+            value: [
+              [0, 0, 0],
+              [0, 0, 0],
+              [1, 0, 0],
+              [-29, 0, 0],
+              [-28, 0, 0]
+            ][index]
+          })),
+          transitions: {
+            position: [
+              { from: 0, to: 39, type: 'linear' },
+              { from: 39, to: 42, type: 'catmullrom' },
+              { from: 42, to: 88, type: 'step', args: [40] },
+              { from: 88, to: 91, type: 'easeinbounce' }
+            ]
+          }
+        }
+      }
+    }
+  ]
+});
+const doorClip = door.animations[0],
+  doorSampler = createAnimationPoseSampler();
+const doorKeys = exportBlockbench(door).animations[0].animators.door.keyframes;
+for (let frame = 0; frame <= 91.125; frame += 0.125) {
+  const expected = doorSampler.sample(door, doorClip, 'door', frame).position;
+  standardSample(doorKeys, 'position', frame / 24, true).forEach((value, axis) => {
+    assert.ok(Math.abs(value - expected[axis]) < 0.000001, `door ${frame}/${axis}: ${value} != ${expected[axis]}`);
+  });
 }
 let count = 0;
 for (const formatId of ['bedrock_entity', 'modded_entity']) {
@@ -137,5 +211,5 @@ assert.deepEqual(importBlockbench(legacy).animations[0].tracks.bone.rotation[0].
 legacy.meta.format_version = '5.0';
 assert.deepEqual(importBlockbench(legacy).animations[0].tracks.bone.rotation[0].value, [10, 20, 30]);
 console.log(
-  `BBmodel standard fields: ${count} samples match without CB metadata; legacy/new axes and editable roundtrip passed.`
+  `BBmodel standard fields: ${count} samples and door regression match; ${bbRuntime ? 'installed BB parser + real axis upgrade' : 'portable output contracts (BB not installed)'}; editable roundtrip passed.`
 );

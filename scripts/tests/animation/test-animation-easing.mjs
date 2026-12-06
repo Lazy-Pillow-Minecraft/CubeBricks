@@ -9,8 +9,71 @@ import { MolangRuntime } from '../../../src/common/molang/runtime.js';
 import { createAnimationPoseSampler } from '../../../src/animation/preview/pose-sampler.js';
 import { reconcileAnimationState } from '../../../src/animation/editing/restore-state.js';
 import { transitionCurveData, transitionCurveMarkup } from '../../../src/animation/ui/easing-curve.js';
+import { molangTokens } from '../../../src/common/molang/syntax.js';
 
 const names = new Map([['bone', 'bone']]);
+{
+  const project = new CubeBricksProject({
+    formatId: 'bedrock_entity',
+    groups: [new Group({ uid: 'bone', name: 'bone' })],
+    outliner: ['bone'],
+    animations: [
+      {
+        name: 'door',
+        fps: 24,
+        length: 91,
+        tracks: {
+          bone: {
+            position: [0, 39, 42, 88, 91].map((frame, index) => ({
+              frame,
+              value: [
+                [0, 0, 0],
+                [0, 0, 0],
+                [1, 0, 0],
+                [-29, 0, 0],
+                [-28, 0, 0]
+              ][index]
+            })),
+            transitions: {
+              position: [
+                { from: 0, to: 39, type: 'linear' },
+                { from: 39, to: 42, type: 'catmullrom' },
+                { from: 42, to: 88, type: 'step', args: [40] },
+                { from: 88, to: 91, type: 'easeinbounce' }
+              ]
+            }
+          }
+        }
+      }
+    ]
+  });
+  const output = Object.values(
+    exportBedrockAnimations(project.animations, names, 'door', { gecko: true }).animations
+  )[0];
+  const positions = output.bones.bone.position;
+  assert.equal(output.animation_length, 91 / 24, 'duration retains the exact final timestamp');
+  assert.ok(positions[String(88 / 24)], '24-fps timestamps are not shortened to 14 decimal digits');
+  for (const entry of Object.values(positions)) {
+    assert.ok(
+      entry.vector && !entry.pre && !entry.post,
+      'Gecko uses a single time-dependent vector instead of shifted pre/post frames'
+    );
+    for (const value of entry.vector)
+      if (typeof value === 'string')
+        assert.ok(
+          molangTokens(value)
+            .filter((token) => token.kind === 'number')
+            .every((token) => !token.text.startsWith('.') && !/e/i.test(token.text))
+        );
+  }
+  assert.equal(positions['1.75'].easing, 'linear', 'Gecko 4.9.2 spline compatibility uses Molang');
+  assert.equal(positions[String(88 / 24)].easing, 'linear', 'step edges use frame-domain Molang');
+  assert.equal(positions[String(91 / 24)].easing, 'easeinbounce', 'compatible neighbouring easing stays native');
+  assert.ok(
+    positions['1.75'].vector.some((value) => typeof value === 'string'),
+    'Molang fallback is retained'
+  );
+}
 const make = (
   keys = [
     { frame: 0, value: [10, 2, 3] },
@@ -166,10 +229,22 @@ const imported = importBedrockAnimations(document, project, names)[0];
 near(sampleChannel(imported.tracks.bone.scale, 6, 'scale')[0], 1.5, 'destination InOut easing');
 assert.equal(imported.tracks.bone.transitions.scale[0].type, 'easeinoutquad');
 assert.equal(imported.tracks.bone.transitions.scale[1].args[0], 5);
-assert.deepEqual(
-  JSON.parse(JSON.stringify(exportBedrockAnimations([imported], names, 'test', { gecko: true }).animations.run)),
-  document.animations.run
+const importedOutput = exportBedrockAnimations([imported], names, 'test', { gecko: true });
+assert.equal(importedOutput.animations.run.bones.bone.scale['1'].easing, 'easeinoutquad');
+assert.equal(
+  importedOutput.animations.run.bones.bone.scale['2'].easing,
+  'linear',
+  'imported step uses the same compatibility path as authored step'
 );
+const importedRoundtrip = importBedrockAnimations(importedOutput, project, names)[0];
+const importedSampler = createAnimationPoseSampler(),
+  importedRoundtripSampler = createAnimationPoseSampler();
+for (const frame of [0, 6, 24, 25, 30, 36, 47.99, 48])
+  near(
+    importedRoundtripSampler.sample(project, importedRoundtrip, 'bone', frame).scale[0],
+    importedSampler.sample(project, imported, 'bone', frame).scale[0],
+    `imported Gecko step ${frame}`
+  );
 
 // Imported spline flags may affect both sides unless an explicit pre breaks it.
 const spline = make([
