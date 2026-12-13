@@ -50,13 +50,13 @@
   opacity: 0.45;
   cursor: default;
 }
-.home-tools-content [data-uv-map-run] {
+.home-tools-content :is([data-uv-map-run], [data-model-convert-run]) {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--accent-contrast);
   font-weight: 700;
 }
-.home-tools-content [data-uv-map-run]:hover {
+.home-tools-content :is([data-uv-map-run], [data-model-convert-run]):hover {
   color: var(--accent-contrast);
   filter: brightness(1.06);
 }
@@ -202,6 +202,32 @@
   flex-basis: 100%;
   font-size: 0.75rem;
   overflow-wrap: anywhere;
+}
+.model-conversion-list {
+  display: grid;
+  gap: 5px;
+  list-style: none;
+  padding: 0;
+  margin: 12px 0;
+}
+.model-conversion-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 10px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  font-size: 0.82rem;
+  overflow-wrap: anywhere;
+}
+.model-conversion-list small {
+  grid-column: 1;
+  color: var(--muted);
+}
+.model-conversion-list small.is-error {
+  color: var(--danger, var(--text));
 }
 .history-uv-remap-marker {
   fill: var(--panel);

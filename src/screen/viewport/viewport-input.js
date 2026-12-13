@@ -1,5 +1,6 @@
 import { performanceMonitor } from '../../utils/performance-monitor.js';
 import { shortcutHeld } from '../shortcuts.js';
+import { bindPenNavigation } from './pen-navigation.js';
 
 // Keep pointer capture, camera input sampling and the rotation double-click
 // state together. The workspace binder calls this in the original event order.
@@ -116,6 +117,17 @@ export function createViewportInputBinder({
     cameraCursorPollFrame = requestAnimationFrame(poll);
   }
   return function bindViewportInput() {
+    const gizmo = $('#transformGizmo');
+    bindPenNavigation({
+      state,
+      sceneCanvas,
+      gizmo,
+      sceneRenderer,
+      startDrag(event, mode) {
+        startCameraDrag(event, sceneCanvas, mode);
+        noteCameraPointerInput(event);
+      }
+    });
     $$('[data-view-axis]').forEach((button) =>
       button.addEventListener('click', (event) => {
         if (cameraController.suppressAxisWidgetClick) {
@@ -132,7 +144,8 @@ export function createViewportInputBinder({
     axisWidget.addEventListener('pointermove', moveAxisWidgetDrag);
     axisWidget.addEventListener('pointerup', endAxisWidgetDrag);
     axisWidget.addEventListener('pointercancel', endAxisWidgetDrag);
-    $('#transformGizmo').addEventListener('pointerdown', (event) => {
+    gizmo.addEventListener('pointerdown', (event) => {
+      if (state.dragging) return;
       if (event.button === 1) {
         event.preventDefault();
         event.stopPropagation();
@@ -197,7 +210,7 @@ export function createViewportInputBinder({
         }
         return;
       }
-      if (state.tool === 'rotate' && handle.dataset.kind?.startsWith('rotate')) {
+      if (event.pointerType !== 'touch' && state.tool === 'rotate' && handle.dataset.kind?.startsWith('rotate')) {
         const signature = `${handle.dataset.kind}:${handle.dataset.axis || 'view'}:${handle.dataset.sign || 1}`;
         pendingRotationPress = {
           x: event.clientX,
@@ -237,11 +250,11 @@ export function createViewportInputBinder({
         axisSigns
       );
     });
-    $('#transformGizmo').addEventListener('pointermove', (event) => {
+    gizmo.addEventListener('pointermove', (event) => {
       updateGizmoDepthHover(event);
       onPointerMove(event);
     });
-    $('#transformGizmo').addEventListener('click', (event) => {
+    gizmo.addEventListener('click', (event) => {
       if (event.detail === 1 && pendingRotationPress) recentRotationPress = pendingRotationPress;
     });
     $('#viewport').addEventListener(
@@ -277,13 +290,19 @@ export function createViewportInputBinder({
       },
       true
     );
-    $('#transformGizmo').addEventListener('pointerleave', () => {
-      $('#transformGizmo')
-        .querySelectorAll('.depth-hover')
-        .forEach((control) => control.classList.remove('depth-hover'));
+    gizmo.addEventListener('pointerleave', () => {
+      gizmo.querySelectorAll('.depth-hover').forEach((control) => control.classList.remove('depth-hover'));
     });
-    $('#transformGizmo').addEventListener('pointerup', endPointerDrag);
-    $('#transformGizmo').addEventListener('pointercancel', endPointerDrag);
+    function finishLostCapture(event) {
+      if (event.target !== event.currentTarget || event.currentTarget.hasPointerCapture(event.pointerId)) return;
+      // Capture loss carries no useful release position. Commit the last pointer move.
+      endPointerDrag({ type: 'pointercancel', pointerId: event.pointerId, currentTarget: event.currentTarget });
+    }
+    for (const surface of [gizmo, sceneCanvas]) {
+      surface.addEventListener('pointerup', endPointerDrag);
+      surface.addEventListener('pointercancel', endPointerDrag);
+      surface.addEventListener('lostpointercapture', finishLostCapture);
+    }
     sceneCanvas.addEventListener('pointerdown', () => sceneCanvas.focus({ preventScroll: true }), true);
     const controlsHintKey = 'cubebricks.controls-hint-seen';
     let controlsHintSeen = false;
@@ -424,9 +443,6 @@ export function createViewportInputBinder({
       state.knifeHover = null;
       renderScene();
     });
-    sceneCanvas.addEventListener('pointerup', endPointerDrag);
-    sceneCanvas.addEventListener('pointercancel', endPointerDrag);
-    sceneCanvas.addEventListener('lostpointercapture', endPointerDrag);
     sceneCanvas.addEventListener('auxclick', (event) => {
       if (event.button === 1) event.preventDefault();
     });

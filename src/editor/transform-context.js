@@ -9,6 +9,7 @@ import { dot3, cross3, normalize3 } from '../utils/math/vector3.js';
 import { rotateVector, inverseRotateVector } from '../utils/math/rotation.js';
 import { proceduralMirrorVector } from '../common/core/procedural-mirror.js';
 import { updateTransformSpaceHighlight } from '../screen/controls/toolbar-mode-controls.js';
+import { rotationForTarget } from './transform-targets.js';
 
 export function createTransformContext({
   state,
@@ -191,6 +192,16 @@ export function createTransformContext({
     }
     const owner = subdivisionOwner(item);
     const chain = state.project.getGroupChain(owner?.uid || item.uid);
+    const drag = state.dragging;
+    const preview = drag?.previewCommit;
+    const rotation =
+      state.transformSpace === 'self' &&
+      drag?.batchPreview &&
+      !drag.selectionContext.multiple &&
+      drag.item === item &&
+      preview?.type === 'rotate'
+        ? rotationForTarget(drag.targets[0], preview.axis, preview.degrees)
+        : item.rotation || [0, 0, 0];
     const parentRotation = (vector) =>
       applyGroupTransforms(
         vector,
@@ -204,7 +215,6 @@ export function createTransformContext({
           ? unit
           : parentRotation(owner ? rotateVector(unit, owner.rotation || [0, 0, 0]) : unit);
       if (state.transformSpace === 'self' || (state.tool === 'resize' && item.type !== 'group')) {
-        const rotation = item.rotation || [0, 0, 0];
         if (state.tool === 'rotate' && state.rotationMode === 'euler') {
           // The renderer uses Rz * Ry * Rx. Its Euler gimbal therefore has a
           // fixed Z axis, Y follows Z, and X follows Z then Y. Rotations later

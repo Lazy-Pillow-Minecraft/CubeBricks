@@ -2,8 +2,10 @@ import assert from 'node:assert/strict';
 import { CubeBricksProject, Group } from '../../../src/model.js';
 import { setGroupAnimationPose } from '../../../src/animation/model.js';
 import { createTransformContext } from '../../../src/editor/transform-context.js';
+import { createTransformTargets } from '../../../src/editor/transform-targets.js';
 import { createGizmoController } from '../../../src/screen/gizmo/gizmo-controller.js';
 import { buildCameraState, projectScreenPoint } from '../../../src/render/viewport-math.js';
+import { WebGLSceneRenderer } from '../../../src/render/webgl-renderer.js';
 
 const noop = () => {},
   width = 900,
@@ -150,3 +152,46 @@ assert.ok(
 console.log(
   `Rotation gizmo: ${results.length} perspective/orthographic, pose/Euler and animated hierarchy states keep rings and enlarged handles inside the envelope.`
 );
+
+// A single selected group has no center or pivot in the selection context.
+// Its handles still need the same preview transform as its descendants.
+setGroupAnimationPose(parent, null);
+setGroupAnimationPose(item, null);
+state.mode = 'edit';
+state.tool = 'move';
+context.clearCache();
+const geometryCenter = [3, 5, -2];
+renderer.getSelectionBounds = () => ({ center: geometryCenter });
+renderer.transformSelectionPreviewPoint = WebGLSceneRenderer.prototype.transformSelectionPreviewPoint;
+const targets = createTransformTargets({ state, ...context, isShapeElement: () => false, subdivisionOwner: () => null });
+const selectionContext = context.getSelectionTransformContext();
+assert.equal(selectionContext.center, null);
+const target = targets.captureTransformTarget(item);
+const drag = { type: 'transform', item, batchPreview: true, targets: [target], selectionContext };
+state.dragging = drag;
+renderer.selectionPreviewTransform = targets.translationMatrix([4, -2, 6]);
+gizmo.updateTransformGizmo();
+assert.deepEqual(state.gizmoOrigin, [7, 3, 4], 'a single group handle moves during GPU preview');
+assert.deepEqual(geometryCenter, [3, 5, -2], 'preview leaves cached bounds intact');
+
+state.tool = 'rotate';
+const axis = [0, 1, 0], degrees = 37;
+drag.previewCommit = { type: 'rotate', axis, degrees };
+renderer.selectionPreviewTransform = targets.rotationMatrixAroundAxis(axis, degrees, target.worldAnchor);
+const originalRotation = [...item.rotation];
+for (const mode of ['pose', 'euler']) {
+  state.rotationMode = mode;
+  gizmo.updateTransformGizmo();
+  const previewAxes = state.gizmoAxes.map(({ vector }) => vector);
+  assert.deepEqual(item.rotation, originalRotation, 'drawing rotation handles leaves the model untouched');
+  targets.applyTargetRotation(target, axis, degrees);
+  state.dragging = null;
+  const committedAxes = context.getTransformAxes(item);
+  assert.deepEqual(previewAxes, committedAxes, `local ${mode} handles show the committed orientation before release`);
+  item.rotation = [...originalRotation];
+  state.dragging = drag;
+}
+state.transformSpace = 'global';
+gizmo.updateTransformGizmo();
+assert.deepEqual(state.gizmoAxes.map(({ vector }) => vector), [[1, 0, 0], [0, 1, 0], [0, 0, 1]]);
+console.log('Group handle position and local rotation axes track the GPU preview.');

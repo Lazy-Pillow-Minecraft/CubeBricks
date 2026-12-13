@@ -1,4 +1,10 @@
 const { app, BrowserWindow, clipboard, dialog, ipcMain, nativeImage, screen, shell } = require('electron');
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+  return;
+}
+
 const {
   startMainPerformanceCapture,
   stopMainPerformanceCapture,
@@ -15,6 +21,7 @@ const { createDockLayoutStore } = require('./settings/dock-layout-store.cjs');
 const { readTextureAssets, registerTextureFiles } = require('./io/texture-files.cjs');
 const { localizeDialogOptions, isBuiltinUiLanguage } = require('./settings/dialog-i18n.cjs');
 const { registerUvRemapTools } = require('./io/uv-remap-tools.cjs');
+const { registerModelConversion } = require('./io/model-conversion.cjs');
 const { readNativeModel, writeTextureReferences } = require('./io/native-model-io.cjs');
 const { WorkerProjectJournal: ProjectJournal, onHistoryProgress } = require('./journal/journal-service.cjs');
 const { isArchiveV2, unpackArchiveWithProgress } = require('./journal/archive-codec.cjs');
@@ -93,6 +100,7 @@ handleIpc('app:ui-language', (event, language) => {
 const openFileDialog = (event, options) =>
   dialog.showOpenDialog(localizeDialogOptions(options, dialogLanguages.get(event.sender)));
 registerUvRemapTools({ handleIpc, openFileDialog });
+registerModelConversion({ handleIpc, openFileDialog });
 const saveFileDialog = (event, options) =>
   dialog.showSaveDialog(localizeDialogOptions(options, dialogLanguages.get(event.sender)));
 function requestUiChoice(sender, options) {
@@ -117,12 +125,10 @@ handleIpc('app:prompt-response', (event, response) => {
   pending.finish({ index: Number(response.index), checked: response.checked === true });
   return true;
 });
-function externalProjectPath(argumentsList) {
-  return (
-    argumentsList
-      .map((value) => String(value).replace(/^"|"$/g, ''))
-      .find((value) => /\.(?:cbmodel|bbmodel|json|java)$/i.test(value) && path.isAbsolute(value)) || null
-  );
+function externalProjectPaths(argumentsList) {
+  return argumentsList
+    .map((value) => value.replace(/^"|"$/g, ''))
+    .filter((value) => path.isAbsolute(value) && /\.(?:cbmodel|bbmodel|json|java)$/i.test(value));
 }
 function queueExternalProject(filePath) {
   if (!filePath) return;
@@ -1230,17 +1236,28 @@ handleIpc('image:clipboard-read', () => {
   return `data:image/png;base64,${png.toString('base64')}`;
 });
 
-queueExternalProject(externalProjectPath(process.argv.slice(1)));
+function activateEditorWindow() {
+  const existing = BrowserWindow.getAllWindows()[0];
+  if (!existing) return createWindow();
+  if (existing.isMinimized()) existing.restore();
+  existing.show();
+  existing.focus();
+}
+
+for (const filePath of externalProjectPaths(process.argv.slice(1))) queueExternalProject(filePath);
+app.on('second-instance', (_event, argv) => {
+  for (const filePath of externalProjectPaths(argv.slice(1))) queueExternalProject(filePath);
+  activateEditorWindow();
+});
 app.on('open-file', (event, filePath) => {
   event.preventDefault();
   queueExternalProject(filePath);
+  if (app.isReady()) activateEditorWindow();
 });
 app.whenReady().then(() => {
   if (process.platform === 'win32') app.setAppUserModelId('com.cubebricks.desktop');
-  createWindow();
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
-  });
+  if (BrowserWindow.getAllWindows().length === 0) createWindow();
+  app.on('activate', activateEditorWindow);
 });
 
 app.on('window-all-closed', () => {

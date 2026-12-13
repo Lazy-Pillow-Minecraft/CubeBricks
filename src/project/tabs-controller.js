@@ -5,6 +5,8 @@ import { isolateTextureLayerIds } from '../common/core/texture-layer-identity.js
 import { ConfigKey, configRegistry } from '../common/config/app-config.js';
 import { showAppChoice } from '../screen/prompt-dialog.js';
 import { geckoProjectOption } from './new-project-options.js';
+import { androidFiles } from '../mobile/files.js';
+import { androidProjectWorkspace } from '../mobile/project-workspace.js';
 
 export const PROJECT_SESSION_KEYS = Object.freeze([
   'project',
@@ -80,6 +82,7 @@ export function createProjectTabsController({
   restoreProjectTool,
   onProjectActivated,
   onProjectClosing,
+  saveAndroidProject,
   onProjectDisposed
 }) {
   let projectTabs = [];
@@ -340,6 +343,13 @@ export function createProjectTabsController({
   }
 
   async function deleteWorkspaceProject(journalId) {
+    if (androidProjectWorkspace) {
+      const tab = projectTabs.find((entry) => entry.androidProjectId === journalId);
+      await tab?.androidSave;
+      const deleted = await androidProjectWorkspace.delete(tab?.androidProjectId || journalId);
+      if (deleted && tab) removeProjectTab(tab);
+      return deleted;
+    }
     const tab = projectTabs.find((item) => item.journalId === journalId);
     syncActiveProjectTab();
     if (tab) {
@@ -391,6 +401,19 @@ export function createProjectTabsController({
     if (tab.closing) return;
     tab.closing = true;
     try {
+      if (androidFiles) {
+        if (tab.session.dirty || !tab.persistedWorkingCopy) {
+          const { index: choice } = await showAppChoice({
+            title: '關閉項目',
+            message: `是否儲存「${projectTabLabel(tab)}」？`,
+            buttons: ['保存並關閉', '不保留', '取消'],
+            cancelIndex: 2
+          });
+          if (choice === 2 || (choice === 0 && !(await saveAndroidProject(tab)))) return;
+        }
+        removeProjectTab(tab);
+        return;
+      }
       let discard = false;
       if (!tab.persistedWorkingCopy) {
         const choice = await showAppChoice({

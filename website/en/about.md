@@ -17,9 +17,9 @@ This does not mean every model or export case has been verified. Feature descrip
 
 ## Unfinished areas
 
-- Generic mesh and standalone image projects do not yet have complete workflows.
+- Generic mesh projects are still in development.
 - Independent bone trees are editable, but do not bind to or drive model geometry. The tutorials do not present them as IK or skinning support.
-- Particle preview uses animation events, with no separate manager or complete game-world simulation.
+- Bedrock particles can be edited in a standalone project. World collision and lighting still need checking in the game.
 - Sound playback, animation controllers, entity integration and parts of display settings remain unfinished.
 
 There are no promised release dates for these areas.

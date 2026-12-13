@@ -1,6 +1,6 @@
 ---
 title: 下载 CubeBricks
-description: 获取 CubeBricks 0.2.4 Beta Windows x64 安装包、SHA256 校验信息、更新说明与历史发行文件。
+description: 获取 CubeBricks Windows x64 安装包、SHA256 校验信息、更新说明与历史发行文件。
 ---
 
 # 下载 CubeBricks
@@ -16,14 +16,14 @@ description: 获取 CubeBricks 0.2.4 Beta Windows x64 安装包、SHA256 校验�
 3. 从[第一个小模型](/guide/first-model)开始，或者导入已有 `.bbmodel`。
 4. 用 `.cbmodel` 保留可继续编辑的工程；完成后再导出模型与贴图。
 
-## 这次重新打包包含什么
+## 0.2.5 Beta 更新
 
-- 修复多层对称修改器在 Java 格式下拖拽时反复求解的问题。
-- 几何范围检查复用当前求值结果，避免为边界判断生成完整 UV 和模型对象。
-- 移动画笔对称轴点不再重建整套模型，固定 Java 范围框不再触发完整校验。
-- 恢复自动宽度下拉框的文字和箭头，保留固定宽度与长文本滚动。
+- 负型描边修改器逐面裁剪重叠区域，再合并能共用一个 Cube 的面。
+- 首页工具箱支持批量互转 CBModel 和 BBModel。
+- 独立贴图项目支持无缝平铺绘画，基岩版粒子项目支持 JSON 导入和播放预览。
+- 修复部分动画导出方向和 Molang 插值错误，改善数位笔拖动手柄。
 
-[完整 0.2.4 Beta 更新内容](/changelog)
+[完整更新内容](/changelog)
 
 ## 历史文件与源码
 

@@ -1,5 +1,6 @@
 import { captureExportTexture, bakeCanvas } from '../export/export-raster.js';
 import { textureSaveFingerprint, createTextureSaveIndicators } from '../save/save-state.js';
+import { androidFiles, imageSourceBlob, saveAndroidFile } from '../../mobile/files.js';
 
 export function textureAnimationMetadata(texture) {
   if (!Number.isFinite(texture.frame_time)) return null;
@@ -68,6 +69,16 @@ export function createTextureFileController({ state, toast, noteJournalOperation
     try {
       const projectUuid = state.project?.projectUuid;
       const snapshot = await standaloneTextureImage(asset);
+      if (androidFiles) {
+        const name = asset.name || 'texture.png';
+        const image = await imageSourceBlob(snapshot.source);
+        if (!(await saveAndroidFile(image, name, 'image/png'))) return false;
+        if (snapshot.metadata && !(await saveAndroidFile(JSON.stringify(snapshot.metadata, null, 2), `${name}.mcmeta`, 'application/json')))
+          return false;
+        await indicators.markSaved(asset, snapshot.fingerprint, { ownFile: false });
+        toast('贴图已保存');
+        return true;
+      }
       if (!window.cubeBricksDesktop?.saveTexture) {
         const link = document.createElement('a');
         link.href = snapshot.source;

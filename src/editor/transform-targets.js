@@ -10,6 +10,34 @@ import {
 } from '../utils/math/rotation.js';
 import { captureSiblingCopyNodes, translateSiblingCopyNodes } from '../common/core/copy-node-transforms.js';
 
+function localDeltaFromWorld(target, worldDelta) {
+  return [0, 1, 2].map((component) =>
+    worldDelta.reduce((sum, value, worldAxis) => sum + value * target.worldToLocalAxes[worldAxis][component], 0)
+  );
+}
+
+export function rotationForTarget(
+  target,
+  worldAxis,
+  degrees,
+  { separate = false, selfRelative = false, axisIndex = null, euler = false } = {}
+) {
+  if (euler && separate && axisIndex !== null) {
+    const rotation = [...target.rotation];
+    rotation[axisIndex] += degrees;
+    return rotation;
+  }
+  const localAxis =
+    selfRelative && axisIndex !== null
+      ? [0, 1, 2].map((index) => (index === axisIndex ? 1 : 0))
+      : normalize3(localDeltaFromWorld(target, worldAxis));
+  const turn = quaternionFromAxisAngle(localAxis, degrees);
+  const current = quaternionFromEuler(target.rotation);
+  return eulerFromQuaternion(
+    separate && selfRelative ? quaternionMultiply(current, turn) : quaternionMultiply(turn, current)
+  );
+}
+
 export function createTransformTargets({
   state,
   isShapeElement,
@@ -162,12 +190,6 @@ export function createTransformTargets({
     return normalize3(local);
   }
 
-  function localDeltaFromWorld(target, worldDelta) {
-    return [0, 1, 2].map((component) =>
-      worldDelta.reduce((sum, value, worldAxis) => sum + value * target.worldToLocalAxes[worldAxis][component], 0)
-    );
-  }
-
   function rotatePointAroundAxis(point, pivot, axis, degrees) {
     const direction = normalize3(axis);
     const radians = (degrees * Math.PI) / 180;
@@ -225,27 +247,8 @@ export function createTransformTargets({
     ];
   }
 
-  function applyTargetRotation(
-    target,
-    worldAxis,
-    degrees,
-    { separate = false, selfRelative = false, axisIndex = null, euler = false } = {}
-  ) {
-    const { node } = target;
-    if (euler && separate && axisIndex !== null) {
-      node.rotation = [...target.rotation];
-      node.rotation[axisIndex] = target.rotation[axisIndex] + degrees;
-      return;
-    }
-    const localAxis =
-      selfRelative && axisIndex !== null
-        ? [0, 1, 2].map((index) => (index === axisIndex ? 1 : 0))
-        : normalize3(localDeltaFromWorld(target, worldAxis));
-    const turn = quaternionFromAxisAngle(localAxis, degrees);
-    const current = quaternionFromEuler(target.rotation);
-    node.rotation = eulerFromQuaternion(
-      separate && selfRelative ? quaternionMultiply(current, turn) : quaternionMultiply(turn, current)
-    );
+  function applyTargetRotation(target, worldAxis, degrees, options) {
+    target.node.rotation = rotationForTarget(target, worldAxis, degrees, options);
   }
 
   return {

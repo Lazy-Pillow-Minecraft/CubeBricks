@@ -19,6 +19,7 @@
     <link rel="stylesheet" href="./screen/docks/corner-layout.css" />
     <link rel="stylesheet" href="./screen/outliner/animation-tree.css" />
     <link rel="stylesheet" href="./animation/animation.css" />
+    <link rel="stylesheet" href="./mobile/mobile.css" />
   </head>
   <body data-editor-mode="edit">
     <div
@@ -296,7 +297,7 @@
         >
         <section class="project-home-projects"
           ><div class="project-home-heading"
-            ><div><span class="eyebrow">WORKSPACE</span><h1>工作項目</h1><p>繼續上次的工作，或從左側新建模型。</p></div
+            ><div><span class="eyebrow">WORKSPACE</span><h1>工作項目</h1><p><span class="home-start-side">繼續上次的工作，或從左側新建模型。</span><span class="home-start-above">繼續上次的工作，或從上方新建模型。</span></p></div
             ><button type="button" id="homeRefreshProjects">重新整理</button></div
           ><div id="homeProjectList"></div
         ></section>
@@ -1552,6 +1553,23 @@
               </div>
             </section>
             <section class="settings-page" data-settings-panel="editing">
+              <fieldset class="mobile-rotation-settings">
+                <legend>旋轉螢幕時切換模式</legend>
+                <label>直向 → 橫向
+                  <select data-mobile-rotation="landscape">
+                    <option value="keep">關閉</option><option value="edit">編輯</option>
+                    <option value="paint">繪畫</option><option value="animate">動畫</option>
+                    <option value="uv">UV</option><option value="display">顯示設置</option>
+                  </select>
+                </label>
+                <label>橫向 → 直向
+                  <select data-mobile-rotation="portrait">
+                    <option value="keep">關閉</option><option value="edit">編輯</option>
+                    <option value="paint">繪畫</option><option value="animate">動畫</option>
+                    <option value="uv">UV</option><option value="display">顯示設置</option>
+                  </select>
+                </label>
+              </fieldset>
               <div class="settings-page-heading"><strong>編輯</strong><span>操作方式、模型與繪畫行為</span></div>
               <div class="theme-grid">
                 <label class="config-toggle-label"

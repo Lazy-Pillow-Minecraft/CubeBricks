@@ -7,7 +7,7 @@ description: Compare how CubeBricks and Blockbench organize repeated geometry, U
 
 If you already use Blockbench, cubes, groups, UVs and animation channels will feel familiar. CB changes how some relationships are stored and which part of the process you edit.
 
-These examples describe CB 0.2.4 Beta alongside common workflows documented by Blockbench. BB versions and plugins can change the exact steps; this is not a list of features exclusive to CB.
+These examples describe CB 0.2.5 Beta alongside common workflows documented by Blockbench. The exact steps in BB depend on its version and plugins.
 
 <WorkflowComparison />
 

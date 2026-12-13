@@ -12,6 +12,19 @@ interface Update {
 // Summaries refer to original notes. Dates omitted by those notes stay unset.
 export const updates: Update[] = [
   {
+    id: 'v0-2-5', version: '0.2.5 Beta', date: '2026-12-13',
+    title: { zh: '负型描边、独立贴图和批量转换', en: 'Inverted outlines, standalone textures and batch conversion' },
+    source: 'docs/RELEASE_0.2.5-beta.md', sourceEn: 'docs/RELEASE_0.2.5-beta.en.md',
+    changes: [
+      { kind: 'added', zh: '负型描边修改器支持实时预览、逐面裁剪、合并与烘焙。', en: 'Inverted-shell outlines with live preview, per-face trimming, face packing and baking.' },
+      { kind: 'added', zh: '首页工具箱支持批量互转 CBModel 和 BBModel，项目卡片支持复制和转换类型。', en: 'Batch CBModel/BBModel conversion in the home toolbox, plus project-card duplication and format conversion.' },
+      { kind: 'added', zh: '独立贴图项目支持无缝平铺绘画，基岩版粒子项目支持导入和播放。', en: 'Standalone texture projects with seamless tiled painting, and Bedrock particle projects with import and playback.' },
+      { kind: 'fixed', zh: '修复部分 BBModel 的空模型、动画反向和 GeckoLib／Molang 插值差异。', en: 'Fixed some empty BBModels, reversed animation and GeckoLib/Molang interpolation differences.' },
+      { kind: 'improved', zh: '改善数位笔拖动手柄、组实时预览及历史快照保存与恢复。', en: 'Improved pen gizmo dragging, live group previews, and history snapshot saving and recovery.' },
+      { kind: 'added', zh: '加入共用编辑核心的 Android 开发预览源码。', en: 'Added Android development preview source sharing the desktop editor core.' }
+    ]
+  },
+  {
     id: 'v0-2-4-rebuild', version: '0.2.4 Beta', date: '2026-11-30',
     title: { zh: '重新打包 · 拖拽性能与下拉框', en: 'Rebuild · transform performance and pickers' },
     source: 'docs/RELEASE_0.2.4-beta.md', sourceEn: 'docs/RELEASE_0.2.4-beta.en.md',

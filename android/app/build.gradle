@@ -1,0 +1,34 @@
+plugins {
+    id 'com.android.application'
+}
+
+def editorRoot = rootProject.projectDir.parentFile
+def editorVersion = new groovy.json.JsonSlurper().parse(new File(editorRoot, 'package.json')).version
+def editorAssets = layout.buildDirectory.dir('generated/editorAssets')
+
+android {
+    namespace 'com.cubebricks.mobile'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.cubebricks.mobile'
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName editorVersion + '-android'
+    }
+
+    sourceSets.main.assets.srcDir(editorAssets)
+    buildFeatures.buildConfig = true
+}
+
+tasks.register('syncEditorAssets', Sync) {
+    from(new File(editorRoot, 'src')) { into 'editor' }
+    into editorAssets
+}
+tasks.named('preBuild') { dependsOn 'syncEditorAssets' }
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'
+    implementation 'org.brotli:dec:0.1.2'
+}

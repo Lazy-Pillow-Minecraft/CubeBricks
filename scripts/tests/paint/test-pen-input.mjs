@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { bindPaintPenInput } from '../../../src/paint/pen-input.js';
+import { bindPenContextMenu } from '../../../src/screen/viewport/pen-context-menu.js';
 
 const handlers = new Map();
 const eventRoot = {
@@ -9,12 +9,20 @@ const eventRoot = {
   }
 };
 const viewport = {};
-const scene = { closest: (selector) => (selector === '#texturePreview' ? null : { closest: () => viewport }) };
+const scene = {
+  closest: (selector) => (selector === '#sceneCanvas, #transformGizmo' ? { closest: () => viewport } : null)
+};
+const gizmo = {
+  closest(selector) {
+    if (selector === '#viewport') return viewport;
+    return selector.includes('#transformGizmo') ? this : null;
+  }
+};
 const texture = { closest: (selector) => (selector === '#texturePreview' ? texture : null) };
 const panel = { closest: () => null };
 const state = { mode: 'paint' };
 let stamp = 0;
-const dispose = bindPaintPenInput({ state, eventRoot, now: () => stamp });
+const dispose = bindPenContextMenu({ state, eventRoot, now: () => stamp });
 function emit(type, target, properties = {}) {
   const event = {
     type,
@@ -70,6 +78,13 @@ for (const target of [scene, texture]) {
   assert.equal(emit('contextmenu', target).stopped, undefined, 'editing mode retains normal menus');
   state.mode = 'paint';
 }
+state.mode = 'edit';
+emit('pointerdown', gizmo);
+assert.equal(emit('contextmenu', gizmo).stopped, true, 'holding the pen on a transform handle cannot open a menu');
+emit('pointerup', scene);
+assert.equal(emit('contextmenu', scene).stopped, true, 'a hold menu can arrive on the canvas after capture ends');
+emit('pointerdown', gizmo, { button: 2 });
+assert.equal(emit('contextmenu', gizmo).stopped, undefined, 'an intentional pen right click on a handle still works');
 dispose();
 assert.equal(handlers.size, 0, 'the binding can release every listener');
 console.log(

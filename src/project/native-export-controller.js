@@ -4,6 +4,7 @@ import { textureAnimationMetadata } from '../texture/assets/file-controller.js';
 import { textureSaveFingerprint } from '../texture/save/save-state.js';
 import { encodeNativeJson } from '../model/formats/native-json.js';
 import { exportModdedJava, javaClassName } from '../model/formats/modded-java.js';
+import { androidFiles, imageSourceBlob } from '../mobile/files.js';
 
 export function createNativeExportController({ serializableTextureAssets, textureFileController, download, onSaved }) {
   return async function exportNative(kind, project, originalAssets) {
@@ -41,11 +42,17 @@ export function createNativeExportController({ serializableTextureAssets, textur
         });
       else {
         const name = String(texture.name || `texture_${index}.png`).replace(/\.[^.]+$/, '') + '.png';
-        const link = document.createElement('a');
-        link.href = texture.source;
-        link.download = name;
-        link.click();
-        if (metadata) download(JSON.stringify(metadata, null, 2), `${name}.mcmeta`, 'application/json');
+        if (androidFiles) {
+          const image = await imageSourceBlob(texture.source);
+          if (!(await download(image, name, 'image/png'))) return false;
+        } else {
+          const link = document.createElement('a');
+          link.href = texture.source;
+          link.download = name;
+          link.click();
+        }
+        if (metadata && (await download(JSON.stringify(metadata, null, 2), `${name}.mcmeta`, 'application/json')) === false)
+          return false;
         location = {
           filePath: name,
           resource: `${assets[index]?.namespace || 'minecraft'}:${name.replace(/\.png$/i, '')}`
@@ -74,7 +81,8 @@ export function createNativeExportController({ serializableTextureAssets, textur
         formatId: project.formatId,
         textureLocations: locations
       });
-    else download(content, picked.filePath, kind === 'java' ? 'text/x-java-source' : 'application/json');
+    else if ((await download(content, picked.filePath, kind === 'java' ? 'text/x-java-source' : 'application/json')) === false)
+      return false;
     if (originalAssets.length) await onSaved?.(project);
     await Promise.all(
       originalAssets.map(async (asset, index) => {

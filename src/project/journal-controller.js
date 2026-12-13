@@ -648,8 +648,10 @@ export function createProjectJournalController({
     if (tab) tab.session.dirty = value;
     if (value && tab && !suppressJournalRecording) {
       tab.journalEditRevision = (tab.journalEditRevision || 0) + 1;
-      tab.journalPending ||= 'core.element.property';
-      scheduleProjectJournal(tab);
+      if (window.cubeBricksDesktop?.commitProjectJournal) {
+        tab.journalPending ||= 'core.element.property';
+        scheduleProjectJournal(tab);
+      }
     }
     updateProjectStateLabel();
     if (!tab || previousDirty !== value || previousLabel !== projectTabLabel(tab)) renderProjectTabs();
@@ -733,6 +735,7 @@ export function createProjectJournalController({
     const tab = projectTabById(projectTabsController.activeId);
     if (!tab || tab.kind === 'home') return;
     tab.journalEditRevision = (tab.journalEditRevision || 0) + 1;
+    if (!window.cubeBricksDesktop?.commitProjectJournal) return;
     if (tab.journalPending && (tab.journalPending !== id || (group != null && tab.journalPendingGroup !== group)))
       void flushProjectJournal(tab);
     tab.journalPending = id;

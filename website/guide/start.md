@@ -1,10 +1,10 @@
 # 安装与第一个项目
 
-这套教程按 **CubeBricks 0.2.4-beta** 编写。先完成安装和一次保存，再开始建模。截图使用紫晶深色主题；你使用其他主题时，按钮位置和功能相同。
+先完成安装和一次保存，再开始建模。教程配图来自紫晶深色主题下的实机操作。
 
 ## 安装桌面版
 
-1. 下载 [0.2.4-beta Windows x64 安装包](https://github.com/Lazy-Pillow-Minecraft/CubeBricks/releases/download/beta/CubeBricks-v0.2.4-beta-win-x64-setup.exe)。
+1. 下载[当前 Windows x64 安装包](/download)。
 2. 需要其他版本时，在 [GitHub Releases](https://github.com/Lazy-Pillow-Minecraft/CubeBricks/releases) 中选择对应安装包。
 3. 运行安装器，选择安装位置，完成后从桌面或开始菜单打开 CubeBricks。
 
@@ -23,8 +23,10 @@
 | 基岩版方块 | 基岩方块几何 | 有动态尺寸范围约束；没有组动画 |
 | Java 模组实体 | 模组实体的模型与动画源码 | 整数 Cube 尺寸、箱型 UV；导出 Java |
 | Minecraft 皮肤 | 在现有实体模型上画纹理 | 几何与 UV 保持原样；只有绘画模式 |
+| 图像 | 独立像素绘画与无缝平铺纹理 | 没有模型和组动画 |
+| 基岩版粒子 | 编辑并预览粒子发射器 | 使用基岩版粒子 JSON |
 
-通用模型和独立图像入口目前是占位项。不要用它们作为本教程的起点。
+下面使用基岩版实体演示建模。
 
 ## 填写新建窗口
 

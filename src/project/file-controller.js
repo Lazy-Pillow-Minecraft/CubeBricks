@@ -13,6 +13,10 @@ import { splitTextureAnimation } from '../texture/assets/animation-import.js';
 import { textureSnapshot } from './texture-snapshot.js';
 import { palettesForCbmodel } from '../common/core/project-palettes.js';
 import { isBedrockAnimationDocument } from '../animation/io/bedrock.js';
+import { androidFiles, saveAndroidFile } from '../mobile/files.js';
+import { readAndroidCbmodel } from '../mobile/cbmodel.js';
+import { androidProjectWorkspace } from '../mobile/project-workspace.js';
+import { pendingPaintCommit, consumePaintCommitError } from '../paint/commit-order.js';
 
 export function createProjectFileController({
   state,
@@ -45,6 +49,10 @@ export function createProjectFileController({
     }
   });
   async function openProject(filePath = null) {
+    if (androidFiles) {
+      fileInput.click();
+      return;
+    }
     const home = projectTabById(projectTabsController.activeId);
     const replaceTabId = home?.kind === 'home' ? home.id : null;
     const progress = beginProjectOpenProgress({ waitForProgress: !filePath });
@@ -83,7 +91,9 @@ export function createProjectFileController({
   async function openWorkspaceProject(journalId, { activate = true } = {}) {
     const home = projectTabById(projectTabsController.activeId);
     const replaceTabId = activate && home?.kind === 'home' ? home.id : null;
-    const existing = projectTabsController.tabs.find((tab) => tab.journalId === journalId);
+    const existing = projectTabsController.tabs.find((tab) =>
+      (androidProjectWorkspace ? tab.androidProjectId : tab.journalId) === journalId
+    );
     if (existing) {
       if (replaceTabId) projectTabsController.removeProjectTab(home);
       if (activate) activateProjectTab(existing.id);
@@ -92,6 +102,18 @@ export function createProjectFileController({
     const progress = beginProjectOpenProgress();
     try {
       await getShapePacksReady();
+      if (androidProjectWorkspace) {
+        const file = await androidProjectWorkspace.read(journalId);
+        const content = (await readAndroidCbmodel(file)) ?? (await file.text());
+        const tab = loadProjectContent(content, file.name, [], null, {
+          dirty: false,
+          persistent: true,
+          activate,
+          replaceTabId
+        });
+        tab.androidProjectId = journalId;
+        return tab;
+      }
       const result = await window.cubeBricksDesktop.recoverProjectJournal({ journalId });
       return loadProjectContent(result.content, result.filePath || '', [], result.journalId, {
         dirty: result.dirty ?? !result.filePath,
@@ -295,6 +317,11 @@ export function createProjectFileController({
     try {
       const activeTab = projectTabById(projectTabsController.activeId);
       if (!activeTab || activeTab.kind === 'home') return;
+      if (androidFiles) {
+        projectTabsController.syncActiveProjectTab();
+        if (await saveAndroidProject(activeTab)) toast('已保存 .cbmodel');
+        return;
+      }
       if (!window.cubeBricksDesktop?.commitProjectJournal) {
         toast('瀏覽器預覽無法保留工作目錄，請使用導出');
         return;
@@ -315,6 +342,39 @@ export function createProjectFileController({
     } catch (error) {
       toast(`保存失敗：${error.message}`);
     }
+  }
+
+  async function saveAndroidProject(tab) {
+    const save = (tab.androidSave || Promise.resolve()).catch(() => {}).then(() => saveAndroidSnapshot(tab));
+    tab.androidSave = save;
+    try {
+      return await save;
+    } finally {
+      if (tab.androidSave === save) tab.androidSave = null;
+    }
+  }
+
+  async function saveAndroidSnapshot(tab) {
+    if (androidProjectWorkspace && !(await androidProjectWorkspace.ensureFolder())) return false;
+    await pendingPaintCommit(tab.session.project);
+    const paintError = consumePaintCommitError(tab.session.project);
+    if (paintError) throw paintError;
+    projectTabsController.syncActiveProjectTab();
+    const revision = tab.journalEditRevision;
+    const { project, textureAssets, textureGroups } = tab.session;
+    const model = JSON.parse(project.serialize());
+    const assets = await serializableTextureAssets(textureAssets);
+    const content = serializeCbmodel(assets, model, textureGroups, { compact: true });
+    if (androidProjectWorkspace) {
+      tab.androidProjectId = await androidProjectWorkspace.write(tab.androidProjectId, model.name, content);
+      if (state.projectHomeActive) window.dispatchEvent(new Event('cubebricks:workspace-projects-changed'));
+    } else if (!(await download(content, `${model.name}.cbmodel`, 'application/json'))) return false;
+    tab.persistedWorkingCopy = true;
+    if (tab.journalEditRevision !== revision) return false;
+    tab.session.dirty = false;
+    if (tab.id === projectTabsController.activeId) markDirty(false);
+    else renderProjectTabs();
+    return true;
   }
 
   async function exportProject() {
@@ -380,7 +440,7 @@ export function createProjectFileController({
         });
         if (!result) return;
         toast(result.extension === '.cbmodel' ? '已導出 .cbmodel' : '已導出 .bbmodel（程序化物件已轉為 Cube 組）');
-      } else if (window.showSaveFilePicker) {
+      } else if (!androidFiles && window.showSaveFilePicker) {
         const handle = await window.showSaveFilePicker({
           suggestedName: `${project.name}.${extension}`,
           types: [
@@ -412,7 +472,7 @@ export function createProjectFileController({
           extension === 'cbmodel'
             ? serializeCbmodel(textureAssets, project)
             : await serializeBbmodel(textureAssets, project);
-        download(content, `${project.name}.${extension}`, 'application/json');
+        if ((await download(content, `${project.name}.${extension}`, 'application/json')) === false) return;
         toast(`已導出 .${extension}`);
       }
     } catch (error) {
@@ -421,6 +481,7 @@ export function createProjectFileController({
   }
 
   function download(content, name, type) {
+    if (androidFiles) return saveAndroidFile(content, name, type);
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([content], { type }));
     a.download = name;
@@ -430,11 +491,14 @@ export function createProjectFileController({
 
   return {
     openProject,
+    saveAndroidProject,
     serializableTextureAssets,
     serializeCbmodel,
     loadProjectContent,
     async loadProjectFile(file) {
-      const content = await file.text();
+      await getShapePacksReady();
+      const archiveContent = androidFiles && /\.cbmodel$/i.test(file.name) ? await readAndroidCbmodel(file) : null;
+      const content = archiveContent ?? await file.text();
       if (/\.java$/i.test(file.name))
         return loadProjectContent(JSON.stringify(await importModdedJava(content)), file.name);
       let data = JSON.parse(content.replace(/^\uFEFF/, ''));

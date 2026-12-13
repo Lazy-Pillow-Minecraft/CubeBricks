@@ -5,6 +5,7 @@ import { modifierRegistry } from '../../common/config/modifiers.js';
 import { operatorRegistry } from '../../common/config/operators.js';
 import { paintSymmetryRelationCache } from '../../paint/symmetry-relations.js';
 import { createStackCardDragController } from './stack-drag.js';
+import { translateUiKey } from '../../common/config/app-config.js';
 
 // Markup and input handlers share the modifier and operator registries.
 export function createInspectorStackPanels({
@@ -113,6 +114,7 @@ export function createInspectorStackPanels({
 
   function modifierPanelMarkup(owner) {
     const modifiers = owner.modifiers || [];
+    const label = (definition) => (definition.labelKey ? translateUiKey(definition.labelKey) : definition.label);
     const available = modifierRegistry
       .listFor(owner.type, formatRules(state.project))
       .filter(
@@ -128,7 +130,7 @@ export function createInspectorStackPanels({
         <button type="button" class="modifier-drag-handle" data-stack-drag="modifier" data-stack-uid="${modifier.uid}" title="ui.drag-stack-to-reorder" aria-label="ui.drag-stack-to-reorder">⠿</button>
         <button type="button" class="modifier-collapse" data-modifier-collapse="${modifier.uid}" title="展開或折疊">${openIconMarkup(collapsed ? 'right' : 'down')}</button>
         <label class="switch" title="啟用修改器"><input type="checkbox" data-modifier-enabled="${modifier.uid}" ${modifier.enabled ? 'checked' : ''}/><i></i></label>
-        <strong>${escapeHtml(definition?.label || modifier.type)}</strong>
+        <strong>${escapeHtml(definition ? label(definition) : modifier.type)}</strong>
         <button type="button" data-modifier-bake="${modifier.uid}" title="只烘焙這個修改器" ${modifier.enabled ? '' : 'disabled'}>烘焙</button>
         <button type="button" class="danger" data-modifier-remove="${modifier.uid}">×</button>
       </div>
@@ -139,13 +141,15 @@ export function createInspectorStackPanels({
             ? symmetryModifierMarkup(owner, modifier)
             : modifier.type === 'element_copy'
               ? elementCopyModifierMarkup(modifier)
-              : ''
+              : modifier.type === 'outline'
+                ? `<div class="modifier-settings"><div class="option-row"><span>${translateUiKey('ui.outline-thickness')}</span><div class="number-wrap" style="width:68px"><input type="number" min="0" step="0.025" data-modifier-field="thickness" data-modifier-uid="${modifier.uid}" value="${round(modifier.thickness)}" /></div></div></div>`
+                : ''
       }
     </section>`;
       })
       .join('');
     return `<div class="field-section modifier-page">
-    <div class="modifier-add-row"><select data-modifier-add-type>${available.map((definition) => `<option value="${definition.id}">${escapeHtml(definition.label)}</option>`).join('')}</select><button type="button" data-action="addModifier" ${available.length ? '' : 'disabled'}>＋ 新增修改器</button></div>
+    <div class="modifier-add-row"><select data-modifier-add-type>${available.map((definition) => `<option value="${definition.id}">${escapeHtml(label(definition))}</option>`).join('')}</select><button type="button" data-action="addModifier" ${available.length ? '' : 'disabled'}>＋ 新增修改器</button></div>
     ${cards || '<p class="modifier-empty">這個物件目前沒有修改器。</p>'}
   </div>`;
   }
@@ -400,6 +404,7 @@ export function createInspectorStackPanels({
         let value =
           input.type === 'checkbox' ? input.checked : input.type === 'number' ? Number(input.value) : input.value;
         if (key === 'copies') value = Math.max(1, Math.min(256, Math.round(value) || 1));
+        if (key === 'thickness') value = Math.max(0, value);
         if ((input.type === 'number' && !Number.isFinite(value)) || modifier[key] === value) return;
         if (!snapshotTaken) {
           snapshot(`modifier.${modifier.type}.change`);

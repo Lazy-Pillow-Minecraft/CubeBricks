@@ -27,6 +27,7 @@ export function createThemeController({ $, $$, sceneRenderer, hexToRgb, renderSc
     if (key === '--radius') $('#radiusOutput').textContent = value;
     if (key === '--ui-scale') {
       const scale = Math.max(1, Number.parseFloat(value) || 100) / 100;
+      document.documentElement.style.setProperty('--ui-scale-factor', String(scale));
       document.documentElement.style.fontSize = `${21 * scale}px`;
       $('#scaleOutput').textContent = value;
     }

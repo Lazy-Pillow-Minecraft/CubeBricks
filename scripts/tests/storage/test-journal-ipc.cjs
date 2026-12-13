@@ -15,6 +15,7 @@ async function application(root, options = {}) {
   const electron = {
     app: {
       getPath: (name) => (name === 'userData' ? profile : root),
+      requestSingleInstanceLock: () => true,
       commandLine: { appendSwitch() {} },
       once() {},
       on() {},
@@ -54,7 +55,12 @@ async function application(root, options = {}) {
     console,
     setTimeout
   });
-  vm.runInContext(await fs.readFile(mainFile, 'utf8'), context, { filename: mainFile });
+  const loadMain = vm.compileFunction(
+    `${await fs.readFile(mainFile, 'utf8')}\nreturn {\n  journalCount: () => journals.size,\n  release: () => journalOwnership.releaseAll()\n};`,
+    [],
+    { parsingContext: context, filename: mainFile }
+  );
+  const main = loadMain();
   const sender = {
     session: {
       flushStorageData() {
@@ -81,9 +87,9 @@ async function application(root, options = {}) {
   };
   return {
     call: (name, payload) => handlers.get(name)({ sender }, payload),
-    journalCount: () => vm.runInContext('journals.size', context),
+    journalCount: main.journalCount,
     isClosed: () => closed,
-    release: () => vm.runInContext('journalOwnership.releaseAll()', context)
+    release: main.release
   };
 }
 

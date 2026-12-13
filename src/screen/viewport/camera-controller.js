@@ -1,5 +1,6 @@
 import { dot3 } from '../../utils/math/vector3.js';
 import { shortcutFor } from '../shortcuts.js';
+import { mobileEnabled } from '../../mobile/environment.js';
 
 const shortcutHtml = (id) => shortcutFor(id).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
@@ -101,8 +102,8 @@ export function createCameraController({
     projectionControlsKey = key;
     $$('[data-projection]').forEach((button) => {
       button.classList.toggle('active', button.dataset.projection === projection);
-      button.disabled = Boolean(state.axisView);
-      button.title = state.axisView ? '三軸視圖固定使用正交投影' : '';
+      button.disabled = Boolean(state.axisView && !mobileEnabled);
+      button.title = button.disabled ? '三軸視圖固定使用正交投影' : '';
     });
   }
 

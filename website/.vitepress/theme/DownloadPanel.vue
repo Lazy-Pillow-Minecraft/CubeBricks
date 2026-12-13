@@ -18,7 +18,7 @@ const copy = async () => {
 
 <template>
   <div class="download-panel">
-    <div class="download-top"><div><p class="download-label">{{ english ? 'Current Beta' : '当前测试版' }}</p><h2>CubeBricks <span>{{ release.version.replace('-beta', ' Beta') }}</span></h2><p>Windows x64 · {{ (release.bytes / 1024 / 1024).toFixed(1) }} MiB · {{ english ? `Rebuilt ${release.date}` : `${release.date} 重新打包` }}</p></div><img :src="withBase('/icon.png')" alt="CubeBricks" width="80" height="80" /></div>
+    <div class="download-top"><div><p class="download-label">{{ english ? 'Current Beta' : '当前测试版' }}</p><h2>CubeBricks <span>{{ release.version.replace('-beta', ' Beta') }}</span></h2><p>{{ release.platform }} · {{ (release.bytes / 1024 / 1024).toFixed(1) }} MiB · {{ release.date }}</p></div><img :src="withBase('/icon.png')" alt="CubeBricks" width="80" height="80" /></div>
     <a class="download-primary" :href="release.url">{{ english ? 'Download for Windows' : '下载 Windows 安装包' }}</a>
     <div class="download-links"><a :href="release.releaseUrl">{{ english ? 'GitHub release' : 'GitHub 版本页' }}</a><a :href="siteLink('/changelog')">{{ english ? 'What changed' : '本版更新内容' }}</a><a :href="release.checksumUrl">{{ english ? 'Checksum file' : '下载校验文件' }}</a></div>
     <div class="checksum"><div><span>SHA256</span><button type="button" @click="copy">{{ copyMessage }}</button><span class="sr-only" aria-live="polite">{{ copyStatus === 'copied' ? copyMessage : '' }}</span></div><code>{{ release.sha256 }}</code></div>

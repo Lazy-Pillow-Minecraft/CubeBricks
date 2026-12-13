@@ -100,6 +100,7 @@ export const VERTEX_SHADER = `
   varying vec2 vUv;
   varying vec4 vUvBounds;
   varying float vSelected;
+  varying float vOutlineShell;
   varying float vFragDepth;
   void main() {
     // Pixel-width editor helpers already contain their final clip positions.
@@ -111,6 +112,7 @@ export const VERTEX_SHADER = `
       vUv = vec2(0.0);
       vUvBounds = vec4(0.0);
       vSelected = 0.0;
+      vOutlineShell = 0.0;
       return;
     }
     mat4 modelTransform = uModelTransform;
@@ -137,7 +139,8 @@ export const VERTEX_SHADER = `
     }
     // Textured faces keep source chroma; untextured faces retain the cube's
     // solid-mode display colour instead of falling back to white.
-    vSelected = step(1.5, aColor.a);
+    vOutlineShell = step(2.5, aColor.a);
+    vSelected = step(1.5, aColor.a - 2.0 * vOutlineShell);
     vColor = uRenderMode == 4 && normalLength > 0.1
       ? vec4(transformedNormal * 0.5 + 0.5, min(aColor.a, 1.0))
       : uRenderMode == 2 && aUv.x > -999999.0
@@ -169,7 +172,9 @@ export const FRAGMENT_SHADER = `
   uniform float uOpacity;
   uniform vec4 uColorOverride;
   varying float vSelected;
+  varying float vOutlineShell;
   void main() {
+    if (vOutlineShell > 0.5 && !gl_FrontFacing) discard;
     ${culledPreviewFragment()}
     vec4 color = vColor;
     bool hasTexture = vUv.x > -999999.0;
@@ -248,6 +253,7 @@ export const LOG_DEPTH_FRAGMENT_SHADER = `
   varying vec4 vUvBounds;
   uniform int uClampFaceUv;
   varying float vSelected;
+  varying float vOutlineShell;
   varying float vFragDepth;
   uniform sampler2D uTexture;
   uniform int uPaintPixelGrid;
@@ -266,6 +272,7 @@ export const LOG_DEPTH_FRAGMENT_SHADER = `
   uniform int uUseLogDepth;
   uniform float uLogDepthFactor;
   void main() {
+    if (vOutlineShell > 0.5 && !gl_FrontFacing) discard;
     ${culledPreviewFragment('gl_FragDepthEXT = uUseLogDepth == 1 ? log2(max(1.0e-6, vFragDepth)) * uLogDepthFactor : gl_FragCoord.z;')}
     vec4 color = vColor;
     bool hasTexture = vUv.x > -999999.0;

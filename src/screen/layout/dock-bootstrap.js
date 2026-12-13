@@ -5,6 +5,7 @@ import { animationHasVariables } from '../../common/core/animation-format.js';
 
 export function createDockSystem({
   state,
+  layoutProfile,
   $,
   stopUvPreviewAnimation,
   refreshUvPreview,
@@ -16,6 +17,7 @@ export function createDockSystem({
 }) {
   const dockManager = new DockManager({
     root: $('.workspace'),
+    layoutProfile,
     definitions: dockPanelRegistry.list(),
     heightSnapping: configRegistry.get(ConfigKey.DOCK_HEIGHT_SNAP),
     isPanelAvailable: (id) => id !== 'variables' || animationHasVariables(state.project),

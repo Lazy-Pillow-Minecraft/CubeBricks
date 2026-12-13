@@ -1958,6 +1958,31 @@ export const UI_MESSAGES = Object.freeze({
     'zhHans': '继续上次的工作，或从左侧新建模型。',
     'en': 'Continue a project or create a model from the left.'
   },
+  'ui.mobile-select-box': {
+    'zhHant': '框選',
+    'zhHans': '框选',
+    'en': 'Box selection'
+  },
+  'ui.mobile-workspace-above': {
+    'zhHant': '繼續上次的工作，或從上方新建模型。',
+    'zhHans': '继续上次的工作，或从上方新建模型。',
+    'en': 'Continue a project or create a model above.'
+  },
+  'ui.mobile-workspace-folder': {
+    'zhHant': '選擇項目資料夾',
+    'zhHans': '选择项目文件夹',
+    'en': 'Choose project folder'
+  },
+  'ui.mobile-workspace-access': {
+    'zhHant': '此權限僅用於保存和打開所選資料夾內的 CubeBricks 項目。',
+    'zhHans': '此权限仅用于保存和打开所选文件夹内的 CubeBricks 项目。',
+    'en': 'This permission is used only to save and open CubeBricks projects in the selected folder.'
+  },
+  'ui.mobile-workspace-empty': {
+    'zhHant': '尚無本機項目。',
+    'zhHans': '暂无本地项目。',
+    'en': 'No local projects yet.'
+  },
   'ui.controller-node': {
     'zhHant': '控制軸點',
     'zhHans': '控制轴点',
@@ -5992,6 +6017,16 @@ export const UI_MESSAGES = Object.freeze({
     'zhHans': '后手柄',
     'en': 'Outgoing handle'
   },
+  'ui.outline-modifier': {
+    'zhHant': '描邊',
+    'zhHans': '描边',
+    'en': 'Outline'
+  },
+  'ui.outline-thickness': {
+    'zhHant': '描邊厚度',
+    'zhHans': '描边厚度',
+    'en': 'Outline thickness'
+  },
   'ui.outliner-actions': {
     'zhHant': '場景層級操作',
     'zhHans': '场景层级操作',
@@ -8695,6 +8730,56 @@ export const UI_MESSAGES = Object.freeze({
     'zhHans':
       '新增 UV 会保持透明。像素使用最近邻采样，保留透明度；多合一输出采用各来源中最高的像素密度。已有文件不会被覆盖。',
     'en': 'New UV regions remain transparent. Nearest-neighbor sampling preserves alpha; merged output uses the highest input pixel density. Existing files are never overwritten.'
+  },
+  'ui.model-convert-title': {
+    'zhHant': '批次格式轉換',
+    'zhHans': '批量格式转换',
+    'en': 'Batch format conversion'
+  },
+  'ui.model-convert-pick': {
+    'zhHant': '選擇模型檔案',
+    'zhHans': '选择模型文件',
+    'en': 'Choose model files'
+  },
+  'ui.model-convert-drop': {
+    'zhHant': '可拖入多個 .cbmodel 或 .bbmodel 檔案',
+    'zhHans': '可拖入多个 .cbmodel 或 .bbmodel 文件',
+    'en': 'Drop multiple .cbmodel or .bbmodel files'
+  },
+  'ui.model-convert-run': {
+    'zhHant': '選擇輸出資料夾並轉換',
+    'zhHans': '选择输出文件夹并转换',
+    'en': 'Choose output folder and convert'
+  },
+  'ui.model-convert-failed': {
+    'zhHant': '失敗',
+    'zhHans': '失败',
+    'en': 'Failed'
+  },
+  'ui.model-convert-invalid-inputs': {
+    'zhHant': '請選擇 .cbmodel 或 .bbmodel 檔案。',
+    'zhHans': '请选择 .cbmodel 或 .bbmodel 文件。',
+    'en': 'Choose .cbmodel or .bbmodel files.'
+  },
+  'ui.model-convert-invalid-model': {
+    'zhHant': '模型格式無效，請檢查來源檔案。',
+    'zhHans': '模型格式无效，请检查源文件。',
+    'en': 'Invalid model format. Check the source file.'
+  },
+  'ui.model-convert-output': {
+    'zhHant': '選擇轉換結果的輸出資料夾',
+    'zhHans': '选择转换结果的输出文件夹',
+    'en': 'Choose a folder for converted models'
+  },
+  'ui.model-convert-unsupported-project': {
+    'zhHant': '此項目類型無法導出為 BBMODEL。',
+    'zhHans': '此项目类型无法导出为 BBMODEL。',
+    'en': 'This project type cannot be exported as BBMODEL.'
+  },
+  'ui.model-convert-unsupported-element': {
+    'zhHant': '不支援的元素類型',
+    'zhHans': '不支持的元素类型',
+    'en': 'Unsupported element type'
   },
   'ui.uv-remap-batch': {
     'zhHant': 'UV 批次重排',

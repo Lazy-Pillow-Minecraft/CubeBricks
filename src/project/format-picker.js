@@ -4,7 +4,8 @@ import { createModelProjectData, ModelFormatId, modelFormatRegistry } from '../c
 import { createNewProjectDialog } from './new-project-dialog.js';
 import { initializeImageLayer } from '../texture/assets/image-asset.js';
 import { projectConversionFormats } from './project-transforms.js';
-import { showAppChoice } from '../screen/prompt-dialog.js';
+import { showAppChoice, showAppConfirm } from '../screen/prompt-dialog.js';
+import { androidProjectWorkspace } from '../mobile/project-workspace.js';
 
 export function createModelFormatPicker({
   $,
@@ -88,12 +89,32 @@ export function createModelFormatPicker({
     renderHomeFormats();
     const container = $('#homeProjectList');
     if (!container) return;
+    if (androidProjectWorkspace) {
+      const refreshButton = $('#homeRefreshProjects');
+      const hasFolder = androidProjectWorkspace.hasFolder();
+      refreshButton.textContent = translateUiText(hasFolder ? '重新整理' : '選擇項目資料夾');
+      delete refreshButton.dataset.chooseFolder;
+      try {
+        const projects = await androidProjectWorkspace.list();
+        container.innerHTML = projects.length
+          ? projects.map((project) => `<button type="button" class="project-home-card" data-home-project="${escapeAttribute(project.journalId)}"><span class="project-home-cover"><span class="ui-mask-icon mobile-project-icon" aria-hidden="true"></span></span><strong>${escapeHtml(project.name)}</strong><small>${escapeHtml(project.modifiedAt ? new Date(project.modifiedAt).toLocaleString() : '')}</small></button>`).join('')
+          : `<p class="project-home-empty">${escapeHtml(translateUiText('尚無本機項目。'))}</p>`;
+      } catch (error) {
+        container.textContent = `項目列表讀取失敗：${error.message}`;
+        refreshButton.textContent = translateUiText('選擇項目資料夾');
+        refreshButton.dataset.chooseFolder = 'true';
+      }
+      return;
+    }
     if (!window.cubeBricksDesktop?.listWorkspaceProjects) {
       container.innerHTML = '<p class="project-home-empty">本機工作項目只在桌面版顯示。</p>';
       return;
     }
     try {
       const deferredCovers = Boolean(window.cubeBricksDesktop.loadProjectCover && window.IntersectionObserver);
+      const emptyMessage = document.documentElement.dataset.mobile === 'portrait'
+        ? '尚無工作項目。從上方選擇模型格式開始吧。'
+        : '尚無工作項目。從左側選擇模型格式開始吧。';
       const projects = await window.cubeBricksDesktop.listWorkspaceProjects({
         refresh,
         includeCovers: !deferredCovers
@@ -106,7 +127,7 @@ export function createModelFormatPicker({
                 `<button type="button" class="project-home-card" data-home-project="${escapeAttribute(project.journalId)}"><span class="project-home-cover">${project.cover ? `<img src="${escapeAttribute(project.cover)}" alt="" />` : '<span aria-hidden="true">封面待生成</span>'}</span><strong>${escapeHtml(project.name || '未命名')}</strong><small>${escapeHtml(project.filePath || (project.persistent ? '已保存的工作項目' : '從未保存的工作項目'))}</small><small>${escapeHtml(project.modifiedAt ? new Date(project.modifiedAt).toLocaleString() : '')} · ${project.elementCount || 0} 個元素</small></button>`
             )
             .join('')
-        : '<p class="project-home-empty">尚無工作項目。從左側選擇模型格式開始吧。</p>';
+        : `<p class="project-home-empty">${escapeHtml(translateUiText(emptyMessage))}</p>`;
       if (deferredCovers) {
         const observer = new IntersectionObserver(
           (entries) => {
@@ -141,7 +162,17 @@ export function createModelFormatPicker({
       const button = event.target.closest('[data-home-format]');
       if (button && !button.disabled) newProject(button.dataset.homeFormat);
     });
-    $('#homeRefreshProjects')?.addEventListener('click', () => void renderProjectHome(true));
+    $('#homeRefreshProjects')?.addEventListener('click', async (event) => {
+      const button = event.currentTarget;
+      try {
+        if (androidProjectWorkspace && (!androidProjectWorkspace.hasFolder() || button.dataset.chooseFolder)) {
+          if (!(await androidProjectWorkspace.ensureFolder({ chooseAgain: true }))) return;
+        }
+        await renderProjectHome(true);
+      } catch (error) {
+        toast(error.message);
+      }
+    });
     $('#homeProjectList')?.addEventListener('click', async (event) => {
       const button = event.target.closest('[data-home-project]');
       if (!button) return;
@@ -157,6 +188,23 @@ export function createModelFormatPicker({
       const card = event.target.closest('[data-home-project]');
       if (!card) return;
       const journalId = card.dataset.homeProject;
+      const name = card.querySelector('strong')?.textContent || '項目';
+      const deleteItem = {
+        label: '刪除項目',
+        danger: true,
+        action: async () => {
+          if (androidProjectWorkspace && !(await showAppConfirm(`確定要刪除「${name}」？`))) return;
+          try {
+            if (await deleteWorkspaceProject(journalId)) await renderProjectHome();
+          } catch (error) {
+            toast(`刪除項目失敗：${error.message}`);
+          }
+        }
+      };
+      if (androidProjectWorkspace) {
+        showContextMenu(event, { title: name, source: card, items: [deleteItem] });
+        return;
+      }
       const act =
         (action, message = null) =>
         async () => {
@@ -173,7 +221,7 @@ export function createModelFormatPicker({
           }
         };
       showContextMenu(event, {
-        title: card.querySelector('strong')?.textContent || '項目',
+        title: name,
         source: card,
         items: [
           { label: 'ui.project-edit-properties', action: act(() => projectActions.edit(journalId)) },
@@ -200,17 +248,7 @@ export function createModelFormatPicker({
             }))
           },
           { separator: true },
-          {
-            label: '刪除項目',
-            danger: true,
-            action: async () => {
-              try {
-                if (await deleteWorkspaceProject(card.dataset.homeProject)) await renderProjectHome();
-              } catch (error) {
-                toast(`刪除項目失敗：${error.message}`);
-              }
-            }
-          }
+          deleteItem
         ]
       });
     });

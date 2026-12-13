@@ -6,6 +6,7 @@ import WorkflowComparison from './WorkflowComparison.vue'
 import CommunityLinks from './CommunityLinks.vue'
 import { useSiteLanguage } from './site-language'
 import { homeCopy } from './home-copy'
+import release from '../../data/release.json'
 
 const mode = ref(0)
 const { english, siteLink } = useSiteLanguage()
@@ -15,7 +16,7 @@ const views = computed(() => copy.value.views)
 
 <template>
   <div class="cb-product-home">
-    <div class="product-meta"><span>Windows x64</span><span>0.2.4 Beta</span><a :href="siteLink('/changelog')">{{ copy.update }}</a></div>
+    <div class="product-meta"><span>{{ release.platform }}</span><span>{{ release.version.replace('-beta', ' Beta') }}</span><a :href="siteLink('/changelog')">{{ copy.update }}</a></div>
     <section class="product-section product-lead">
       <div class="lead-copy">
         <p class="eyebrow">{{ copy.leadLabel }}</p>

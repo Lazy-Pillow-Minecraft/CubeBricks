@@ -8,7 +8,7 @@ export async function readCompanionAnimation(file) {
   return filePath ? api.readTextureAnimationMetadata({ filePath }) : null;
 }
 
-export function splitTextureAnimation(image, metadata) {
+export function splitTextureAnimation(image, metadata, rasters = layerRasterCache) {
   const plan = textureAnimationPlan(metadata, image.naturalWidth || image.width, image.naturalHeight || image.height);
   if (!plan) return null;
   const layers = Array.from({ length: plan.count }, (_, index) => {
@@ -30,7 +30,7 @@ export function splitTextureAnimation(image, metadata) {
     );
     const source = canvas.toDataURL('image/png'),
       uid = crypto.randomUUID();
-    layerRasterCache.set(uid, { canvas, savedSource: source });
+    rasters.set(uid, { canvas, savedSource: source });
     return {
       uid,
       name: `幀圖像 ${index + 1}`,
@@ -59,6 +59,6 @@ export function splitTextureAnimation(image, metadata) {
     uvHeight: plan.height,
     animation: { enabled: true, fps: plan.fps, interpolate: plan.interpolate, frames }
   };
-  result.source = compositeLayers(result).toDataURL('image/png');
+  result.source = compositeLayers(result, null, null, null, null, null, rasters).toDataURL('image/png');
   return result;
 }

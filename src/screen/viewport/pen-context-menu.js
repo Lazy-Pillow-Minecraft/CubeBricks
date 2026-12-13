@@ -2,26 +2,31 @@ const CONTEXT_GRACE_MS = 350;
 const CONTEXT_SLOP = 32;
 
 // Canceling pointerdown does not cancel contextmenu. A pen hold may also send
-// its menu after pointerup/cancel, when the paint controller has ended already.
-export function bindPaintPenInput({ state, eventRoot = window, now = () => performance.now() }) {
+// its menu after a stroke or handle drag has ended.
+export function bindPenContextMenu({ state, eventRoot = window, now = () => performance.now() }) {
   let contact = null,
     recent = null,
     secondary = null;
   const surfaceAt = (target) =>
-    target?.closest?.('#texturePreview') || target?.closest?.('#sceneCanvas, #transformGizmo')?.closest('#viewport');
+    (state.mode === 'paint' && target?.closest?.('#texturePreview')) ||
+    target?.closest?.('#sceneCanvas, #transformGizmo')?.closest('#viewport');
   function clear() {
     contact = recent = secondary = null;
   }
   function observe(event) {
-    if (state.mode !== 'paint') return clear();
+    const gesture = contact || recent;
+    if (gesture && gesture.mode !== state.mode) clear();
     if (event.type === 'pointerdown') {
       const surface = surfaceAt(event.target);
       if (surface && event.button === 2) {
         secondary = { surface, at: now(), duringContact: Boolean(contact) };
         return;
       }
-      if (surface && event.pointerType === 'pen' && event.button === 0) {
-        contact = { pointerId: event.pointerId, surface, x: event.clientX, y: event.clientY };
+      if (event.pointerType === 'pen' && event.button === 0) {
+        contact =
+          surface && (state.mode === 'paint' || event.target?.closest?.('#transformGizmo'))
+            ? { mode: state.mode, pointerId: event.pointerId, surface, x: event.clientX, y: event.clientY }
+            : null;
         recent = secondary = null;
       }
     }
@@ -35,7 +40,7 @@ export function bindPaintPenInput({ state, eventRoot = window, now = () => perfo
     }
   }
   function contextMenu(event) {
-    if (state.mode !== 'paint' || (event.button !== 2 && event.pointerType !== 'pen')) return;
+    if ((contact || recent)?.mode !== state.mode || (event.button !== 2 && event.pointerType !== 'pen')) return;
     const surface = surfaceAt(event.target);
     if (!surface) return;
     const stamp = now();

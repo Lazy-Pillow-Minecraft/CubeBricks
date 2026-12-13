@@ -7,7 +7,7 @@ export const projectCullsBackfaces = (project) => Boolean(project?.cullFaces || 
 // transformed into source space, matching the renderer's reflected winding.
 export function faceAcceptsInteraction(face, project, direction = null) {
   if (isCubeFaceCulled(face.cube?.faces?.[face.faceName])) return false;
-  if (!direction || !projectCullsBackfaces(project)) return true;
+  if (!direction || (!face.cube?.outlineShell && !projectCullsBackfaces(project))) return true;
   const [a, b, c] = [face.quad[0], face.quad[2], face.quad[1]];
   const ux = b[0] - a[0],
     uy = b[1] - a[1],

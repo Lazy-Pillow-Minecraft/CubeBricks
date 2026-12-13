@@ -164,7 +164,7 @@ async function main() {
   let notes = fs.readFileSync(path.join(root, `docs/RELEASE_${version}.md`), 'utf8');
   notes = notes
     .replace(/\]\(RELEASE_[^)]+\.en\.md\)/g, `](${source}docs/RELEASE_${version}.en.md)`)
-    .replace(/\]\(\.\.\/README\.md\)/g, `](${source}README.md)`);
+    .replace(/\]\(\.\.\/(README\.md|android\/README\.md)\)/g, `](${source}$1)`);
   const heading =
     `Windows x64 安装包：**[${name}](https://github.com/${repository}/releases/download/${tag}/${name})**\n\n` +
     `构建来源：\`${commit}\`。SHA256：\`${entries[0].sha256}\`。\n\n` +
@@ -228,7 +228,7 @@ async function main() {
   const body =
     `# 当前版本：CubeBricks ${version.replace('-beta', ' Beta')}\n\n` +
     `[下载 Windows x64 安装包](https://github.com/${repository}/releases/download/beta/${name}) · [完整版本页](${release.html_url}) · [官网](https://lazy-pillow-minecraft.github.io/CubeBricks/)\n\n` +
-    `${metadata.date} 重新打包。完整改动与校验信息见上方版本页。\n\n` +
+    `${metadata.date} 发布。完整改动与校验信息见上方版本页。\n\n` +
     `SHA256：\`${entries[0].sha256}\`\n\n` +
     `详细更新与当前版本源码见 [${tag}](${release.html_url})。此 beta 页保留兼容下载地址及历史安装文件。\n\n` +
     `<details>\n<summary>历史 Beta 安装包</summary>\n\n| 版本 | 安装文件 |\n| --- | --- |\n${history}\n\n</details>\n`;

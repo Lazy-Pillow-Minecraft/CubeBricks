@@ -80,7 +80,7 @@ export function createViewportPointerController({
   }
 
   function onPointerDown(event) {
-    if (state.dragging?.type === 'texture-paint-3d') return;
+    if (state.dragging) return;
     const rect = sceneCanvas.getBoundingClientRect();
     const x = event.clientX - rect.left,
       y = event.clientY - rect.top;
@@ -90,11 +90,15 @@ export function createViewportPointerController({
     }
     if (state.mode === 'display') return;
     if (event.button !== 0) return;
+    if (event.mobileBoxSelect) {
+      startSelectionBox(event, x, y, false);
+      return;
+    }
     if (state.mode === 'paint' && PAINT_TOOLS.includes(state.tool)) {
       // BB reserves a press outside the model for navigation. Decide once at
       // pointerdown so dragging over a face later cannot turn an orbit into paint.
       if (
-        state.blockbenchControls &&
+        (state.blockbenchControls || event.pointerType === 'touch') &&
         !sceneRenderer.pickDetailed(state.project, x, y, true, { includeGenerated: !state.modifierResultGhost })
           ?.faceName
       ) {
@@ -227,7 +231,7 @@ export function createViewportPointerController({
       mode: viewportSelectionMode(event),
       suppressBlankDeselect,
       groupPress,
-      blockbenchOrbit: state.blockbenchControls && !event.shiftKey,
+      blockbenchOrbit: (state.blockbenchControls || event.pointerType === 'touch') && !event.shiftKey && !event.mobileBoxSelect,
       orbitYaw: state.yaw,
       orbitPitch: state.pitch
     };

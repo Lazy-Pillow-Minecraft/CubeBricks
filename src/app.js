@@ -138,6 +138,9 @@ import { createCurvePlacementController } from './editor/curve-placement.js';
 import { createTimelineController } from './screen/timeline-controller.js';
 import { createWorkspaceCoordinator } from './editor/workspace-coordinator.js';
 import { createDockSystem } from './screen/layout/dock-bootstrap.js';
+import { mobileDockProfile, mobileEnabled } from './mobile/environment.js';
+import { bindMobileLayout } from './mobile/layout.js';
+import { bindMobileTouch } from './mobile/touch.js';
 import { createParticleEditor } from './particles/editor-controller.js';
 import { showAppChoice } from './screen/prompt-dialog.js';
 import { bindNumberInputs } from './screen/number-input/controller.js';
@@ -151,7 +154,7 @@ import { createHomeTools } from './screen/home-tools/controller.js';
 let textureFileController = null;
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
-createHomeTools({ $ });
+createHomeTools({ $, getShapePacksReady: () => shapePacksReady, serializeCbmodel });
 const LOCATOR_ICON_SHAPES =
   '<path d="M98.74,144.52c-38.86,0-72.06-19.5-85.3-46.99-1.11,4.43-1.7,9-1.7,13.69,0,38.28,38.95,69.32,87,69.32s87-31.03,87-69.32c0-4.69-.59-9.26-1.7-13.69-13.24,27.49-46.44,46.99-85.3,46.99Z"/><rect x="81.01" y="56.54" width="35.47" height="96.98"/><rect x="59.53" y="77.83" width="78.43" height="25.75" rx="7.93" ry="7.93"/><path d="M98.74,0c-18.89,0-34.21,15.31-34.21,34.21s15.31,34.21,34.21,34.21,34.21-15.31,34.21-34.21S117.63,0,98.74,0ZM98.74,49.2c-8.28,0-14.99-6.71-14.99-14.99s6.71-14.99,14.99-14.99,14.99,6.71,14.99,14.99-6.71,14.99-14.99,14.99Z"/><path d="M26.73,85.59l17.01,31.01c1.89,3.45-.6,7.66-4.54,7.66H5.18c-3.93,0-6.43-4.22-4.54-7.66l17.01-31.01c1.96-3.58,7.11-3.58,9.07,0Z"/><path d="M179.83,85.59l17.01,31.01c1.89,3.45-.6,7.66-4.54,7.66h-34.03c-3.93,0-6.43-4.22-4.54-7.66l17.01-31.01c1.96-3.58,7.11-3.58,9.07,0Z"/><path d="M97.08,188.46l-18.84-16.15c-1.8-1.55-.71-4.5,1.67-4.5h37.68c2.38,0,3.47,2.96,1.67,4.5l-18.84,16.15c-.96.82-2.37.82-3.33,0Z"/>';
 const CUBE_FACE_NAMES = ['north', 'east', 'south', 'west', 'up', 'down'];
@@ -382,6 +385,7 @@ const projectTabsController = createProjectTabsController({
     projectCoverController?.schedule(tab);
   },
   onProjectClosing: (tab) => projectCoverController?.flush(tab),
+  saveAndroidProject: (tab) => projectFileController.saveAndroidProject(tab),
   onProjectDisposed: (tab, retained) => {
     void journalController
       .releaseProjectJournal(tab)
@@ -2107,6 +2111,7 @@ function setConfigFromControl(...args) {
 function initializeDockSystem() {
   dockManager = createDockSystem({
     state,
+    layoutProfile: mobileDockProfile(),
     $,
     stopUvPreviewAnimation,
     refreshUvPreview,
@@ -2855,10 +2860,38 @@ boneEditor = createBoneEditor({
 particleEditor = createParticleEditor({ state, $, escapeHtml, snapshot, markDirty, toast, scheduleSceneRender });
 sceneRenderer.particleEditorPreview = particleEditor.preview;
 bindEvents();
+bindMobileLayout({ dockManager, setMode, state, applyModePanelVisibility });
+bindMobileTouch({
+  state,
+  sceneCanvas,
+  texturePreview: $('#texturePreview'),
+  sceneRenderer,
+  cancelCameraFocus,
+  bakeCameraPan,
+  scheduleSceneRender,
+  clientToTextureUv,
+  getTextureViewLayout: () => uvEditorController.textureViewLayout,
+  updateTextureStageTransform,
+  undo,
+  redo
+});
+if (mobileEnabled) {
+  window.addEventListener('cubebricks:android-back', (event) => {
+    const dialog = [...document.querySelectorAll('dialog[open]')].at(-1);
+    if (dialog) {
+      event.preventDefault();
+      if (dialog.dispatchEvent(new Event('cancel', { cancelable: true }))) dialog.close();
+    } else if ($('#contextMenu')?.getClientRects().length) {
+      event.preventDefault();
+      closeContextMenu();
+    }
+  });
+}
 toolboxController.bind();
 syncCreationIcons($('#shapeCreateMenu'));
+let externalProjectOpen = Promise.resolve();
 window.cubeBricksDesktop?.onExternalProjectOpen?.((filePath) => {
-  void openProject(filePath);
+  externalProjectOpen = externalProjectOpen.then(() => openProject(filePath)).catch(console.error);
 });
 paintSelectionController.bind();
 updateToolVisibility();

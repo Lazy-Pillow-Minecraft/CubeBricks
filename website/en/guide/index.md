@@ -8,7 +8,7 @@ description: Install CubeBricks, choose a Minecraft format and save your first p
 ## Install and create a project
 
 1. [Download the Windows x64 installer](/en/download) and complete setup.
-2. On the start page, choose Java Blocks / Items, Bedrock Entities, Bedrock Blocks, Java Modded Entities or Minecraft Skins.
+2. On the start page, choose a model format, a Minecraft skin, a Bedrock particle effect or a standalone image.
 3. Choose the version, UV mode and snapping options offered by that format.
 4. Build and group your model, generate or import its textures, then paint or animate where the format allows it.
 
@@ -27,7 +27,7 @@ English reference documents are available in the repository:
 - [User guide](https://github.com/Lazy-Pillow-Minecraft/CubeBricks/blob/master/docs/USER_GUIDE.en.md)
 - [Features and format limits](https://github.com/Lazy-Pillow-Minecraft/CubeBricks/blob/master/docs/FEATURES.en.md)
 - [Install, run and build](https://github.com/Lazy-Pillow-Minecraft/CubeBricks/blob/master/docs/GETTING_STARTED.en.md)
-- [Release notes](https://github.com/Lazy-Pillow-Minecraft/CubeBricks/blob/master/docs/RELEASE_0.2.4-beta.en.md)
+- [Release notes](/en/changelog)
 
 ## Illustrated tutorials · 中文
 

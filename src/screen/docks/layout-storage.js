@@ -23,20 +23,21 @@ function readJson(storage, key) {
 }
 
 export class DockLayoutStorage {
-  constructor({ storage = browserStorage(), desktop = globalThis.window?.cubeBricksDesktop } = {}) {
+  constructor({ storage = browserStorage(), desktop = globalThis.window?.cubeBricksDesktop, profile = '' } = {}) {
     this.storage = storage;
-    this.desktop = desktop;
+    this.desktop = profile ? null : desktop;
+    this.key = (key) => profile ? `${key}.${profile}` : key;
     let updatedAt = 0;
     try {
-      updatedAt = timestamp(storage?.getItem(TIME_KEY));
+      updatedAt = timestamp(storage?.getItem(this.key(TIME_KEY)));
     } catch {
       /* Try the desktop copy. */
     }
     this.initial = {
       version: 1,
-      layout: readJson(storage, LAYOUT_KEY),
-      zones: readJson(storage, ZONES_KEY),
-      corners: readJson(storage, CORNERS_KEY),
+      layout: readJson(storage, this.key(LAYOUT_KEY)),
+      zones: readJson(storage, this.key(ZONES_KEY)),
+      corners: readJson(storage, this.key(CORNERS_KEY)),
       updatedAt
     };
     this.updatedAt = updatedAt;
@@ -58,10 +59,10 @@ export class DockLayoutStorage {
 
   cache(snapshot) {
     if (!this.storage) throw new Error('Dock layout storage is unavailable');
-    this.storage.setItem(LAYOUT_KEY, JSON.stringify(snapshot.layout));
-    this.storage.setItem(ZONES_KEY, JSON.stringify(snapshot.zones));
-    this.storage.setItem(CORNERS_KEY, JSON.stringify(snapshot.corners || {}));
-    this.storage.setItem(TIME_KEY, String(snapshot.updatedAt));
+    this.storage.setItem(this.key(LAYOUT_KEY), JSON.stringify(snapshot.layout));
+    this.storage.setItem(this.key(ZONES_KEY), JSON.stringify(snapshot.zones));
+    this.storage.setItem(this.key(CORNERS_KEY), JSON.stringify(snapshot.corners || {}));
+    this.storage.setItem(this.key(TIME_KEY), String(snapshot.updatedAt));
   }
 
   save(layout, zones, corners = {}) {

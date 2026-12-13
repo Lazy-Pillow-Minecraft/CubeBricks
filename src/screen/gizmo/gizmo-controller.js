@@ -11,6 +11,13 @@ import {
 } from '../../common/core/modifier-selection.js';
 import { rotationHandlePolygon, rotationSphereOutline, ROTATION_HANDLE_HOVER_SCALE } from './gizmo-rotation.js';
 import { jointSelectionRing } from './gizmo-joint-ring.js';
+import { mobileEnabled } from '../../mobile/environment.js';
+
+const planeSize = mobileEnabled ? 42 : 21;
+
+function gizmoDisplayScale({ width, height }) {
+  return mobileEnabled ? Math.max(0.35, Math.min(1, Math.min(width, height) / 270)) : 1;
+}
 
 export function createGizmoController({
   state,
@@ -305,7 +312,7 @@ export function createGizmoController({
       return;
     }
     const sample = projectViewportPoint(addScaled3(origin, cameraFrame.right, 1));
-    const pixelWorld = 1 / Math.max(0.0001, Math.hypot(sample.x - center.x, sample.y - center.y));
+    const pixelWorld = gizmoDisplayScale(rect) / Math.max(0.0001, Math.hypot(sample.x - center.x, sample.y - center.y));
     const handles = axes.map((axis, index) =>
       axisHandle(axis, index, axes, origin, center, pixelWorld * GIZMO_AXIS_PIXELS)
     );
@@ -403,7 +410,7 @@ export function createGizmoController({
     const first = handles[firstIndex].vector.map((value) => value * signs[0]);
     const second = handles[secondIndex].vector.map((value) => value * signs[1]);
     const near = pixelWorld * 18;
-    const far = pixelWorld * 39;
+    const far = near + pixelWorld * planeSize;
     const point = (firstDistance, secondDistance) => {
       let world = addScaled3(origin, first, firstDistance);
       world = addScaled3(world, second, secondDistance);
@@ -423,8 +430,9 @@ export function createGizmoController({
     const [firstIndex, secondIndex] = plane.axes;
     const first = handles[firstIndex].vector.map((value) => value * signs[0]);
     const second = handles[secondIndex].vector.map((value) => value * signs[1]);
-    const inner = pixelWorld * 22;
-    const outer = pixelWorld * 52;
+    // Keep the uniform-scale corner clear of the larger mobile plane.
+    const inner = pixelWorld * (planeSize + 1);
+    const outer = inner + pixelWorld * 30;
     const point = (firstDistance, secondDistance) => {
       let world = addScaled3(origin, first, firstDistance);
       world = addScaled3(world, second, secondDistance);
@@ -446,7 +454,7 @@ export function createGizmoController({
     pixelWorld,
     { axisKey = 'uniform', kind = 'uniform', className = 'uniform-scale-control' } = {}
   ) {
-    const half = pixelWorld * 7.5;
+    const half = pixelWorld * (mobileEnabled ? 15 : 7.5);
     const corners = [];
     for (const x of [-1, 1])
       for (const y of [-1, 1])
@@ -975,7 +983,7 @@ export function createGizmoController({
             sceneRenderer.getGeometryCenter(state.project, item.uid) ||
             sourcePivot;
     const geometryCenter = generatedPoint(generatedFrame, sourceCenter);
-    const gizmoOrigin =
+    const anchor =
       state.mode === 'animate' ||
       modifierAnchorContext ||
       curveNodeContext ||
@@ -983,6 +991,9 @@ export function createGizmoController({
       ['rotate', 'pivot'].includes(state.tool)
         ? pivot
         : geometryCenter;
+    // The fast drag path leaves cached bounds and model pivots in their
+    // original pose until release. Project the same preview as the mesh.
+    const gizmoOrigin = state.dragging?.batchPreview ? sceneRenderer.transformSelectionPreviewPoint(anchor) : anchor;
     const center = projectViewportPoint(gizmoOrigin);
     state.gizmoCenter = { x: center.x, y: center.y };
     state.gizmoOrigin = [...gizmoOrigin];
@@ -995,7 +1006,8 @@ export function createGizmoController({
     const classes = ['x', 'y', 'z'];
     const cameraFrame = sceneRenderer.getCameraFrame();
     const pixelSample = projectViewportPoint(addScaled3(gizmoOrigin, cameraFrame.right, 1));
-    const pixelWorld = 1 / Math.max(0.0001, Math.hypot(pixelSample.x - center.x, pixelSample.y - center.y));
+    const pixelWorld = gizmoDisplayScale(rect) /
+      Math.max(0.0001, Math.hypot(pixelSample.x - center.x, pixelSample.y - center.y));
     const relativeAxisLength = pixelWorld * GIZMO_AXIS_PIXELS;
     const handles = axes.map((axis, index) => {
       const handle = axisHandle(axis, index, axes, gizmoOrigin, center, relativeAxisLength);

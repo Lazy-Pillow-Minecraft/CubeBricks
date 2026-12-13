@@ -18,6 +18,8 @@ import { averagePoints, cross, hexToRgb, normalize, subtract } from './viewport-
 import { boneBoundsPoints } from './bone-mesh.js';
 import { supportsBones } from '../common/core/bone-display.js';
 import { inflatedCubeEndpoints } from '../common/core/cube-inflate.js';
+import { matrixVector } from '../model/transform-math.js';
+import { OUTLINE_COLOR } from '../model/outline-modifier.js';
 
 export const GRID_MAJOR_COLOR = Object.freeze([0.43, 0.34, 0.5, 0.38]);
 
@@ -368,6 +370,18 @@ export function createSignedCubeCorners(position, size, inflate = 0) {
   ];
 }
 
+export function appendOutlineTriangles(vertices, shell) {
+  const color = [...hexToRgb(OUTLINE_COLOR), 1];
+  for (const box of shell) {
+    const size = box.to.map((value, axis) => value - box.from[axis]);
+    const corners = createSignedCubeCorners(box.from, size).map((point) => matrixVector(box.matrix, point));
+    for (const [name, slots] of Object.entries(FACE_LAYOUTS)) {
+      if (isCubeFaceCulled(box.faces[name])) continue;
+      for (const slot of FACE_TRIANGLE_SLOTS) pushVertex(vertices, corners[slots[slot]], color);
+    }
+  }
+}
+
 function cubeGeometry(
   entry,
   color,
@@ -380,6 +394,7 @@ function cubeGeometry(
   const { cube, offset, ownerRotation, ownerOrigin, groupChain, textureSize, shade } = entry;
 
   const edgeBoost = selected ? 1.08 : 1;
+  const faceFlags = 1 + Number(selected) + 2 * Number(cube.outlineShell === true);
   const triangles = [],
     faceBatches = [];
   for (const [faceName, quadIndices] of Object.entries(FACE_LAYOUTS)) {
@@ -425,7 +440,7 @@ function cubeGeometry(
           pushVertex(
             faceVertices,
             points[slot],
-            [...faceColor, selected ? 2 : 1],
+            [...faceColor, faceFlags],
             shade === false ? [0, 0, 0] : normal,
             uvs[index]
           )
@@ -436,7 +451,7 @@ function cubeGeometry(
         pushVertex(
           faceVertices,
           corners[index],
-          [...faceColor, selected ? 2 : 1],
+          [...faceColor, faceFlags],
           shade === false ? [0, 0, 0] : normal,
           faceUv[vertexIndex]
         )

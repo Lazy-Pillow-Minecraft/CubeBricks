@@ -227,10 +227,124 @@ if (!process.versions.electron) {
         pointer(preview, 'pointerup', textureX, textureY, { pointerType: 'mouse', button: 2 });
         preview.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2, clientX: textureX, clientY: textureY }));
         assert(!$('#contextMenu').hidden, 'intentional mouse right click still opens the texture menu');
-        return { penContextMenus: true, penPointerOwnership: true, twoDimensional: true, threeDimensional: true, screenSpace: true, readOnly: true, idle: true,
+        $('.mode-tab[data-mode="edit"]').click();
+        state.blockbenchControls = false;
+        const sceneRect = scene.getBoundingClientRect();
+        const blank = [sceneRect.left + 45, sceneRect.top + 85];
+        assert(!renderer.pickDetailed(state.project, 45, 85), 'pen navigation fixture begins on blank canvas');
+        const pen = (type, point = blank, target = scene) => pointer(target, type, ...point, {
+          pointerType: 'pen', button: 0, buttons: type === 'pointerup' ? 0 : 1
+        });
+        const moved = [blank[0] + 40, blank[1] + 21];
+        const yaw = state.yaw;
+        pen('pointerdown');
+        assert(state.dragging?.type === 'selection-box', 'a single pen press uses the existing tool');
+        pen('pointerup');
+        pen('pointerdown');
+        assert(state.dragging?.type === 'orbit', 'a second blank pen press begins orbit without waiting for release');
+        pen('pointermove', moved);
+        assert(state.yaw !== yaw, 'pen drag changes the view angle');
+        pointer(scene, 'pointerup', ...moved, { pointerType: 'touch', pointerId: 99 });
+        assert(state.dragging?.type === 'orbit', 'an unrelated touch cannot end the pen orbit');
+        pen('pointerup', moved);
+        assert(!state.dragging, 'pen lift ends orbit');
+
+        const space = (type) => scene.dispatchEvent(new KeyboardEvent(type, { key: ' ', code: 'Space', bubbles: true }));
+        const target = [...state.target], angle = state.yaw;
+        space('keydown');
+        pen('pointerdown', blank, $('#transformGizmo'));
+        assert(state.dragging?.type === 'pan', 'pen plus Space takes priority over the gizmo');
+        pen('pointermove', moved);
+        assert(state.target.some((value, index) => value !== target[index]) && state.yaw === angle, 'Space + pen only pans');
+        pen('pointerup', moved);
+        for (let tap = 0; tap < 2; tap++) {
+          pointer(scene, 'pointerdown', ...blank, { pointerType: 'mouse', button: 0, buttons: 1 });
+          assert(state.dragging?.type === 'selection-box', 'pen navigation gestures do not claim mouse presses');
+          pointer(scene, 'pointerup', ...blank, { pointerType: 'mouse', button: 0 });
+        }
+        space('keyup');
+        pen('pointerdown');
+        assert(state.dragging?.type === 'selection-box', 'releasing Space restores pen tool interaction');
+        pen('pointerup');
+        return { penContextMenus: true, penPointerOwnership: true, penNavigation: true, twoDimensional: true, threeDimensional: true, screenSpace: true, readOnly: true, idle: true,
           grazingAngles: angleCases, offAxisCases, visibleCases, occlusion: true };
       })()`);
+      const { debugger: input } = window.webContents;
+      const evaluate = (source) => window.webContents.executeJavaScript(source);
+      const inspect = (source) => evaluate(`import('./editor/state.js').then(({ state }) => (${source}))`);
+      input.attach('1.3');
+      const pen = (type, { x, y }, buttons) =>
+        input.sendCommand('Input.dispatchMouseEvent', {
+          type, x, y, buttons, pointerType: 'pen',
+          button: type === 'mouseMoved' ? 'none' : 'left', clickCount: 1
+        });
+      await evaluate(`document.querySelector('[data-action="addCube"]').click()`);
+      const handlePoint = (selector) =>
+        evaluate(`(() => {
+          const hit = document.querySelector(${JSON.stringify(`#transformGizmo ${selector}`)});
+          const rect = hit.getBoundingClientRect();
+          return { x: Math.round(rect.left + rect.width / 2), y: Math.round(rect.top + rect.height / 2) };
+        })()`);
+      const axisHandle = '[data-kind="axis"][data-axis="1"] .gizmo-hit-point';
+      const unrelatedPenEvents = ({ x, y }) => evaluate(`(() => {
+        const gizmo = document.querySelector('#transformGizmo');
+        const send = (type, init) => gizmo.dispatchEvent(new PointerEvent(type, {
+          bubbles: true, cancelable: true, clientX: ${x}, clientY: ${y}, ...init
+        }));
+        send('pointermove', { pointerType: 'touch', pointerId: 99, clientY: ${y} - 65 });
+        send('pointerup', { pointerType: 'touch', pointerId: 99 });
+        const heldMenu = send('contextmenu', { pointerType: 'pen', button: 2 });
+        return { heldMenu, hidden: document.querySelector('#contextMenu').hidden };
+      })()`);
+      const assert = require('node:assert/strict');
+      const cubeValue = (property) => inspect(`state.project.getNode(state.selectedUid).${property}`);
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const from = await handlePoint(axisHandle);
+        const to = { x: from.x, y: from.y + 55 };
+        const before = await cubeValue('position');
+        await pen('mousePressed', from, 1);
+        assert.equal(await inspect('state.dragging?.type'), 'transform', 'pen press starts the actual gizmo drag');
+        const pointerId = await inspect('state.dragging.pointerId');
+        if (attempt === 0) {
+          const menu = await unrelatedPenEvents(from);
+          assert.equal(await inspect('state.dragging?.pointerId'), pointerId, 'a palm lift cannot end a pen drag');
+          assert.deepEqual(await cubeValue('position'), before, 'a palm move cannot move the gizmo');
+          assert.deepEqual(menu, { heldMenu: false, hidden: true }, 'a pen hold cannot open a viewport menu during a drag');
+        }
+        await pen('mouseMoved', to, 1);
+        if (attempt === 1) {
+          await evaluate(`document.querySelector('#transformGizmo').releasePointerCapture(${pointerId})`);
+          await pen('mouseMoved', { x: to.x, y: to.y + 30 }, 1);
+          assert.equal(await inspect('state.dragging'), null, 'loss of capture clears the drag even away from the handle');
+        }
+        await pen('mouseReleased', to, 0);
+        assert.equal(await inspect('state.dragging'), null, 'the pen drag is finished');
+        assert.notDeepEqual(await cubeValue('position'), before, 'each consecutive pen drag moves the selected cube');
+      }
+      for (const [tool, property, handle] of [
+        ['resize', 'size', axisHandle],
+        ['rotate', 'rotation', '[data-kind="rotate"][data-axis="2"] .rotate-handle-hit']
+      ]) {
+        await evaluate(`document.querySelector('[data-tool="${tool}"]').click()`);
+        const from = await handlePoint(handle);
+        const center = await inspect(`(() => {
+          const rect = document.querySelector('#transformGizmo').getBoundingClientRect();
+          return { x: rect.left + state.gizmoCenter.x, y: rect.top + state.gizmoCenter.y };
+        })()`);
+        const dx = from.x - center.x, dy = from.y - center.y;
+        const to = tool === 'resize'
+          ? { x: Math.round(from.x + dx / 2), y: Math.round(from.y + dy / 2) }
+          : { x: Math.round(center.x - dy), y: Math.round(center.y + dx) };
+        const before = await cubeValue(property);
+        await pen('mousePressed', from, 1);
+        assert.equal(await inspect('state.dragging?.tool'), tool, `pen press starts the ${tool} handle`);
+        await pen('mouseMoved', to, 1);
+        await pen('mouseReleased', to, 0);
+        assert.equal(await inspect('state.dragging'), null);
+        assert.notDeepEqual(await cubeValue(property), before, `the pen ${tool} drag changes the cube`);
+      }
       if (failures.length) throw Error(failures.join('\n'));
+      result.penGizmoDragging = true;
       console.log('Brush preview browser:', JSON.stringify(result));
       clearTimeout(timeout);
       app.exit(0);

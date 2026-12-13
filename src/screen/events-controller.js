@@ -12,8 +12,9 @@ import { bindProjectTabEvents } from '../project/tab-events.js';
 import { bindUvPreviewEvents } from './uv/uv-preview-events.js';
 import { bindTextureCreateDialogEvents } from '../texture/assets/create-dialog-events.js';
 import { createPaintSizeWheelHandler } from '../paint/size-wheel.js';
-import { bindPaintPenInput } from '../paint/pen-input.js';
+import { bindPenContextMenu } from './viewport/pen-context-menu.js';
 import { bindToolbarModeControls } from './controls/toolbar-mode-controls.js';
+import { mobileEnabled } from '../mobile/environment.js';
 
 export function createEventBinder({
   state,
@@ -280,7 +281,7 @@ export function createEventBinder({
   });
 
   function bindEvents() {
-    bindPaintPenInput({ state });
+    bindPenContextMenu({ state });
     for (const type of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'keydown', 'blur'])
       window.addEventListener(type, handlePaintSizeWheel.observeNavigation, { capture: true });
     // Document capture handles file drops before the in-app lists see them.
@@ -950,7 +951,10 @@ export function createEventBinder({
     });
     $$('[data-projection]').forEach((button) =>
       button.addEventListener('click', () => {
-        if (state.axisView) return;
+        if (state.axisView) {
+          if (!mobileEnabled) return;
+          cameraController.exitAxisView();
+        }
         configRegistry.set(ConfigKey.PROJECTION, button.dataset.projection, { source: 'viewport-toolbar' });
       })
     );

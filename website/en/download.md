@@ -1,6 +1,6 @@
 ---
 title: Download CubeBricks
-description: Download the CubeBricks 0.2.4 Beta installer for Windows x64, check its SHA256 and find release notes.
+description: Download the CubeBricks installer for Windows x64, check its SHA256 and find release notes.
 ---
 
 # Download CubeBricks
@@ -18,12 +18,12 @@ The current installer targets **Windows x64**. Installed builds do not require N
 
 [Getting started](/en/guide/)
 
-## Included in this rebuild
+## What's new in 0.2.5 Beta
 
-- Reused nested modifier evaluations during transform drags in Java formats.
-- Geometry-only bounds checks, without allocating complete model objects and UV data.
-- Painting symmetry anchors no longer rebuild the model; the fixed Java limit guide no longer validates the whole project on each redraw.
-- Restored text and arrows in auto-width pickers while retaining fixed widths and scrolling overflow.
+- The inverted-shell outline modifier trims overlaps face by face and packs compatible surfaces into cubes.
+- The home toolbox batch-converts CBModel and BBModel files.
+- Standalone texture projects support seamless tiled painting. Bedrock particle projects support JSON import and playback.
+- Fixed animation export direction and Molang interpolation issues, and improved pen dragging on transform handles.
 
 [Release history](/en/changelog)
 

@@ -40,3 +40,12 @@ modifierRegistry.register({
   targets: ['group', 'cube', 'polygon_prism', 'dodecahedron', 'truncated_icosahedron', 'bezier2d', 'bezier3d'],
   createDefault: () => ({ nodes: [] })
 });
+
+modifierRegistry.register({
+  id: 'outline',
+  label: '描邊',
+  labelKey: 'ui.outline-modifier',
+  allowMultiple: false,
+  targets: ['group', 'cube', 'polygon_prism', 'dodecahedron', 'truncated_icosahedron', 'bezier2d', 'bezier3d'],
+  createDefault: () => ({ thickness: 0.125 })
+});

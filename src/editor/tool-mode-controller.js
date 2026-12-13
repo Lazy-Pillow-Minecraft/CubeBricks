@@ -198,7 +198,7 @@ export function createToolModeController({
     }
     if (['line', 'rectangle', 'ellipse'].includes(tool)) state.paintShapeTool = tool;
     sceneCanvas.classList.toggle('is-knife', tool === 'knife');
-    $$('.tool').forEach((button) => button.classList.toggle('active', button.dataset.tool === tool));
+    $$('.tool[data-tool]').forEach((button) => button.classList.toggle('active', button.dataset.tool === tool));
     $('#paintShapeButton').classList.toggle('active', ['line', 'rectangle', 'ellipse'].includes(tool));
     updateToolOptions();
     if (render && leavingNodeSelection) {

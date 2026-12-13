@@ -382,8 +382,6 @@ export function createTransformInteraction({
           ? state.multiTransformMode === 'unified'
           : !modifierAnchorContext && !curveNodeContext && canPreviewRigidGroup(state.project, item)) &&
         ['move', 'rotate'].includes(state.tool),
-      baseSelectionCenter: selectionContext.center ? [...selectionContext.center] : null,
-      baseSelectionPivot: selectionContext.pivot ? [...selectionContext.pivot] : null,
       position: modifierAnchorContext
         ? [...modifierAnchorContext.modifier.anchor.position]
         : curveNodeContext
@@ -579,6 +577,7 @@ export function createTransformInteraction({
   }
 
   function onPointerMove(event) {
+    if (state.dragging && state.dragging.pointerId !== event.pointerId) return;
     if (state.dragging?.type === 'animation-transform') return getAnimationController()?.moveTransform(event);
     if (state.dragging?.type === 'toolbox-scale') return toolbox?.moveScale(event);
     if (state.dragging?.type === 'texture-paint-3d') {
@@ -893,8 +892,7 @@ export function createTransformInteraction({
   }
 
   function endPointerDrag(event) {
-    if (!state.dragging) return;
-    if (state.dragging.type === 'texture-paint-3d' && state.dragging.pointerId !== event.pointerId) return;
+    if (!state.dragging || state.dragging.pointerId !== event.pointerId) return;
     if (state.dragging.type === 'animation-transform') return getAnimationController()?.endTransform(event);
     if (state.dragging.type === 'toolbox-scale') return toolbox?.finishScale(event);
     const finishedDrag = state.dragging;
@@ -1209,10 +1207,6 @@ export function createTransformInteraction({
       if (drag.batchPreview) {
         drag.previewCommit = { type: 'move', worldDelta: [...commonWorldDelta] };
         sceneRenderer.setSelectionPreviewTransform(translationMatrix(commonWorldDelta));
-        if (drag.baseSelectionCenter)
-          drag.selectionContext.center = drag.baseSelectionCenter.map((value, axis) => value + commonWorldDelta[axis]);
-        if (drag.baseSelectionPivot)
-          drag.selectionContext.pivot = drag.baseSelectionPivot.map((value, axis) => value + commonWorldDelta[axis]);
         return;
       }
       for (const target of drag.targets) {
@@ -1587,13 +1581,6 @@ export function createTransformInteraction({
           kind: drag.kind
         };
         sceneRenderer.setSelectionPreviewTransform(rotationMatrixAroundAxis(commonAxis, snappedDelta, commonPivot));
-        if (drag.baseSelectionCenter)
-          drag.selectionContext.center = rotatePointAroundAxis(
-            drag.baseSelectionCenter,
-            commonPivot,
-            commonAxis,
-            snappedDelta
-          );
         return;
       }
       for (const target of drag.targets) {

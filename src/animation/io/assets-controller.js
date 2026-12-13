@@ -7,6 +7,7 @@ import { exportJavaAnimations } from './java-export.js';
 import { javaClassName } from '../../model/formats/modded-java.js';
 import { showAppChoice } from '../../screen/prompt-dialog.js';
 import { collectParticleDocuments, textureResourceKey } from '../../particles/resources.js';
+import { androidFiles, saveAndroidFile } from '../../mobile/files.js';
 
 function exportedNames(project) {
   const snapshot = JSON.parse(JSON.stringify(project));
@@ -94,6 +95,9 @@ export function createAnimationAssets({ state, $, activeClip, onImported, onReso
             assetType: 'animation'
           }))
         )
+          return;
+      } else if (androidFiles) {
+        if (!(await saveAndroidFile(content, `${name}.${extension}`, java ? 'text/x-java-source' : 'application/json')))
           return;
       } else {
         const url = URL.createObjectURL(

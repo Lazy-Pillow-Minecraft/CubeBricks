@@ -1,5 +1,6 @@
 import { WebGLSceneRenderer, getMinecraftRenderType } from './webgl-renderer.js';
 import { translateUiKey } from '../common/config/app-config.js';
+import { androidFiles, saveAndroidFile } from '../mobile/files.js';
 
 export function opaquePixelBounds(canvas) {
   const { width, height } = canvas;
@@ -254,6 +255,9 @@ export function createModelCaptureController({
       if (window.cubeBricksDesktop?.saveCaptureImage) {
         const saved = await window.cubeBricksDesktop.saveCaptureImage({ name, dataUrl, kind: modelCaptureMode });
         if (saved) toast(modelCaptureMode === 'texture' ? 'ui.texture-preview-saved' : '模型截圖已保存');
+      } else if (androidFiles) {
+        if (await saveAndroidFile(await modelCaptureBlob(), name, 'image/png'))
+          toast(modelCaptureMode === 'texture' ? 'ui.texture-preview-saved' : '模型截圖已保存');
       } else if (window.showSaveFilePicker) {
         const handle = await window.showSaveFilePicker({
           suggestedName: name,

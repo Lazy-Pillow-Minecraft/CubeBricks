@@ -14,12 +14,15 @@ import { packSceneVertices, SCENE_VERTEX_BYTES } from './scene-vertex-buffer.js'
 import { screenLineVertices } from './screen-line-geometry.js';
 export { buildFaceBvh, refitFaceBvh, queryFaceBvh } from './face-bvh.js';
 import { buildModifierRenderInstances } from '../model.js';
+import { buildOutlinePreviews } from '../model/outline-modifier.js';
+import { affineInverse, groupChainMatrix, applyGroupChainPoint } from '../model/transform-math.js';
 import { findGeneratedInstance } from '../common/core/modifier-selection.js';
 import { formatRules, projectSizeBounds, bedrockLimitBox } from '../common/core/format-constraints.js';
 import { buildPaintExplodeOffsets, applyPaintExplodeOffsets } from './paint-explode.js';
 import { SELECTION_STRIPE_SIZE, SELECTION_STRIPE_PIXELS, selectionStripePhase } from '../utils/selection-stripes.js';
 import { performanceMonitor } from '../utils/performance-monitor.js';
 import { AnimationMeshCache } from '../animation/preview/mesh-cache.js';
+import { groupMatrix, reflectedMatrix } from '../animation/preview/matrices.js';
 import { ParticleRenderer } from '../particles/renderer.js';
 import { BoneMeshRenderer } from './bone-mesh.js';
 import { supportsBones, boneRenderMode } from '../common/core/bone-display.js';
@@ -42,6 +45,7 @@ import {
   getDynamicElementUids,
   collectLockedState,
   buildElementGeometry,
+  appendOutlineTriangles,
   geometryBounds,
   nodeLocalPoint,
   mergeOwnerPoints,
@@ -832,6 +836,7 @@ export class WebGLSceneRenderer {
   invalidateSelectionGeometry(geometryChanged = true) {
     if (geometryChanged) this.animationMeshes?.invalidate();
     if (geometryChanged) {
+      if (this.outlineCache) this.outlineCache.revision = null;
       this.selectedGeometryDirty = true;
       this.mirrorCache?.rangeCache?.clear();
     }
@@ -1663,6 +1668,62 @@ export class WebGLSceneRenderer {
     }
   }
 
+  drawOutlineGeometry(project, camera, viewProjection, dynamicUids = null) {
+    if (camera.renderMode === 'wireframe') return;
+    const revision = `${this.geometryRevision}:${this.mirrorRevision}`;
+    if (this.outlineCache?.project !== project || this.outlineCache.revision !== revision) {
+      const vertices = [], entries = [];
+      for (const { ownerUid, groupUid, sourceUids, shell, affine } of buildOutlinePreviews(project)) {
+        const start = vertices.length / 12;
+        appendOutlineTriangles(vertices, shell);
+        const inverse = affineInverse(affine);
+        entries.push({
+          ownerUid,
+          groupUid,
+          sourceUids,
+          start,
+          count: vertices.length / 12 - start,
+          matrix: modifierModelMatrix(affine.matrix, affine.translation),
+          inverse: modifierModelMatrix(inverse.matrix, inverse.translation)
+        });
+      }
+      if (entries.length) {
+        this.outlineBuffer ||= this.gl.createBuffer();
+        this.uploadBuffer(this.outlineBuffer, vertices, this.gl.STATIC_DRAW);
+      } else if (this.outlineBuffer) {
+        this.gl.deleteBuffer(this.outlineBuffer);
+        this.outlineBuffer = null;
+      }
+      this.outlineCache = { project, revision, entries };
+    }
+    const ghost = camera.modifierResultGhost && !camera.captureModelOnly;
+    for (const entry of this.outlineCache.entries) {
+      let modelTransform = null;
+      if (camera.mode === 'animate' && entry.groupUid) {
+        const owner = project.getNode(entry.groupUid);
+        const chain = [...project.getGroupChain(owner.uid), owner];
+        const restInverse = affineInverse({
+          matrix: groupChainMatrix(chain),
+          translation: applyGroupChainPoint([0, 0, 0], chain)
+        });
+        modelTransform = chain.reduce((pose, group) => multiply(pose, groupMatrix(group)), IDENTITY_MATRIX);
+        modelTransform = multiply(modelTransform, modifierModelMatrix(restInverse.matrix, restInverse.translation));
+      } else if (this.selectionPreviewTransform && dynamicUids && entry.sourceUids.every((uid) => dynamicUids.has(uid))) {
+        modelTransform = multiply(entry.matrix, multiply(this.selectionPreviewTransform, entry.inverse));
+      }
+      this.drawBuffer(this.outlineBuffer, entry.count, this.gl.TRIANGLES, viewProjection, {
+        first: entry.start,
+        renderMode: 0,
+        depthWrite: !ghost,
+        blend: ghost,
+        opacity: ghost ? 0.3 : 1,
+        cull: true,
+        flipWinding: modelTransform && reflectedMatrix(modelTransform),
+        modelTransform
+      });
+    }
+  }
+
   // Draw the surface passes from the same batches used for picking.
   drawSurfaceGeometry(project, camera, minecraftRenderType, dynamicUids, lockedUids, viewProjection, cameraState) {
     // Opaque helpers belong below translucent surface colour, while their
@@ -1671,6 +1732,7 @@ export class WebGLSceneRenderer {
       this.drawBoneElements(project, camera, viewProjection, 'surface-base');
     const { gl } = this;
     if (camera.renderMode === 'wireframe') return;
+    this.drawOutlineGeometry(project, camera, viewProjection, dynamicUids);
     if (camera.faceDistinct && minecraftRenderType.pass !== RenderPass.TRANSLUCENT) {
       // Opaque and cutout faces already populate depth in the texture pass.
       // Reuse the merged geometry for the colour overlay; sorting and
@@ -2356,7 +2418,8 @@ export class WebGLSceneRenderer {
       camera.mode === 'paint' && camera.paintSelection?.active === true && this.selectionMaskReady;
     const rect = canvas.getBoundingClientRect();
     this.lastCanvasRect = rect;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const pageScale = document.documentElement.dataset.mobile ? window.visualViewport?.scale || 1 : 1;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2) * pageScale;
     const width = Math.max(1, Math.floor(camera.captureWidth || rect.width));
     const height = Math.max(1, Math.floor(camera.captureHeight || rect.height));
     const pixelWidth =
@@ -2405,6 +2468,7 @@ export class WebGLSceneRenderer {
         if (!useSurfaceResolve) this.drawGrid(project, camera, viewProjection);
         this.drawPlayerReference(camera, viewProjection);
       }
+      this.drawOutlineGeometry(project, animationCamera, viewProjection);
       this.animationMeshes.draw(animationCamera, viewProjection, { outlines: !useSurfaceResolve });
       if (camera.modifierResultGhost && this.animationMeshes.instances?.length) {
         this.ensureLockedLayerTarget(renderWidth, renderHeight);
@@ -2442,6 +2506,7 @@ export class WebGLSceneRenderer {
           // stay in display pixels instead of shrinking by 1 / 1.5 on resolve.
           gl.colorMask(false, false, false, false);
           this.drawPlayerReference(camera, viewProjection);
+          this.drawOutlineGeometry(project, animationCamera, viewProjection);
           this.animationMeshes.draw(animationCamera, viewProjection, { outlines: false });
           gl.colorMask(true, true, true, true);
         }

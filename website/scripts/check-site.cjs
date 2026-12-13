@@ -1,5 +1,6 @@
 // Browser QA for the generated tutorial; uses a separate invisible Electron window.
 const fs=require('node:fs/promises'),path=require('node:path'),root=path.resolve(__dirname,"../..");
+const release=require('../data/release.json');
 const origin=process.env.CUBEBRICKS_DOCS_URL||'http://127.0.0.1:5174/CubeBricks/';
 if(!process.versions.electron){
  (async()=>{
@@ -94,7 +95,7 @@ if(!process.versions.electron){
   if(new Set(comparison).size!==3)throw Error('Workflow scenarios did not change');
   await window.loadURL(origin+'download');
   const download=await window.webContents.executeJavaScript(`({link:document.querySelector('.download-primary').href,hash:document.querySelector('.checksum code').textContent.trim(),width:document.documentElement.scrollWidth,viewport:innerWidth})`);
-  if(!download.link.endsWith('CubeBricks-v0.2.4-beta-win-x64-setup.exe')||!/^[a-f0-9]{64}$/.test(download.hash))throw Error('Download metadata missing');
+  if(download.link!==release.url||download.hash.trim()!==release.sha256||!/^[a-f0-9]{64}$/.test(download.hash.trim()))throw Error('Download metadata mismatch');
   await window.loadURL(origin);await new Promise(r=>setTimeout(r,650));
   const expanded=await window.webContents.executeJavaScript(`({height:document.querySelector('.cb-home-banner').getBoundingClientRect().height,blur:getComputedStyle(document.querySelector('.cb-home-banner-image')).filter,logo:document.querySelector('.VPHomeHero .image-src').getBoundingClientRect().toJSON()})`);
   await saveVisibleScreenshot('hero-expanded.png');

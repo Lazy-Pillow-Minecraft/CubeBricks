@@ -18,6 +18,7 @@ const sources = {
   'RESOURCE_PACKS.md': ['resource-packs', '语言与字体包'],
   'SHAPE_PACKS.md': ['shape-packs', 'Shape 包'],
   'ARCHITECTURE.md': ['architecture', '代码架构'],
+  'docs/RELEASE_0.2.5-beta.md': ['release-0-2-5', '0.2.5 Beta 完整更新日志'],
   'docs/RELEASE_0.2.4-beta.md': ['release-0-2-4', '0.2.4 Beta 完整更新日志']
 }
 const repository = 'https://github.com/Lazy-Pillow-Minecraft/CubeBricks/blob/master/'

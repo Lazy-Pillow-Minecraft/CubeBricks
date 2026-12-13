@@ -241,6 +241,165 @@ function textureChangeRecord(id, before, after) {
   };
 }
 
+function snapshotEntries(data, projectUuid, projectSettings, { operationIndex = [], mark, uvRemap } = {}) {
+  data.information.projectUuid = projectUuid;
+  const pointers = {},
+    nodeHashes = {};
+  const placements = placementsFor(data);
+  const files = [
+    ['project_uuid', Buffer.from(pretty(projectUuid))],
+    ['project_settings', Buffer.from(pretty(projectSettings))],
+    ['index_number', Buffer.from('1')],
+    ['operation_index.json', Buffer.from(pretty(operationIndex))],
+    ['project_information.json', Buffer.from(pretty(data.information))]
+  ];
+  if (mark) files.push(['history_marks', Buffer.from(pretty({ version: 1, marks: { 1: mark } }))]);
+  for (const node of [...data.groups, ...data.elements]) {
+    const folder = nodeFolder(node);
+    pointers[node.uid] = { folder, local: 1 };
+    nodeHashes[node.uid] = digest(node);
+    files.push([
+      `${folder}/1.json`,
+      Buffer.from(
+        pretty({
+          identifier: node.uid,
+          globalSequence: 1,
+          previousSequence: null,
+          operationId: 'core.project.create',
+          directoryChanged: false,
+          directory: placements[node.uid] || null,
+          storageDirectory: folder,
+          deleted: false,
+          state: node
+        })
+      )
+    ]);
+    files.push([`${folder}/local_number`, Buffer.from('1')]);
+    files.push([
+      `${folder}/locator`,
+      Buffer.from(
+        pretty({
+          identifier: node.uid,
+          globalSequence: 1,
+          local: 1,
+          directory: placements[node.uid] || null,
+          storageDirectory: folder
+        })
+      )
+    ]);
+    files.push([`${folder}/branch`, Buffer.from(pretty({ activeHead: 1, local: 1 }))]);
+  }
+  const textureIds = data.textures.map(textureId);
+  const textureHashes = Object.fromEntries(
+    data.textures.map((texture, index) => [textureIds[index], textureDigest(texture)])
+  );
+  data.textures.forEach((texture, index) =>
+    files.push([`textures/${textureIds[index]}/current`, Buffer.from(pretty(texture))])
+  );
+  for (const [hash, source] of data.referenceImageSources)
+    files.push([`reference_images/${hash}.txt`, Buffer.from(source)]);
+  files.push([
+    'transactions/1.json',
+    Buffer.from(
+      pretty({
+        format: FORMAT,
+        version: VERSION,
+        sequence: 1,
+        parent: null,
+        operationId: 'core.project.create',
+        ...(uvRemap ? { uvRemap } : {}),
+        operationLabel: '導出的目前狀態',
+        timestamp: new Date().toISOString(),
+        information: data.information,
+        elementOrder: data.elements.map((node) => node.uid),
+        groupOrder: data.groups.map((node) => node.uid),
+        textureIds,
+        pointers,
+        placements,
+        nodeHashes,
+        textureHashes,
+        textureHashVersion: 2,
+        changed: Object.keys(pointers),
+        textureChanges: []
+      })
+    )
+  ]);
+  files.push([
+    'current_state',
+    Buffer.from(
+      pretty({
+        format: FORMAT,
+        version: VERSION,
+        status: 'complete',
+        sequence: 1,
+        lastCommitted: 1,
+        activeHead: 1,
+        previousCommitted: null
+      })
+    )
+  ]);
+  return files;
+}
+
+async function readSnapshotNodes(manifest, readRecord) {
+  const seen = new Set();
+  const order = [...manifest.groupOrder, ...manifest.elementOrder];
+  for (const uid of order) {
+    if (!manifest.pointers[uid] || seen.has(uid)) throw new Error(`元素索引損壞：${uid}`);
+    seen.add(uid);
+  }
+  // Bound filesystem concurrency across the whole model, including the
+  // group/element boundary, while keeping both serialized orders stable.
+  const states = await mapLimited(order, 64, async (uid) => {
+    const pointer = manifest.pointers[uid];
+    const record = await readRecord(`${pointer.folder}/${pointer.local}.json`);
+    if (
+      !record ||
+      record.deleted ||
+      record.identifier !== uid ||
+      record.state?.uid !== uid ||
+      (manifest.nodeHashes?.[uid] && digest(record.state) !== manifest.nodeHashes[uid])
+    ) {
+      throw new Error(`元素快照損壞：${uid}`);
+    }
+    return record.state;
+  });
+  return { groups: states.slice(0, manifest.groupOrder.length), elements: states.slice(manifest.groupOrder.length) };
+}
+
+async function hydrateSnapshotReferenceImages(information, readSource) {
+  const restored = structuredClone(information);
+  const records = referenceImageRecords(restored).filter(
+    (record) => record.sourceRef && typeof record.source !== 'string'
+  );
+  const references = [...new Set(records.map((record) => String(record.sourceRef)))];
+  const pairs = await mapLimited(references, 8, async (reference) => {
+    if (!/^[a-f0-9]{64}$/.test(reference)) throw new Error('參考圖索引損壞');
+    const source = await readSource(`reference_images/${reference}.txt`);
+    if (source === undefined) throw new Error(`參考圖文件缺失：${reference}`);
+    if (crypto.createHash('sha256').update(source).digest('hex') !== reference) {
+      throw new Error(`參考圖文件校驗失敗：${reference}`);
+    }
+    return [reference, source];
+  });
+  const sources = new Map(pairs);
+  for (const record of records) {
+    record.source = sources.get(String(record.sourceRef));
+    delete record.sourceRef;
+  }
+  return restored;
+}
+
+async function readSnapshotTextures(manifest, readRecord) {
+  return mapLimited(manifest.textureIds, 8, async (id) => {
+    const texture = await readRecord(`textures/${id}/current`);
+    if (!texture) throw new Error(`貼圖狀態損壞：${id}`);
+    if (manifest.textureHashVersion === 2 && textureDigest(texture) !== manifest.textureHashes[id])
+      throw new Error(`貼圖狀態校驗失敗：${id}`);
+    return texture;
+  });
+}
+
 class ProjectJournal {
   constructor(directory) {
     this.directory = directory;
@@ -567,29 +726,7 @@ class ProjectJournal {
     }
   }
   async readNodes(manifest) {
-    const seen = new Set();
-    const order = [...manifest.groupOrder, ...manifest.elementOrder];
-    for (const uid of order) {
-      if (!manifest.pointers[uid] || seen.has(uid)) throw new Error(`元素索引損壞：${uid}`);
-      seen.add(uid);
-    }
-    // Bound filesystem concurrency across the whole model, including the
-    // group/element boundary, while keeping both serialized orders stable.
-    const states = await mapLimited(order, 64, async (uid) => {
-      const pointer = manifest.pointers[uid];
-      const record = await this.readRecord(`${pointer.folder}/${pointer.local}.json`);
-      if (
-        !record ||
-        record.deleted ||
-        record.identifier !== uid ||
-        record.state?.uid !== uid ||
-        (manifest.nodeHashes?.[uid] && digest(record.state) !== manifest.nodeHashes[uid])
-      ) {
-        throw new Error(`元素快照損壞：${uid}`);
-      }
-      return record.state;
-    });
-    return { groups: states.slice(0, manifest.groupOrder.length), elements: states.slice(manifest.groupOrder.length) };
+    return readSnapshotNodes(manifest, (relative) => this.readRecord(relative));
   }
   async writeReferenceImages(sources) {
     await mapLimited([...sources], 8, async ([reference, source]) => {
@@ -603,33 +740,16 @@ class ProjectJournal {
     });
   }
   async hydrateReferenceImages(information) {
-    const restored = structuredClone(information);
-    const records = referenceImageRecords(restored).filter(
-      (record) => record.sourceRef && typeof record.source !== 'string'
-    );
-    const references = [...new Set(records.map((record) => String(record.sourceRef)))];
-    const pairs = await mapLimited(references, 8, async (reference) => {
-      if (!/^[a-f0-9]{64}$/.test(reference)) throw new Error('參考圖索引損壞');
-      let source;
+    return hydrateSnapshotReferenceImages(information, async (relative) => {
+      const pending = this.historyImport?.readBytes(relative);
+      if (pending) return pending.toString('utf8');
       try {
-        const relative = `reference_images/${reference}.txt`;
-        const pending = this.historyImport?.readBytes(relative);
-        source = pending ? pending.toString('utf8') : await fs.readFile(this.file(relative), 'utf8');
+        return await fs.readFile(this.file(relative), 'utf8');
       } catch (error) {
-        if (error.code === 'ENOENT') throw new Error(`參考圖文件缺失：${reference}`);
-        throw error;
+        if (error.code !== 'ENOENT') throw error;
+        return undefined;
       }
-      if (crypto.createHash('sha256').update(source).digest('hex') !== reference) {
-        throw new Error(`參考圖文件校驗失敗：${reference}`);
-      }
-      return [reference, source];
     });
-    const sources = new Map(pairs);
-    for (const record of records) {
-      record.source = sources.get(String(record.sourceRef));
-      delete record.sourceRef;
-    }
-    return restored;
   }
   async content() {
     const manifest = this.activeManifest;
@@ -637,13 +757,7 @@ class ProjectJournal {
     const cached = this.recentContents.get(manifest.sequence);
     if (cached) return cached;
     const { elements, groups } = await this.readNodes(manifest);
-    const textures = await mapLimited(manifest.textureIds, 8, async (id) => {
-      const texture = await readJson(this.file(`textures/${id}/current`));
-      if (!texture) throw new Error(`貼圖狀態損壞：${id}`);
-      if (manifest.textureHashVersion === 2 && textureDigest(texture) !== manifest.textureHashes[id])
-        throw new Error(`貼圖狀態校驗失敗：${id}`);
-      return texture;
-    });
+    const textures = await readSnapshotTextures(manifest, (relative) => readJson(this.file(relative)));
     return this.rememberContent(manifest.sequence, {
       ...(await this.hydrateReferenceImages(manifest.information)),
       projectUuid: this.projectUuid,
@@ -1137,105 +1251,20 @@ class ProjectJournal {
   }
   async currentSnapshotEntries(currentContent = null) {
     const data = separate(currentContent || (await this.content()));
-    data.information.projectUuid = this.projectUuid;
-    const pointers = {},
-      nodeHashes = {};
-    const placements = placementsFor(data);
-    const files = [
-      ['project_uuid', Buffer.from(pretty(this.projectUuid))],
-      ['project_settings', Buffer.from(pretty(this.projectSettings))],
-      ['index_number', Buffer.from('1')],
-      ['operation_index.json', Buffer.from(pretty(await readJson(this.file('operation_index.json'), [])))],
-      ['project_information.json', Buffer.from(pretty(data.information))]
-    ];
-    files.push(...(await uvRemapArchiveEntries(this)));
-    const mark = this.historyMarks[this.activeManifest.sequence];
-    if (mark) files.push(['history_marks', Buffer.from(pretty({ version: 1, marks: { 1: mark } }))]);
-    for (const node of [...data.groups, ...data.elements]) {
-      const folder = nodeFolder(node);
-      pointers[node.uid] = { folder, local: 1 };
-      nodeHashes[node.uid] = digest(node);
-      files.push([
-        `${folder}/1.json`,
-        Buffer.from(
-          pretty({
-            identifier: node.uid,
-            globalSequence: 1,
-            previousSequence: null,
-            operationId: 'core.project.create',
-            directoryChanged: false,
-            directory: placements[node.uid] || null,
-            storageDirectory: folder,
-            deleted: false,
-            state: node
-          })
-        )
-      ]);
-      files.push([`${folder}/local_number`, Buffer.from('1')]);
-      files.push([
-        `${folder}/locator`,
-        Buffer.from(
-          pretty({
-            identifier: node.uid,
-            globalSequence: 1,
-            local: 1,
-            directory: placements[node.uid] || null,
-            storageDirectory: folder
-          })
-        )
-      ]);
-      files.push([`${folder}/branch`, Buffer.from(pretty({ activeHead: 1, local: 1 }))]);
-    }
-    const textureIds = data.textures.map(textureId);
-    const textureHashes = Object.fromEntries(
-      data.textures.map((texture, index) => [textureIds[index], textureDigest(texture)])
-    );
-    data.textures.forEach((texture, index) =>
-      files.push([`textures/${textureIds[index]}/current`, Buffer.from(pretty(texture))])
-    );
-    for (const [hash, source] of data.referenceImageSources)
-      files.push([`reference_images/${hash}.txt`, Buffer.from(source)]);
-    files.push([
-      'transactions/1.json',
-      Buffer.from(
-        pretty({
-          format: FORMAT,
-          version: VERSION,
-          sequence: 1,
-          parent: null,
-          operationId: 'core.project.create',
-          ...(this.activeManifest.uvRemap ? { uvRemap: this.activeManifest.uvRemap } : {}),
-          operationLabel: '導出的目前狀態',
-          timestamp: new Date().toISOString(),
-          information: data.information,
-          elementOrder: data.elements.map((node) => node.uid),
-          groupOrder: data.groups.map((node) => node.uid),
-          textureIds,
-          pointers,
-          placements,
-          nodeHashes,
-          textureHashes,
-          textureHashVersion: 2,
-          changed: Object.keys(pointers),
-          textureChanges: []
-        })
-      )
-    ]);
-    files.push([
-      'current_state',
-      Buffer.from(
-        pretty({
-          format: FORMAT,
-          version: VERSION,
-          status: 'complete',
-          sequence: 1,
-          lastCommitted: 1,
-          activeHead: 1,
-          previousCommitted: null
-        })
-      )
-    ]);
-    return files;
+    const entries = snapshotEntries(data, this.projectUuid, this.projectSettings, {
+      operationIndex: await readJson(this.file('operation_index.json'), []),
+      mark: this.historyMarks[this.activeManifest.sequence],
+      uvRemap: this.activeManifest.uvRemap
+    });
+    entries.push(...(await uvRemapArchiveEntries(this)));
+    return entries;
+  }
+  static packSnapshot(content) {
+    const data = separate(content);
+    const projectUuid = validProjectUuid(data.information.projectUuid)
+      ? data.information.projectUuid.toLowerCase()
+      : crypto.randomUUID();
+    return packArchive(snapshotEntries(data, projectUuid, data.projectSettings));
   }
   async archive(filePath, { includeHistory = true, markSaved = true, currentContent = null } = {}) {
     await this.finishHistoryImport();
@@ -1364,6 +1393,20 @@ class ProjectJournal {
   }
   static historySignature(manifest) {
     return historySignature(manifest);
+  }
+  static async readArchiveSnapshot(bytes) {
+    const { entries, activeHead, projectUuid } = this.inspectArchive(bytes, openIndexedArchive(bytes));
+    const readSource = (relative) => entries.get(relative)?.toString('utf8');
+    const readRecord = (relative) => JSON.parse(readSource(relative) ?? 'null');
+    const manifest = readRecord(`transactions/${activeHead}.json`);
+    if (manifest?.format !== FORMAT || manifest.sequence !== activeHead || !manifest.information)
+      throw new Error('項目快照損壞');
+    return {
+      ...(await hydrateSnapshotReferenceImages(manifest.information, readSource)),
+      projectUuid,
+      ...(await readSnapshotNodes(manifest, readRecord)),
+      textures: await readSnapshotTextures(manifest, readRecord)
+    };
   }
   static async fromArchive(
     bytes,

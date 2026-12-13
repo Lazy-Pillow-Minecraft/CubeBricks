@@ -4,7 +4,9 @@ import { DockCornerLayout } from '../docks/corner-layout.js';
 const DOCKS = new Set(['left', 'right', 'bottom', 'floating']);
 const MIN_WIDTH = 180;
 const MIN_HEIGHT = 90;
+const MOBILE_DOCK_DROP_EDGE = 48;
 const OPEN_ICON_MARKUP = '<svg class="open-icon" aria-hidden="true"><use href="#icon-open"></use></svg>';
+const containsPoint = ({ left, right, top, bottom }, x, y) => x >= left && x <= right && y >= top && y <= bottom;
 
 export class DockPanelObject {
   constructor(definition, element, savedState = {}) {
@@ -40,6 +42,7 @@ export class DockManager {
   constructor({
     root,
     definitions,
+    layoutProfile = '',
     heightSnapping = true,
     isPanelAvailable = () => true,
     onLayoutChange = () => {},
@@ -52,7 +55,8 @@ export class DockManager {
     this.heightSnapping = heightSnapping;
     this.isPanelAvailable = isPanelAvailable;
     this.definitions = definitions;
-    this.layoutStorage = new DockLayoutStorage();
+    this.layoutProfile = layoutProfile;
+    this.layoutStorage = new DockLayoutStorage({ profile: layoutProfile });
     this.layoutRevision = 0;
     this.onStorageError = onStorageError;
     this.zones = new Map([...root.querySelectorAll('[data-dock-zone]')].map((zone) => [zone.dataset.dockZone, zone]));
@@ -109,6 +113,24 @@ export class DockManager {
   }
 
   addDefaultStacks(saved) {
+    if (this.layoutProfile === 'mobile-portrait') {
+      for (const dock of this.zones.keys()) {
+        const id = `dock-stack-portrait-${dock}`;
+        const existing = this.stackMembers(id);
+        const defaults = [...this.panels.values()]
+          .filter((panel) => !saved[panel.id] && panel.defaultState.dock === dock)
+          .sort((a, b) => a.state.order - b.state.order || a.index - b.index);
+        const anchor = existing.find((panel) => panel.state.stackActive) || existing[0] || defaults[0];
+        if (existing.length + defaults.length < 2 || !anchor) continue;
+        const offset = existing.at(-1)?.state.stackOrder ?? -1;
+        defaults.forEach((panel, index) => {
+          panel.state.stackId = id;
+          panel.state.stackOrder = offset + index + 1;
+          panel.state.stackActive = panel === anchor;
+        });
+      }
+      return;
+    }
     // New panels join the receiving panel's saved position and tab group.
     for (const definition of this.definitions) {
       if (!definition.defaultStackWith || saved[definition.id]) continue;
@@ -135,13 +157,7 @@ export class DockManager {
     try {
       const { snapshot, needsBackup } = await this.layoutStorage.load();
       if (this.layoutRevision !== revision) return;
-      for (const panel of this.panels.values()) {
-        panel.state = normalizeState({ ...panel.defaultState, ...snapshot.layout[panel.id] }, panel.defaultState);
-      }
-      this.zoneState = { left: false, right: false, bottom: false, ...snapshot.zones };
-      this.cornerLayout?.restore(snapshot.corners);
-      this.addDefaultStacks(snapshot.layout);
-      this.restoreLayout();
+      this.useLayout(snapshot);
       if (needsBackup) await this.persist();
       else {
         try {
@@ -153,6 +169,26 @@ export class DockManager {
     } catch (error) {
       console.warn('CubeBricks dock layout restore failed:', error);
     }
+  }
+
+  useLayout(snapshot) {
+    for (const panel of this.panels.values()) {
+      panel.state = normalizeState({ ...panel.defaultState, ...snapshot.layout[panel.id] }, panel.defaultState);
+    }
+    this.zoneState = { left: false, right: false, bottom: false, ...snapshot.zones };
+    this.cornerLayout.restore(snapshot.corners);
+    this.addDefaultStacks(snapshot.layout);
+    this.restoreLayout();
+  }
+
+  setLayoutProfile(profile) {
+    if (this.layoutProfile === profile) return;
+    // Persist the outgoing orientation before restoring the incoming one.
+    void this.persist();
+    this.layoutProfile = profile;
+    this.layoutStorage = new DockLayoutStorage({ profile });
+    this.useLayout(this.layoutStorage.initial);
+    this.onLayoutChange();
   }
 
   getIndex() {
@@ -356,6 +392,7 @@ export class DockManager {
 
   headerHeight(panel) {
     const measured = panel.handle?.getBoundingClientRect().height || panel.handle?.scrollHeight || 0;
+    if (measured && this.layoutProfile?.startsWith('mobile-')) return Math.ceil(measured);
     const fallback = panel.handle?.classList.contains('dock-tabs') ? 34 : 52;
     return Math.max(fallback, Math.ceil(measured));
   }
@@ -562,11 +599,14 @@ export class DockManager {
 
   startDrag(event, panel, rectOverride = null, fromTab = false) {
     if (event.button !== 0 || (!fromTab && event.target.closest('button,input,select'))) return;
-    event.preventDefault();
+    if (event.pointerType !== 'touch' || !fromTab) event.preventDefault();
     const rect = rectOverride || panel.element.getBoundingClientRect();
     const start = { x: event.clientX, y: event.clientY, rect, dock: panel.state.dock };
     const moving = !fromTab && panel.state.stackId ? this.stackMembers(panel.state.stackId) : [panel];
+    const touchDrag = event.pointerType === 'touch' && this.layoutProfile?.startsWith('mobile-');
     let active = false;
+    let ghost = null;
+    let dropRect = rect;
 
     const move = (moveEvent) => {
       if (moveEvent.pointerId !== event.pointerId) return;
@@ -577,19 +617,39 @@ export class DockManager {
         active = true;
         this.layoutRevision++;
         this.onInteraction(true);
-        if (fromTab) this.leaveStack(panel);
-        else if (moving.length > 1) this.copyStackGeometry(panel, moving);
-        for (const member of moving) {
-          member.element.classList.add('is-dragging');
-          this.placeFloating(member, rect);
+        if (touchDrag) {
+          // Android continues sending this touch to the original DOM node.
+          // Keep the tab mounted until release, even when lifting one card.
+          ghost = document.createElement('div');
+          ghost.className = 'mobile-dock-drag-ghost';
+          ghost.textContent = panel.handle?.querySelector(':scope > strong')?.textContent?.trim() || panel.id;
+          document.body.append(ghost);
+        } else {
+          if (fromTab) this.leaveStack(panel);
+          else if (moving.length > 1) this.copyStackGeometry(panel, moving);
+          for (const member of moving) {
+            member.element.classList.add('is-dragging');
+            this.placeFloating(member, rect);
+          }
+          this.onLayoutChange();
         }
-        this.onLayoutChange();
       }
-      for (const member of moving) {
-        member.state.x = clamp(start.rect.left + dx, 0, Math.max(0, innerWidth - member.state.width));
-        member.state.y = clamp(start.rect.top + dy, 38, Math.max(38, innerHeight - this.headerHeight(member)));
-        member.element.style.left = `${member.state.x}px`;
-        member.element.style.top = `${member.state.y}px`;
+      if (ghost) {
+        dropRect = {
+          left: clamp(rect.left + dx, 0, Math.max(0, innerWidth - rect.width)),
+          top: clamp(rect.top + dy, 38, Math.max(38, innerHeight - this.headerHeight(panel))),
+          width: rect.width,
+          height: rect.height
+        };
+        ghost.style.left = `${clamp(moveEvent.clientX + 12, 0, Math.max(0, innerWidth - ghost.offsetWidth))}px`;
+        ghost.style.top = `${clamp(moveEvent.clientY - 38, 0, Math.max(0, innerHeight - ghost.offsetHeight))}px`;
+      } else {
+        for (const member of moving) {
+          member.state.x = clamp(start.rect.left + dx, 0, Math.max(0, innerWidth - member.state.width));
+          member.state.y = clamp(start.rect.top + dy, 38, Math.max(38, innerHeight - this.headerHeight(member)));
+          member.element.style.left = `${member.state.x}px`;
+          member.element.style.top = `${member.state.y}px`;
+        }
       }
       const candidate = this.findDockCandidate(moveEvent.clientX, moveEvent.clientY, moving);
       candidate ? this.showDockPreview(candidate) : this.clearDockPreview();
@@ -598,12 +658,19 @@ export class DockManager {
     const end = (endEvent) => {
       if (endEvent.pointerId !== event.pointerId) return;
       if (active && endEvent.type === 'pointerup') {
+        if (touchDrag && fromTab) this.leaveStack(panel);
         if (this.previewStackTarget) this.joinStack(panel, this.previewStackTarget, moving);
-        else if (this.previewZone)
+        else if (this.previewZone) {
+          if (touchDrag) {
+            const lifted = document.createDocumentFragment();
+            for (const member of moving) lifted.append(member.element);
+          }
           moving.forEach((member, index) =>
             this.placeInZone(member, this.previewZone.dataset.dockZone, this.previewIndex + index, { expandZone: true })
           );
+        } else if (touchDrag) moving.forEach((member) => this.placeFloating(member, dropRect));
       }
+      ghost?.remove();
       this.clearDockPreview();
       for (const member of moving) member.element.classList.remove('is-dragging');
       window.removeEventListener('pointermove', move, true);
@@ -625,6 +692,12 @@ export class DockManager {
   }
 
   findDockCandidate(x, y, moving) {
+    const mobileTargets = this.layoutProfile?.startsWith('mobile-') ? this.mobileDockTargets() : null;
+    const hiddenTarget = mobileTargets?.find(({ hidden, bounds }) => hidden && containsPoint(bounds, x, y));
+    if (hiddenTarget) {
+      const { dock, zone, bounds } = hiddenTarget;
+      return { kind: 'zone', dock, ...this.dropIndex(zone, y, moving), previewBounds: bounds };
+    }
     for (const element of document.elementsFromPoint(x, y)) {
       const targetElement = element.closest?.('.panel-drag-handle')?.closest('[data-panel]');
       if (
@@ -636,6 +709,10 @@ export class DockManager {
         continue;
       const target = this.get(targetElement.dataset.panel);
       if (target) return { kind: 'stack', target };
+    }
+    if (mobileTargets) {
+      const target = mobileTargets.find(({ hidden, bounds }) => !hidden && containsPoint(bounds, x, y));
+      return target ? { kind: 'zone', dock: target.dock, ...this.dropIndex(target.zone, y, moving) } : null;
     }
     const workspace = this.root.getBoundingClientRect();
     const candidates = [];
@@ -657,7 +734,7 @@ export class DockManager {
         continue;
       }
       let distance;
-      if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) distance = 0;
+      if (containsPoint(rect, x, y)) distance = 0;
       else if (dock === 'left') distance = Math.max(0, x - workspace.left);
       else if (dock === 'right') distance = Math.max(0, workspace.right - x);
       else distance = Math.max(0, workspace.bottom - y);
@@ -667,6 +744,28 @@ export class DockManager {
       }
     }
     return candidates.sort((a, b) => a.distance / thresholds[a.dock] - b.distance / thresholds[b.dock])[0] || null;
+  }
+
+  mobileDockTargets() {
+    const workspace = this.root.getBoundingClientRect();
+    const portrait = this.layoutProfile === 'mobile-portrait';
+    const bottomZone = this.zones.get('bottom').getBoundingClientRect();
+    // A hidden dock has no grid space. Its edge becomes a drop target while
+    // dragging, with the bottom edge taking priority over the two corners.
+    return ['bottom', 'left', 'right'].map((dock) => {
+      const zone = this.zones.get(dock);
+      const rect = dock === 'bottom' ? bottomZone : zone.getBoundingClientRect();
+      const hidden = zone.classList.contains('is-empty') || zone.classList.contains('is-zone-collapsed');
+      if (!hidden) return { dock, zone, hidden, bounds: rect };
+      if (dock === 'bottom') {
+        const top = Math.max(workspace.top, workspace.bottom - MOBILE_DOCK_DROP_EDGE);
+        return { dock, zone, hidden, bounds: { left: rect.left, right: rect.right, top, bottom: workspace.bottom } };
+      }
+      const top = portrait && rect.height === 0 ? workspace.top + workspace.height / 2 : rect.top;
+      const bottom = portrait ? bottomZone.top : rect.bottom;
+      const left = dock === 'left' ? workspace.left : workspace.right - MOBILE_DOCK_DROP_EDGE;
+      return { dock, zone, hidden, bounds: { left, right: left + MOBILE_DOCK_DROP_EDGE, top, bottom } };
+    });
   }
 
   dropIndex(zone, pointerY, moving) {
@@ -716,10 +815,19 @@ export class DockManager {
       this.previewIndex = candidate.index;
       const rect = zone.getBoundingClientRect();
       const workspace = this.root.getBoundingClientRect();
-      const empty = rect.width < 24;
-      left = empty ? (candidate.dock === 'right' ? workspace.right - 84 : workspace.left + 8) : rect.left + 8;
-      width = empty ? 76 : Math.max(48, rect.width - 16);
-      top = Math.min(candidate.lineY, workspace.bottom - 12);
+      if (candidate.previewBounds) {
+        const bounds = candidate.previewBounds;
+        left = bounds.left + 4;
+        top = bounds.top + 4;
+        width = Math.max(4, bounds.right - left - 4);
+        height = Math.max(4, bounds.bottom - top - 4);
+        this.placeholder.classList.add('is-zone-preview');
+      } else {
+        const empty = rect.width < 24;
+        left = empty ? (candidate.dock === 'right' ? workspace.right - 84 : workspace.left + 8) : rect.left + 8;
+        width = empty ? 76 : Math.max(48, rect.width - 16);
+        top = Math.min(candidate.lineY, workspace.bottom - 12);
+      }
     }
     this.placeholder.style.left = `${left}px`;
     this.placeholder.style.top = `${top}px`;
@@ -730,7 +838,7 @@ export class DockManager {
 
   clearDockPreview() {
     this.placeholder.hidden = true;
-    this.placeholder.classList.remove('is-stack-preview');
+    this.placeholder.classList.remove('is-stack-preview', 'is-zone-preview');
     this.previewZone = null;
     this.previewIndex = -1;
     this.previewStackTarget = null;

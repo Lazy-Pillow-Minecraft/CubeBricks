@@ -36,6 +36,7 @@ import { translateSiblingCopyNodes } from './common/core/copy-node-transforms.js
 import { materializeFormatCubeRotations } from './model/format-materialization.js';
 import { materializeJavaProceduralDocument } from './model/formats/procedural-format-export.js';
 import { booleanProperty, cloneData } from './model/value-normalization.js';
+import { evaluateOutline, outlineCubeData, OUTLINE_COLOR } from './model/outline-modifier.js';
 import { importBlockbenchCubeUv } from './model/formats/blockbench-uv.js';
 import { captureBakeFrames, restoreBakeFrames } from './model/procedural-bake-frames.js';
 import { getBlockbenchBoxUv, isCubeFaceCulled, rescaleRotationPoint } from './common/core/geometry-utils.js';
@@ -484,6 +485,7 @@ export class Cube {
     this.exported = booleanProperty(data.exported ?? data.export, true);
     this.locked = booleanProperty(data.locked, false);
     this.shade = data.shade ?? true;
+    if (data.outlineShell === true) this.outlineShell = true;
     this.visible = booleanProperty(data.visible ?? data.visibility, true);
     this.color =
       typeof data.color === 'number'
@@ -1792,6 +1794,8 @@ export function importBlockbench(data) {
           if (face && typeof face === 'object' && face.enabled !== false && face.texture === undefined)
             face.texture = fallbackTexture;
         }
+      if (item.cubebricks_outline === true)
+        for (const face of Object.values(faces || {})) if (face?.texture === false) delete face.texture;
       const uvLayout = importBlockbenchCubeUv(item, faces, data.meta?.box_uv);
       return new Cube({
         uid: item.uuid,
@@ -1812,7 +1816,8 @@ export function importBlockbench(data) {
         exported: booleanProperty(item.export, true),
         locked: booleanProperty(item.locked, false),
         shade: item.shade,
-        color: item.color,
+        color: item.cubebricks_outline === true ? OUTLINE_COLOR : item.color,
+        outlineShell: item.cubebricks_outline === true,
         visible: booleanProperty(item.visibility ?? item.visible, true)
       });
     })
@@ -1945,6 +1950,7 @@ function blockbenchCube(cube, offset = [0, 0, 0]) {
     export: cube.exported !== false,
     faces,
     type: 'cube',
+    ...(cube.outlineShell ? { cubebricks_outline: true } : {}),
     uuid: cube.uid
   };
 }
@@ -2122,7 +2128,7 @@ function bakeNestedEnvelopeDescendants(project, owner) {
   return replacement;
 }
 
-export function bakeModifier(project, owner, modifierUid) {
+export function bakeModifier(project, owner, modifierUid, options = {}) {
   if (!project || !owner) return null;
   for (const sourceUid of symmetrySourceUids(project, owner)) {
     const element = project.getNode(sourceUid);
@@ -2138,7 +2144,7 @@ export function bakeModifier(project, owner, modifierUid) {
       rules: formatRules(project)
     });
   const existing = new Set(project.elements.map((node) => node.uid));
-  const result = bakeModifierResult(project, owner, modifierUid);
+  const result = bakeModifierResult(project, owner, modifierUid, options);
   const rules = formatRules(project);
   if (result && (rules.moddedEntity || rules.javaBlock)) {
     const affected = new Set([...(result.elementUids || []), ...(result.copiedElementUids || [])]);
@@ -2155,9 +2161,31 @@ export function bakeModifier(project, owner, modifierUid) {
   return result;
 }
 
-function bakeModifierResult(project, owner, modifierUid) {
+function bakeModifierResult(project, owner, modifierUid, options) {
   let modifier = owner?.modifiers?.find((entry) => entry.uid === modifierUid);
   if (!project || !owner || !modifier?.enabled) return null;
+  if (modifier.type === 'outline') {
+    const { shell } = evaluateOutline(project, owner, modifier, options);
+    const group = owner.type === 'group';
+    const ancestors = project.getGroupChain(owner.uid);
+    const chain = group ? [...ancestors, owner] : ancestors;
+    const container = chain.at(-1)?.children || project.outliner;
+    const cubes = shell.map(
+      (box, index) =>
+        new Cube({
+          ...outlineCubeData(box, chain),
+          name: `${owner.name}_outline_${index + 1}`,
+          exported: owner.exported,
+          locked: owner.locked
+        })
+    );
+    const elementUids = cubes.map((cube) => cube.uid);
+    owner.modifiers = owner.modifiers.filter((entry) => entry !== modifier);
+    project.elements.push(...cubes);
+    container.splice(group ? container.length : container.indexOf(owner.uid) + 1, 0, ...elementUids);
+    project.invalidateHierarchyIndex();
+    return { rootUid: owner.uid, elementUids: elementUids.length ? elementUids : [owner.uid], groupUids: [] };
+  }
   if (modifier.type === 'element_copy') {
     const parent = project.getParentGroup(owner.uid);
     const container = parent ? parent.children : project.outliner;
@@ -2627,30 +2655,24 @@ function bakeModifierResult(project, owner, modifierUid) {
 // Compatibility alias for extensions built against early CubeBricks previews.
 export const buildGroupMirrorRenderInstances = buildModifierRenderInstances;
 
-function bakeSymmetryForExport(sourceProject) {
-  if (
-    ![...sourceProject.elements, ...sourceProject.groups].some((owner) =>
-      owner.modifiers?.some((modifier) => modifier?.enabled && ['symmetry', 'element_copy'].includes(modifier.type))
-    )
-  )
+function bakeModifiersForExport(sourceProject) {
+  const bakeable = (modifier) => modifier?.enabled && ['symmetry', 'element_copy', 'outline'].includes(modifier.type);
+  if (![...sourceProject.elements, ...sourceProject.groups].some((owner) => owner.modifiers?.some(bakeable)))
     return sourceProject;
   // Export uses the same baking path as the editor, but only on a detached
   // project. No generated group or cube is written back to the open document.
   const project = new CubeBricksProject(structuredClone({ ...sourceProject, referenceImages: {} }));
   while (true) {
     const owner = [...project.elements, ...project.groups]
-      .filter((node) =>
-        node.modifiers?.some((modifier) => modifier?.enabled && ['symmetry', 'element_copy'].includes(modifier.type))
-      )
+      .filter((node) => node.modifiers?.some(bakeable))
       .sort((left, right) => project.getGroupChain(right.uid).length - project.getGroupChain(left.uid).length)[0];
     if (!owner) break;
-    const modifier = owner.modifiers.find(
-      (entry) => entry?.enabled && ['symmetry', 'element_copy'].includes(entry.type)
-    );
+    const modifier = owner.modifiers.find((entry) => bakeable(entry) && entry.type === 'outline') ||
+      owner.modifiers.find(bakeable);
     const hasSymmetryAncestor = project
       .getGroupChain(owner.uid)
       .some((group) => group.modifiers?.some((entry) => entry?.enabled && entry.type === 'symmetry'));
-    const result = bakeModifier(project, owner, modifier.uid);
+    const result = bakeModifier(project, owner, modifier.uid, { forExport: true });
     if (!result) break;
     if (!result.groupUids.length) continue;
     const root = project.getNode(result.rootUid);
@@ -2720,7 +2742,7 @@ export function exportBlockbench(project, textureAssets = []) {
       (data) => new Group(data)
     );
   }
-  project = bakeSymmetryForExport(project);
+  project = bakeModifiersForExport(project);
   const elements = [];
   const exportedElementIds = new Set();
   const pushElement = (element) => {

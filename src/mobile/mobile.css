@@ -1,0 +1,466 @@
+.mobile-rotation-settings,
+.mobile-viewport-actions,
+.mobile-dock-divider {
+  display: none;
+}
+
+.mobile-webgl-error {
+  display: grid;
+  place-content: center;
+  padding: 24px;
+  color: var(--text, #fff);
+  text-align: center;
+}
+
+html[data-mobile] {
+  --mobile-ui-unit: calc(1px * var(--ui-scale-factor, 1));
+  --mobile-title-height: calc(44 * var(--mobile-ui-unit));
+  --mobile-tabs-height: calc(36 * var(--mobile-ui-unit));
+}
+html[data-mobile] .app-shell {
+  height: 100dvh;
+  grid-template-rows: var(--mobile-title-height) var(--mobile-tabs-height) auto minmax(0, 1fr) var(--mobile-tabs-height);
+}
+html[data-mobile] .titlebar {
+  grid-template-columns: minmax(0, 1fr) auto;
+  --mobile-title-inset: clamp(20px, 4.5vw, 40px);
+  height: var(--mobile-title-height);
+  padding-left: max(var(--mobile-title-inset), env(safe-area-inset-left));
+  padding-right: max(var(--mobile-title-inset), env(safe-area-inset-right));
+  gap: 4px;
+}
+html[data-mobile] .titlebar .brand {
+  gap: 4px;
+}
+html[data-mobile] .titlebar .project-state {
+  display: none;
+}
+html[data-mobile] #windowControls {
+  display: none;
+}
+html[data-mobile] .main-menu button {
+  display: block;
+}
+html[data-mobile] .main-menu {
+  gap: 0;
+}
+html[data-mobile] .main-menu button,
+html[data-mobile] .title-actions button {
+  min-height: calc(40 * var(--mobile-ui-unit));
+  padding: calc(4 * var(--mobile-ui-unit)) calc(7 * var(--mobile-ui-unit));
+}
+html[data-mobile] .tool-strip {
+  min-width: 0;
+  height: auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  overflow-x: auto;
+  padding: 3px;
+  gap: 3px;
+}
+html[data-mobile] .toolbar-lane {
+  height: calc(40 * var(--mobile-ui-unit));
+}
+html[data-mobile] .toolbar-lane button {
+  min-width: calc(36 * var(--mobile-ui-unit));
+  min-height: calc(34 * var(--mobile-ui-unit));
+  height: calc(34 * var(--mobile-ui-unit));
+  padding-block: calc(2 * var(--mobile-ui-unit));
+}
+html[data-mobile] .toolbar-lane .tool {
+  width: calc(36 * var(--mobile-ui-unit));
+  height: calc(34 * var(--mobile-ui-unit));
+}
+html[data-mobile] .toolbar-lane .tool svg,
+html[data-mobile] .toolbar-lane .tool .ui-mask-icon {
+  width: calc(18 * var(--mobile-ui-unit));
+  height: calc(18 * var(--mobile-ui-unit));
+}
+html[data-mobile] .tool-options-lane,
+html[data-mobile] .workspace-option-items,
+html[data-mobile] .viewport-buttons {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+html[data-mobile] .toolbar-lane {
+  touch-action: pan-x;
+}
+html[data-mobile] .workspace-option-items {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+html[data-mobile] .workspace-options-bar {
+  min-width: 0;
+  gap: 4px;
+}
+html[data-mobile] .workspace-options-bar label {
+  height: calc(32 * var(--mobile-ui-unit));
+}
+html[data-mobile] .viewport-panel {
+  min-width: 0;
+  min-height: 0;
+  grid-template-rows: var(--mobile-tabs-height) minmax(0, 1fr);
+}
+html[data-mobile] .viewport-toolbar {
+  min-width: 0;
+  gap: 0;
+}
+html[data-mobile] .viewport-toolbar .segmented {
+  flex: none;
+}
+html[data-mobile] .viewport-toolbar [data-projection] {
+  min-height: calc(30 * var(--mobile-ui-unit));
+}
+html[data-mobile] .viewport-title,
+html[data-mobile] #viewHint {
+  display: none;
+}
+html[data-mobile] .dock-panel {
+  min-height: calc(48 * var(--mobile-ui-unit));
+}
+html[data-mobile] .dock-panel.is-collapsed {
+  flex-basis: auto;
+  min-height: 0;
+}
+html[data-mobile] .dock-panel.detached.is-collapsed {
+  height: auto !important;
+}
+html[data-mobile] .dock-panel .panel-heading {
+  min-height: calc(38 * var(--mobile-ui-unit));
+  padding: calc(3 * var(--mobile-ui-unit)) calc(9 * var(--mobile-ui-unit));
+  gap: calc(3 * var(--mobile-ui-unit));
+}
+html[data-mobile] .dock-panel .panel-heading button {
+  min-width: calc(28 * var(--mobile-ui-unit));
+  height: calc(28 * var(--mobile-ui-unit));
+  padding-inline: calc(4 * var(--mobile-ui-unit));
+}
+html[data-mobile] .dock-collapse,
+html[data-mobile] .dock-stack-tab {
+  min-height: calc(28 * var(--mobile-ui-unit));
+  min-width: calc(28 * var(--mobile-ui-unit));
+}
+html[data-mobile] .dock-stack-tab {
+  touch-action: none;
+}
+html[data-mobile] .dock-collapse {
+  flex-basis: calc(28 * var(--mobile-ui-unit));
+  width: calc(28 * var(--mobile-ui-unit));
+}
+html[data-mobile] :is(.panel-control-strip, .texture-control-strip) button {
+  min-height: calc(26 * var(--mobile-ui-unit));
+}
+html[data-mobile] .dock-zone {
+  overscroll-behavior: contain;
+}
+html[data-mobile] .workspace > .dock-zone:is(.is-empty, .is-zone-collapsed) {
+  visibility: hidden;
+  border: 0;
+}
+html[data-mobile] .workspace:has(> .dock-zone-bottom:is(.is-empty, .is-zone-collapsed)) {
+  --mobile-bottom: 0px;
+}
+html[data-mobile] .dock-drop-placeholder.is-zone-preview {
+  background: color-mix(in srgb, var(--accent) 24%, transparent);
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+}
+.mobile-dock-drag-ghost {
+  position: fixed;
+  z-index: 69;
+  padding: 5px 10px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: var(--panel-2);
+  pointer-events: none;
+}
+html[data-mobile] #viewport,
+html[data-mobile] #transformGizmo .gizmo-control,
+html[data-mobile] #texturePreview,
+html[data-mobile] #animationTimeline [data-animation-key],
+html[data-mobile] #animationTimeline [data-animation-ruler] {
+  touch-action: none;
+}
+html[data-mobile] .dock-panel input:not([type='checkbox']):not([type='radio']):not([type='range']),
+html[data-mobile] .dock-panel select {
+  min-height: calc(30 * var(--mobile-ui-unit));
+}
+html[data-mobile] .gizmo-hit {
+  stroke-width: 26px;
+}
+html[data-mobile] .gizmo-hit-point {
+  r: 22px;
+}
+html[data-mobile] .transform-gizmo .center-cube-face {
+  pointer-events: fill;
+}
+html[data-mobile] .context-menu button {
+  min-height: calc(38 * var(--mobile-ui-unit));
+}
+html[data-mobile] .theme-dialog {
+  max-width: calc(100dvw - 16px);
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+html[data-mobile] .theme-dialog > form {
+  max-height: none;
+  overflow: visible;
+}
+html[data-mobile] .settings-layout {
+  min-width: 0;
+  min-height: 0;
+  grid-template-columns: minmax(70px, 100px) minmax(0, 1fr);
+  overflow: visible;
+}
+html[data-mobile] .settings-page {
+  height: auto;
+  overflow: visible;
+}
+html[data-mobile] .mobile-rotation-settings {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.mobile-rotation-settings label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mobile-rotation-settings select {
+  min-height: 36px;
+}
+html[data-mobile] .mobile-viewport-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  z-index: 24;
+  gap: 3px;
+}
+html[data-mobile] body:is([data-editor-mode='paint'], [data-editor-mode='display']) .mobile-box-select {
+  display: none;
+}
+.mobile-modifier-keys {
+  display: flex;
+  gap: 2px;
+}
+.mobile-viewport-actions .tool {
+  display: grid;
+  place-items: center;
+  width: calc(34 * var(--mobile-ui-unit));
+  height: calc(34 * var(--mobile-ui-unit));
+  padding: 0;
+  border: 1px solid var(--line);
+  background-color: var(--panel);
+  font-weight: 600;
+  touch-action: manipulation;
+}
+.mobile-viewport-actions .tool.active {
+  background-color: color-mix(in srgb, var(--accent) 15%, var(--panel));
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+}
+.mobile-box-select .ui-mask-icon {
+  --ui-icon: url('../assets/ui-icons/paint-selection.svg');
+  width: calc(17 * var(--mobile-ui-unit));
+  height: calc(17 * var(--mobile-ui-unit));
+}
+
+html[data-mobile='landscape'] .workspace {
+  --mobile-left: min(24vw, var(--left-panel-width));
+  --mobile-right: min(24vw, var(--right-panel-width));
+  --mobile-bottom: min(34%, var(--bottom-panel-height));
+  grid-template-columns: var(--mobile-left) minmax(0, 1fr) var(--mobile-right);
+  grid-template-rows: minmax(0, 1fr) var(--mobile-bottom);
+}
+html[data-mobile='landscape'] .workspace:has(> .dock-zone-left:is(.is-empty, .is-zone-collapsed)) {
+  --mobile-left: 0px;
+}
+html[data-mobile='landscape'] .workspace:has(> .dock-zone-right:is(.is-empty, .is-zone-collapsed)) {
+  --mobile-right: 0px;
+}
+html[data-mobile='landscape'] .workspace > [data-dock-zone-toggle='left'] {
+  left: var(--mobile-left);
+}
+html[data-mobile='landscape'] .workspace > [data-dock-zone-toggle='right'] {
+  right: var(--mobile-right);
+}
+html[data-mobile='landscape'] .workspace > [data-dock-zone-toggle='bottom'] {
+  bottom: var(--mobile-bottom);
+}
+html[data-mobile='landscape'] .viewport :is(.axis-widget, .viewport-render-menu, .bone-render-control) {
+  top: 5px;
+}
+html[data-mobile='landscape'] .axis-widget {
+  right: 6px;
+  transform: scale(0.8);
+  transform-origin: top right;
+}
+html[data-mobile='landscape'] .viewport-render-menu { right: 65px; }
+html[data-mobile='landscape'] .bone-render-control { right: 103px; }
+html[data-mobile='landscape'] .selection-badge { top: 5px; left: 5px; max-width: 42%; }
+
+html[data-mobile='portrait'] .titlebar .brand > span:nth-child(2) {
+  display: none;
+}
+html[data-mobile='portrait'] .settings-layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+html[data-mobile='portrait'] .settings-nav {
+  flex-direction: row;
+  overflow-x: auto;
+  border-right: 0;
+  border-bottom: 1px solid var(--line);
+}
+html[data-mobile='portrait'] .settings-nav button {
+  flex: none;
+  white-space: nowrap;
+}
+html[data-mobile='portrait'] .titlebar .history-button {
+  font-size: calc(11 * var(--mobile-ui-unit));
+}
+html[data-mobile='portrait'] .main-menu button {
+  padding-inline: 4px;
+}
+html[data-mobile='portrait'] .tool-strip {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+html[data-mobile='portrait'] .tool-strip .tool-options-lane {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  justify-self: stretch;
+}
+html[data-mobile='portrait'] .tool-strip .global-options-lane {
+  grid-column: 2;
+  grid-row: 1;
+}
+html[data-mobile='portrait'] .workspace {
+  --mobile-bottom: calc(100% - var(--mobile-portrait-lower, 75%));
+  --mobile-view-height: var(--mobile-portrait-upper, 50%);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: var(--mobile-view-height) minmax(0, 1fr) var(--mobile-bottom);
+}
+html[data-mobile='portrait'] .workspace:has(> .dock-zone-left:is(.is-empty, .is-zone-collapsed)):has(
+    > .dock-zone-right:is(.is-empty, .is-zone-collapsed)
+  ) {
+  --mobile-view-height: calc(100% - var(--mobile-bottom));
+}
+html[data-mobile='portrait'] .workspace > .viewport-panel {
+  grid-area: 1 / 1 / 2 / 3;
+}
+html[data-mobile='portrait'] .workspace > .dock-zone-left {
+  grid-area: 2 / 1 / 3 / 2;
+}
+html[data-mobile='portrait'] .workspace > .dock-zone-right {
+  grid-area: 2 / 2 / 3 / 3;
+}
+html[data-mobile='portrait'] .workspace:has(> .dock-zone-left:is(.is-empty, .is-zone-collapsed)) > .dock-zone-right,
+html[data-mobile='portrait'] .workspace:has(> .dock-zone-right:is(.is-empty, .is-zone-collapsed)) > .dock-zone-left {
+  grid-column: 1 / -1;
+}
+html[data-mobile='portrait'] .workspace > .dock-zone-bottom {
+  grid-area: 3 / 1 / 4 / 3;
+}
+html[data-mobile='portrait'] .dock-zone-left,
+html[data-mobile='portrait'] .dock-zone-right {
+  border-top: 1px solid var(--line);
+}
+html[data-mobile='portrait'] .workspace > [data-dock-zone-toggle] {
+  inset: auto;
+  top: var(--mobile-view-height);
+  width: calc(42 * var(--mobile-ui-unit));
+  height: calc(28 * var(--mobile-ui-unit));
+  transform: translate(-50%, -100%);
+  border-radius: 5px 5px 0 0;
+}
+html[data-mobile='portrait'] .workspace > [data-dock-zone-toggle='left'] {
+  left: 25%;
+}
+html[data-mobile='portrait'] .workspace > [data-dock-zone-toggle='right'] {
+  left: 75%;
+}
+html[data-mobile='portrait'] .workspace > [data-dock-zone-toggle='bottom'] {
+  top: auto;
+  bottom: var(--mobile-bottom);
+  left: 50%;
+  transform: translateX(-50%);
+}
+html[data-mobile='portrait'] .mobile-dock-divider {
+  display: block;
+  position: absolute;
+  z-index: 25;
+  inset-inline: 0;
+  height: 20px;
+  touch-action: none;
+  cursor: ns-resize;
+}
+html[data-mobile='portrait'] .mobile-dock-divider-upper {
+  top: var(--mobile-view-height);
+  transform: translateY(-50%);
+}
+html[data-mobile='portrait'] .mobile-dock-divider-lower {
+  bottom: var(--mobile-bottom);
+  transform: translateY(50%);
+}
+.mobile-dock-divider::after {
+  content: '';
+  position: absolute;
+  top: 8px;
+  left: calc(50% - 18px);
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line-strong);
+}
+.mobile-dock-divider-lower::after {
+  left: calc(66% - 18px);
+}
+.mobile-dock-divider:active::after,
+.mobile-dock-divider:focus-visible::after {
+  background: var(--accent);
+}
+html[data-mobile='portrait'] .workspace:has(> .dock-zone-bottom:is(.is-empty, .is-zone-collapsed)) .mobile-dock-divider-lower,
+html[data-mobile='portrait'] .workspace:has(> .dock-zone-left:is(.is-empty, .is-zone-collapsed)):has(
+    > .dock-zone-right:is(.is-empty, .is-zone-collapsed)
+  ) .mobile-dock-divider-upper {
+  display: none;
+}
+html[data-mobile='portrait'] .dock-corner-toggle {
+  display: none;
+}
+html[data-mobile='portrait'] .workspace-options-bar { grid-template-columns: minmax(0, 1fr); }
+html[data-mobile] .project-home {
+  inset: calc(var(--mobile-title-height) + var(--mobile-tabs-height)) 0 0;
+}
+html[data-mobile='portrait'] .project-home {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+}
+html[data-mobile='portrait'] .project-home-types {
+  padding: 10px;
+  max-height: 36dvh;
+  border-right: 0;
+  border-bottom: 1px solid var(--line);
+}
+html[data-mobile='portrait'] .project-home-projects {
+  padding: 16px;
+}
+html[data-mobile='portrait'] #homeProjectList {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+}
+.project-home-card .mobile-project-icon {
+  --ui-icon: url('../assets/ui-icons/cube.svg');
+  width: 32px;
+  height: 32px;
+}
+html[data-mobile='portrait'] #homeFormatList button {
+  min-height: 36px;
+}
+html[data-mobile='portrait'] .home-start-side,
+html:not([data-mobile='portrait']) .home-start-above {
+  display: none;
+}

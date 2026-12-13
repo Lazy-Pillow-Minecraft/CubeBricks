@@ -10,8 +10,8 @@ hero:
     alt: CubeBricks 图标
   actions:
     - theme: brand
-      text: 下载 0.2.4 Beta
-      link: https://github.com/Lazy-Pillow-Minecraft/CubeBricks/releases/download/beta/CubeBricks-v0.2.4-beta-win-x64-setup.exe
+      text: 下载 0.2.5 Beta
+      link: https://github.com/Lazy-Pillow-Minecraft/CubeBricks/releases/download/beta/CubeBricks-v0.2.5-beta-win-x64-setup.exe
     - theme: alt
       text: 看看制作流程
       link: /workflow

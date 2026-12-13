@@ -56,16 +56,19 @@ function registerTextureFiles(handleIpc, saveFileDialog, atomicWrite) {
   });
 }
 
-async function readTextureAssets(content, modelPath) {
-  let model;
-  try {
-    model = JSON.parse(content);
-  } catch {
-    return [];
+async function readTextureAssets(content, modelPath, { preferEmbedded = false, requireSources = false } = {}) {
+  let model = content;
+  if (typeof content === 'string') {
+    try {
+      model = JSON.parse(content);
+    } catch {
+      return [];
+    }
   }
   const assets = [];
-  for (const texture of Array.isArray(model.textures) ? model.textures : []) {
-    let source = null,
+  for (const texture of Array.isArray(model?.textures) ? model.textures : []) {
+    const embedded = String(texture.source).startsWith('data:image/') ? texture.source : null;
+    let source = preferEmbedded ? embedded : null,
       loadedPath = null;
     const candidates = [];
     if (texture.relative_path) candidates.push(path.resolve(path.dirname(modelPath), texture.relative_path));
@@ -75,6 +78,7 @@ async function readTextureAssets(content, modelPath) {
       );
     candidates.push(...resourceCandidates(texture.resource, modelPath));
     for (const candidate of candidates) {
+      if (source) break;
       try {
         const bytes = await fs.readFile(candidate),
           extension = path.extname(candidate).toLowerCase();
@@ -93,8 +97,15 @@ async function readTextureAssets(content, modelPath) {
         /* An unresolved game resource remains assignable in the editor. */
       }
     }
-    if (!source && String(texture.source).startsWith('data:image/')) source = texture.source;
-    if (!source) continue;
+    source ||= embedded;
+    if (!source && requireSources && Array.isArray(texture.layers))
+      source = texture.layers
+        .map((layer) => layer?.source || layer?.data_url)
+        .find((image) => typeof image === 'string' && image.startsWith('data:image/'));
+    if (!source) {
+      if (requireSources) throw Error(`找不到貼圖：${texture.name || texture.relative_path || texture.path || texture.id}`);
+      continue;
+    }
     const imported = model.meta?.model_format;
     assets.push({
       uuid: texture.uuid,

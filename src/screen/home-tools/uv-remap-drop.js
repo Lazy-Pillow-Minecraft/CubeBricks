@@ -2,7 +2,6 @@
 // owners. Only claim actual files; text-only drags remain with list sorting.
 export function bindUvRemapFileDrop({ root, isBusy, loadRecord, addImages, sourceCount, message }) {
   const surface = root.closest('dialog') || root;
-  surface.dataset.fileDropZone = 'uv-remap';
   let highlighted = null;
   const isFiles = (event) => Array.from(event.dataTransfer?.types || []).includes('Files');
   const highlight = (target) => {
@@ -13,7 +12,7 @@ export function bindUvRemapFileDrop({ root, isBusy, loadRecord, addImages, sourc
   };
   const clear = () => highlight(null);
   surface.addEventListener('dragover', (event) => {
-    if (!isFiles(event)) return;
+    if (root.hidden || !isFiles(event)) return;
     event.preventDefault();
     event.stopPropagation();
     event.dataTransfer.dropEffect = isBusy() ? 'none' : 'copy';
@@ -31,7 +30,7 @@ export function bindUvRemapFileDrop({ root, isBusy, loadRecord, addImages, sourc
   });
   surface.addEventListener('close', clear);
   surface.addEventListener('drop', async (event) => {
-    if (!event.dataTransfer?.files?.length) return;
+    if (root.hidden || !event.dataTransfer?.files?.length) return;
     event.preventDefault();
     event.stopPropagation();
     clear();
